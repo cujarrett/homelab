@@ -51,7 +51,7 @@ Every certificate and host key here has a classical signature. A recording can't
 |---|---|
 | Public sites | ECDSA certificates from Let's Encrypt at Cloudflare's edge, and an ECDSA P-256 Let's Encrypt certificate on Traefik |
 | `*.local.lab` | An ECDSA P-256 CA from cert-manager, valid 10 years, signing an ECDSA P-256 certificate on Traefik |
-| SPIRE | An RSA-2048 CA, valid 1 year, signing 4-hour workload certificates |
+| SPIRE | An ECDSA P-256 CA, valid 1 year, signing 4-hour workload certificates. An RSA-2048 key signs JWTs for AWS and Entra |
 | Nodes | Ed25519 SSH host keys |
 
 # Stored data
