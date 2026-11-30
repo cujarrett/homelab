@@ -18,7 +18,7 @@ GeeekPi 6.91" 1U rack-mount LCD in the DeskPi RackMate, driven from `ctrl-1` ove
 |---|---|
 | Resolution | 1424×280 native |
 | URL | `https://grafana.local.lab/playlists/play/adc6g24?kiosk` |
-| Memory flags | `--max-old-space-size=64`, `--renderer-process-limit=1` |
+| Memory flags | `--max-old-space-size=256`, `--renderer-process-limit=1` |
 
 Check the touch state. It lists only root hubs while the touch lead is unplugged.
 
