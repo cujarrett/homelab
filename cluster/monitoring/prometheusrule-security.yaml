@@ -40,23 +40,25 @@ spec:
         - record: homelab:public_namespace:info
           expr: |
             group by (namespace) (kube_namespace_status_phase{namespace=~"mattjarrett-com|kentjarrett-com|mattjarrett-dev|jerks|blog|my-vinyl|js-pollock|launchpad|platform-connections-demo|platform-graph-demo|argocd|spire-server|cloudflare|guest-.*"})
-        # One series per running image and CVE that faces the internet.
-        # Traefik: matched by image, since the rest of kube-system is not public.
+        # One series per running workload and CVE, with every Trivy label.
+        # Job: left out. A finished Job's image no longer runs, but its report stays.
         # ReplicaSet: kept only while it owns a pod. Old revisions keep their report after scaling to 0.
         # kube_pod_owner stands in for kube_replicaset_spec_replicas, which kube-state-metrics drops.
+        - record: homelab:running_vulnerability:info
+          expr: |
+            trivy_vulnerability_id{resource_kind!~"Job|ReplicaSet"}
+            or (
+              trivy_vulnerability_id{resource_kind="ReplicaSet"}
+              and on (namespace, resource_name)
+                label_replace(kube_pod_owner{owner_kind="ReplicaSet"}, "resource_name", "$1", "owner_name", "(.*)")
+            )
+        # One series per running image and CVE that faces the internet.
+        # Traefik: matched by image, since the rest of kube-system is not public.
         - record: homelab:public_vulnerability:info
           expr: |
             group by (namespace, image_repository, vuln_id, vuln_score, severity, fixed_version) (
-              (
-                trivy_vulnerability_id{resource_kind!~"Job|ReplicaSet"}
-                or (
-                  trivy_vulnerability_id{resource_kind="ReplicaSet"}
-                  and on (namespace, resource_name)
-                    label_replace(kube_pod_owner{owner_kind="ReplicaSet"}, "resource_name", "$1", "owner_name", "(.*)")
-                )
-              )
-              and on (namespace) homelab:public_namespace:info
-              or trivy_vulnerability_id{resource_kind!="Job", image_repository=~".*traefik.*"}
+              homelab:running_vulnerability:info and on (namespace) homelab:public_namespace:info
+              or homelab:running_vulnerability:info{image_repository=~".*traefik.*"}
             )
         # homelab:security_open*  = open right now. The Homelab stat and Security dashboard show this.
         # homelab:security_overdue* = open longer than automation needs. Only the Discord alert uses this.
@@ -123,6 +125,22 @@ spec:
           expr: |
             (homelab:security_open_node_updates:count - homelab:security_overdue_node_updates:count)
             + homelab:security_open_image_cves:count
+        # Renovate holds an update 7 days, so 8 means it will not land without a person.
+        # Most often the source publishes no release date, and the update waits for a tick on the Dependency Dashboard.
+        # Days held: 6h samples over the last 30 days, divided by 4.
+        - alert: RenovateUpdateHeld
+          expr: |
+            (
+              count_over_time((max by (repo, update) (github_exporter_renovate_pending))[30d:6h]) / 4
+              and on (repo, update) max by (repo, update) (github_exporter_renovate_pending)
+            ) > 8
+          labels:
+            severity: warning
+          annotations:
+            summary: "Renovate has held {{ $labels.repo }} update for {{ $value | humanize }} days"
+            description: >-
+              {{ $labels.update }}. Tick its box on the repo's Dependency Dashboard issue
+              to release it. A tick takes the newest release, so read its date first.
         # node updates: unattended-upgrades runs daily, so 3 days pending means it stopped
         # node reboot: unattended-upgrades never reboots, so 7 days means nobody did
         - alert: SecurityItemsOverdue
