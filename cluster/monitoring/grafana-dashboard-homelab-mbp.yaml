@@ -950,7 +950,7 @@ data:
             "colorMode": "background",
             "graphMode": "none",
             "justifyMode": "center",
-            "orientation": "auto",
+            "orientation": "vertical",
             "percentChangeColorMode": "standard",
             "reduceOptions": {
               "calcs": [
@@ -960,7 +960,7 @@ data:
               "values": false
             },
             "showPercentChange": false,
-            "textMode": "auto",
+            "textMode": "value_and_name",
             "wideLayout": true
           },
           "pluginVersion": "13.2.3",
@@ -968,12 +968,19 @@ data:
             {
               "expr": "count(argocd_app_info{sync_status!=\"Synced\"}) or vector(0)",
               "instant": true,
-              "legendFormat": "",
+              "legendFormat": "Out of Sync",
               "refId": "A"
+            },
+            {
+              "expr": "count(argocd_app_info{health_status!=\"Healthy\"}) or vector(0)",
+              "instant": true,
+              "legendFormat": "Unhealthy",
+              "refId": "B"
             }
           ],
-          "title": "ArgoCD Out of Sync",
-          "type": "stat"
+          "title": "ArgoCD",
+          "type": "stat",
+          "description": "Apps out of sync with the repo, and apps not healthy. Both should be zero."
         },
         {
           "fieldConfig": {
@@ -1107,65 +1114,6 @@ data:
             }
           ],
           "title": "Cluster Memory",
-          "type": "stat"
-        },
-        {
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  },
-                  {
-                    "color": "red",
-                    "value": 1
-                  }
-                ]
-              },
-              "unit": "short",
-              "decimals": 0
-            }
-          },
-          "gridPos": {
-            "h": 3,
-            "w": 4,
-            "x": 12,
-            "y": 3
-          },
-          "id": 6,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "justifyMode": "center",
-            "orientation": "auto",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "auto",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.3",
-          "targets": [
-            {
-              "expr": "count(argocd_app_info{health_status!=\"Healthy\"}) or vector(0)",
-              "instant": true,
-              "legendFormat": "",
-              "refId": "A"
-            }
-          ],
-          "title": "ArgoCD Unhealthy",
           "type": "stat"
         },
         {
@@ -4251,10 +4199,10 @@ data:
             }
           },
           "gridPos": {
-            "h": 5,
+            "h": 3,
             "w": 4,
-            "x": 0,
-            "y": 46
+            "x": 12,
+            "y": 3
           },
           "id": 935,
           "options": {
@@ -4288,7 +4236,7 @@ data:
           "type": "stat"
         },
         {
-          "description": "The AWS bill for each calendar month (UTC), for the last 15 months. aws-cost-exporter reads them all from CloudWatch every hour. The newest bar is the current month so far.",
+          "description": "The AWS bill for each of the last 12 calendar months (UTC). aws-cost-exporter reads them from CloudWatch every hour. The newest bar is the current month so far.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -4320,8 +4268,8 @@ data:
           },
           "gridPos": {
             "h": 5,
-            "w": 8,
-            "x": 4,
+            "w": 12,
+            "x": 0,
             "y": 46
           },
           "id": 936,
@@ -4376,9 +4324,52 @@ data:
               "options": {
                 "sort": [
                   {
+                    "field": "month",
+                    "desc": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "limit",
+              "options": {
+                "limitField": 12
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
                     "field": "month"
                   }
                 ]
+              }
+            },
+            {
+              "id": "convertFieldType",
+              "options": {
+                "conversions": [
+                  {
+                    "targetField": "month",
+                    "destinationType": "time",
+                    "dateFormat": "YYYY-MM"
+                  }
+                ],
+                "fields": {}
+              }
+            },
+            {
+              "id": "convertFieldType",
+              "options": {
+                "conversions": [
+                  {
+                    "targetField": "month",
+                    "destinationType": "string",
+                    "dateFormat": "MMM YY"
+                  }
+                ],
+                "fields": {}
               }
             }
           ],
