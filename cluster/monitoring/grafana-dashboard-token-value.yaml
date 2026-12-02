@@ -242,10 +242,10 @@ data:
           "id": 5,
           "type": "barchart",
           "title": "Token value by month",
-          "description": "Token value for each of the last 12 calendar months. History comes from the 5-year archive. The newest months come from the live Prometheus.",
+          "description": "Token value for each of the last 12 calendar months, read from the 5-year archive. It can trail the stats above by a few minutes.",
           "datasource": {
-            "type": "datasource",
-            "uid": "-- Mixed --"
+            "type": "prometheus",
+            "uid": "cluster-availability-archive"
           },
           "gridPos": {
             "h": 8,
@@ -317,68 +317,17 @@ data:
               "format": "table",
               "instant": true,
               "refId": "A"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "editorMode": "code",
-              "expr": "sum by (month) (github_exporter_token_value_usd{repo=~\"$repo\"})",
-              "format": "table",
-              "instant": true,
-              "refId": "B"
             }
           ],
           "transformations": [
             {
-              "id": "merge",
-              "options": {}
-            },
-            {
-              "id": "groupBy",
-              "options": {
-                "fields": {
-                  "month": {
-                    "aggregations": [],
-                    "operation": "groupby"
-                  },
-                  "Value #A": {
-                    "aggregations": [
-                      "max"
-                    ],
-                    "operation": "aggregate"
-                  },
-                  "Value #B": {
-                    "aggregations": [
-                      "max"
-                    ],
-                    "operation": "aggregate"
-                  }
-                }
-              }
-            },
-            {
-              "id": "calculateField",
-              "options": {
-                "mode": "reduceRow",
-                "reduce": {
-                  "reducer": "max",
-                  "include": [
-                    "Value #A (max)",
-                    "Value #B (max)"
-                  ]
-                },
-                "alias": "Token value",
-                "replaceFields": false
-              }
-            },
-            {
               "id": "organize",
               "options": {
                 "excludeByName": {
-                  "Value #A (max)": true,
-                  "Value #B (max)": true
+                  "Time": true
+                },
+                "renameByName": {
+                  "Value": "Token value"
                 }
               }
             },
@@ -474,16 +423,14 @@ data:
               "fields": "",
               "values": false
             },
-            "showUnfilled": false,
+            "showUnfilled": true,
             "valueMode": "text",
-            "namePlacement": "top",
-            "sizing": "manual",
+            "namePlacement": "left",
+            "sizing": "auto",
             "text": {
               "titleSize": 14,
-              "valueSize": 16
-            },
-            "minVizHeight": 16,
-            "maxVizHeight": 24
+              "valueSize": 14
+            }
           },
           "targets": [
             {
@@ -549,16 +496,14 @@ data:
               "fields": "",
               "values": false
             },
-            "showUnfilled": false,
+            "showUnfilled": true,
             "valueMode": "text",
-            "namePlacement": "top",
-            "sizing": "manual",
+            "namePlacement": "left",
+            "sizing": "auto",
             "text": {
               "titleSize": 14,
-              "valueSize": 16
-            },
-            "minVizHeight": 16,
-            "maxVizHeight": 24
+              "valueSize": 14
+            }
           },
           "targets": [
             {

@@ -57,7 +57,7 @@ spec:
           action: keep
 ---
 # Token value from commit trailers. The exporter only reports this month and last, so the archive keeps the history.
-# The exporter reads GitHub hourly, so a faster scrape only stores copies.
+# 5m keeps the monthly chart within minutes of the exporter, and it is only a few series.
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
@@ -73,7 +73,7 @@ spec:
       app.kubernetes.io/instance: github-exporter
   endpoints:
     - port: metrics
-      interval: 1h
+      interval: 5m
       metricRelabelings:
         - sourceLabels: [__name__]
           regex: github_exporter_(token_value_usd|token_value_commits|time_spent_minutes)
