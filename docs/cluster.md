@@ -236,7 +236,7 @@ More on some components:
   - Grafana datasource UID: `sump-pump-archive`.
   - **The PVC mounts at the `prometheus-db/` subdirectory.** Migration jobs must write blocks there, never to the PVC root.
 - Prometheus (cluster-availability)
-  - Keeps node `up`, node boot time and the internet probe.
+  - Keeps node `up`, node boot time, the internet probe and token value from `github-exporter`.
   - Grafana datasource UID: `cluster-availability-archive`.
 - Grafana
   - Admin secret: `grafana-admin-secret`. Anonymous viewer access is on.

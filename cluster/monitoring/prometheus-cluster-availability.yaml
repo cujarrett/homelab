@@ -56,6 +56,29 @@ spec:
           regex: node_boot_time_seconds
           action: keep
 ---
+# Token value from commit trailers. The exporter only reports this month and last, so the archive keeps the history.
+# The exporter reads GitHub hourly, so a faster scrape only stores copies.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: github-exporter-token-value
+  namespace: monitoring
+  labels:
+    archive: cluster-availability
+spec:
+  namespaceSelector:
+    matchNames: [github-exporter]
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: github-exporter
+  endpoints:
+    - port: metrics
+      interval: 1h
+      metricRelabelings:
+        - sourceLabels: [__name__]
+          regex: github_exporter_(token_value_usd|token_value_commits|time_spent_minutes)
+          action: keep
+---
 apiVersion: monitoring.coreos.com/v1
 kind: Prometheus
 metadata:
@@ -70,7 +93,9 @@ spec:
   scrapeInterval: 30s
   evaluationInterval: 30s
   # node-exporter `up` and boot time are the availability and power signals.
-  # The blackbox Probe is the internet signal. Nothing else, so the archive stays small.
+  # The blackbox Probe is the internet signal.
+  # github-exporter adds token value from commit trailers.
+  # Nothing else, so the archive stays small.
   serviceMonitorSelector:
     matchLabels:
       archive: cluster-availability
