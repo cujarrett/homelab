@@ -37,6 +37,20 @@ spec:
               A workload that depends on it may start with no credentials.
               Run `k get managed -n {{ $labels.exported_namespace }}` and read the conditions on {{ $labels.name }}.
 
+        # Errors that never make an XR unready, such as an old composition revision naming a removed function.
+        # The 15m rate stays above zero only while errors keep coming, so a one-off update conflict clears.
+        - alert: CrossplaneReconcileErrors
+          expr: sum by (controller) (rate(controller_runtime_reconcile_errors_total{job="crossplane-metrics"}[15m])) > 0
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            dashboard_url: "https://grafana.local.lab/d/homelab-mbp"
+            summary: "Crossplane {{ $labels.controller }} has failed reconciles for an hour"
+            description: >-
+              Run `k get events -A --field-selector type=Warning --sort-by=.lastTimestamp | grep -i crossplane`
+              to find the object behind the errors.
+
         # Fires when the last 6 hours of sandboxes start twice as slow as the 7-day median.
         # - 2x: normal api pod starts already range from 20 to 60s
         # - two sandboxes or more: one slow sandbox is the 1-minute backup's job
