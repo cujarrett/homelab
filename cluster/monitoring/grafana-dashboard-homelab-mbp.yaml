@@ -2180,52 +2180,6 @@ data:
           "fieldConfig": {
             "defaults": {
               "color": {
-                "fixedColor": "blue",
-                "mode": "fixed"
-              },
-              "unit": "short"
-            }
-          },
-          "gridPos": {
-            "h": 3,
-            "w": 3,
-            "x": 18,
-            "y": 20
-          },
-          "id": 302,
-          "options": {
-            "colorMode": "value",
-            "graphMode": "none",
-            "justifyMode": "center",
-            "orientation": "auto",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "auto",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.3",
-          "targets": [
-            {
-              "expr": "sum(rate(controller_runtime_reconcile_total{job=\"crossplane-metrics\"}[5m]))",
-              "instant": true,
-              "legendFormat": "Reconciles/s",
-              "refId": "A"
-            }
-          ],
-          "title": "Reconciles/s",
-          "type": "stat"
-        },
-        {
-          "fieldConfig": {
-            "defaults": {
-              "color": {
                 "mode": "thresholds"
               },
               "thresholds": {
@@ -2242,15 +2196,32 @@ data:
                 ]
               },
               "unit": "short"
-            }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Per second"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "fixedColor": "blue",
+                      "mode": "fixed"
+                    }
+                  }
+                ]
+              }
+            ]
           },
           "gridPos": {
             "h": 3,
-            "w": 3,
-            "x": 21,
+            "w": 6,
+            "x": 18,
             "y": 20
           },
-          "id": 303,
+          "id": 302,
           "options": {
             "colorMode": "background",
             "graphMode": "none",
@@ -2265,20 +2236,27 @@ data:
               "values": false
             },
             "showPercentChange": false,
-            "textMode": "auto",
+            "textMode": "value_and_name",
             "wideLayout": true
           },
           "pluginVersion": "13.2.3",
           "targets": [
             {
+              "expr": "sum(rate(controller_runtime_reconcile_total{job=\"crossplane-metrics\"}[5m]))",
+              "instant": true,
+              "legendFormat": "Per second",
+              "refId": "A"
+            },
+            {
               "expr": "sum(rate(controller_runtime_reconcile_errors_total{job=\"crossplane-metrics\"}[5m]))",
               "instant": true,
               "legendFormat": "Errors/s",
-              "refId": "A"
+              "refId": "B"
             }
           ],
-          "title": "Reconcile Errors/s",
-          "type": "stat"
+          "title": "Crossplane Reconciles",
+          "type": "stat",
+          "description": "Crossplane reconciles per second, and the ones that failed. Errors should be zero."
         },
         {
           "fieldConfig": {
