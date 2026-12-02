@@ -29,7 +29,7 @@ Each App keeps exactly one private key. Add the new key everywhere, then delete 
 
    ```bash
    APP=homelab-workspaces-deployer SECRET=HOMELAB_WORKSPACES_APP_KEY
-   PEM=$(ls -t ~/Downloads/$APP.*.private-key.pem ~/Desktop/$APP.*.private-key.pem 2>/dev/null | head -1)
+   PEM=$(find ~/Downloads ~/Desktop -maxdepth 1 -name "$APP.*.private-key.pem" | head -1)
    for repo in $(gh repo list cujarrett --no-archived --limit 200 --json name --jq '.[].name'); do
      gh secret list -R "cujarrett/$repo" 2>/dev/null | grep -q "^${SECRET}[[:space:]]" \
        && gh secret set "$SECRET" -R "cujarrett/$repo" < "$PEM" && echo "set $repo"
