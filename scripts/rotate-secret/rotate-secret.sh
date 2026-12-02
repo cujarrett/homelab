@@ -51,7 +51,7 @@ platform/*)
   # put-secret-value replaces the whole JSON, so a second key would be wiped.
   [ "$(wc -l <<<"$keys" | tr -d ' ')" = 1 ] || { echo "FAIL: ${id} has more than one key"; exit 1; }
 
-  printf %s "$value" | jq -Rc --arg k "$keys" '{($k): .}' \
+  printf %s "$value" | jq -Rsc --arg k "$keys" '{($k): .}' \
     | aws secretsmanager put-secret-value --region us-east-1 --secret-id "$id" \
       --secret-string file:///dev/stdin >/dev/null
   unset value
