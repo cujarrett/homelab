@@ -33,7 +33,7 @@ data:
             "defaults": {
               "color": {
                 "mode": "fixed",
-                "fixedColor": "blue"
+                "fixedColor": "text"
               },
               "unit": "currencyUSD",
               "decimals": 2,
@@ -42,7 +42,7 @@ data:
             "overrides": []
           },
           "options": {
-            "colorMode": "background",
+            "colorMode": "none",
             "graphMode": "none",
             "justifyMode": "center",
             "orientation": "auto",
@@ -89,7 +89,7 @@ data:
             "defaults": {
               "color": {
                 "mode": "fixed",
-                "fixedColor": "blue"
+                "fixedColor": "text"
               },
               "unit": "short",
               "decimals": 0,
@@ -98,7 +98,7 @@ data:
             "overrides": []
           },
           "options": {
-            "colorMode": "background",
+            "colorMode": "none",
             "graphMode": "none",
             "justifyMode": "center",
             "orientation": "auto",
@@ -145,7 +145,7 @@ data:
             "defaults": {
               "color": {
                 "mode": "fixed",
-                "fixedColor": "blue"
+                "fixedColor": "text"
               },
               "unit": "currencyUSD",
               "decimals": 2,
@@ -154,7 +154,7 @@ data:
             "overrides": []
           },
           "options": {
-            "colorMode": "background",
+            "colorMode": "none",
             "graphMode": "none",
             "justifyMode": "center",
             "orientation": "auto",
@@ -201,7 +201,7 @@ data:
             "defaults": {
               "color": {
                 "mode": "fixed",
-                "fixedColor": "blue"
+                "fixedColor": "text"
               },
               "unit": "m",
               "decimals": 0,
@@ -210,7 +210,7 @@ data:
             "overrides": []
           },
           "options": {
-            "colorMode": "background",
+            "colorMode": "none",
             "graphMode": "none",
             "justifyMode": "center",
             "orientation": "auto",
@@ -242,10 +242,10 @@ data:
           "id": 5,
           "type": "barchart",
           "title": "Token value by month",
-          "description": "Token value for each of the last 12 calendar months, read from the 5-year archive.",
+          "description": "Token value for each of the last 12 calendar months. History comes from the 5-year archive. The newest months come from the live Prometheus.",
           "datasource": {
-            "type": "prometheus",
-            "uid": "cluster-availability-archive"
+            "type": "datasource",
+            "uid": "-- Mixed --"
           },
           "gridPos": {
             "h": 8,
@@ -256,8 +256,8 @@ data:
           "fieldConfig": {
             "defaults": {
               "color": {
-                "fixedColor": "blue",
-                "mode": "fixed"
+                "mode": "fixed",
+                "fixedColor": "text"
               },
               "custom": {
                 "axisBorderShow": false,
@@ -317,17 +317,68 @@ data:
               "format": "table",
               "instant": true,
               "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "editorMode": "code",
+              "expr": "sum by (month) (github_exporter_token_value_usd{repo=~\"$repo\"})",
+              "format": "table",
+              "instant": true,
+              "refId": "B"
             }
           ],
           "transformations": [
             {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "groupBy",
+              "options": {
+                "fields": {
+                  "month": {
+                    "aggregations": [],
+                    "operation": "groupby"
+                  },
+                  "Value #A": {
+                    "aggregations": [
+                      "max"
+                    ],
+                    "operation": "aggregate"
+                  },
+                  "Value #B": {
+                    "aggregations": [
+                      "max"
+                    ],
+                    "operation": "aggregate"
+                  }
+                }
+              }
+            },
+            {
+              "id": "calculateField",
+              "options": {
+                "mode": "reduceRow",
+                "reduce": {
+                  "reducer": "max",
+                  "include": [
+                    "Value #A (max)",
+                    "Value #B (max)"
+                  ]
+                },
+                "alias": "Token value",
+                "replaceFields": false
+              }
+            },
+            {
               "id": "organize",
               "options": {
                 "excludeByName": {
-                  "Time": true
-                },
-                "renameByName": {
-                  "Value": "Token value"
+                  "Value #A (max)": true,
+                  "Value #B (max)": true
                 }
               }
             },
@@ -404,7 +455,8 @@ data:
           "fieldConfig": {
             "defaults": {
               "color": {
-                "mode": "continuous-BlPu"
+                "mode": "fixed",
+                "fixedColor": "text"
               },
               "decimals": 2,
               "min": 0,
@@ -413,7 +465,7 @@ data:
             "overrides": []
           },
           "options": {
-            "displayMode": "gradient",
+            "displayMode": "basic",
             "orientation": "horizontal",
             "reduceOptions": {
               "calcs": [
@@ -422,10 +474,16 @@ data:
               "fields": "",
               "values": false
             },
-            "showUnfilled": true,
-            "valueMode": "color",
-            "namePlacement": "left",
-            "sizing": "auto"
+            "showUnfilled": false,
+            "valueMode": "text",
+            "namePlacement": "top",
+            "sizing": "manual",
+            "text": {
+              "titleSize": 14,
+              "valueSize": 16
+            },
+            "minVizHeight": 16,
+            "maxVizHeight": 24
           },
           "targets": [
             {
@@ -472,7 +530,8 @@ data:
           "fieldConfig": {
             "defaults": {
               "color": {
-                "mode": "continuous-BlPu"
+                "mode": "fixed",
+                "fixedColor": "text"
               },
               "decimals": 2,
               "min": 0,
@@ -481,7 +540,7 @@ data:
             "overrides": []
           },
           "options": {
-            "displayMode": "gradient",
+            "displayMode": "basic",
             "orientation": "horizontal",
             "reduceOptions": {
               "calcs": [
@@ -490,10 +549,16 @@ data:
               "fields": "",
               "values": false
             },
-            "showUnfilled": true,
-            "valueMode": "color",
-            "namePlacement": "left",
-            "sizing": "auto"
+            "showUnfilled": false,
+            "valueMode": "text",
+            "namePlacement": "top",
+            "sizing": "manual",
+            "text": {
+              "titleSize": 14,
+              "valueSize": 16
+            },
+            "minVizHeight": 16,
+            "maxVizHeight": 24
           },
           "targets": [
             {
@@ -561,19 +626,6 @@ data:
                   {
                     "id": "decimals",
                     "value": 2
-                  },
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "color-background",
-                      "mode": "gradient"
-                    }
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "continuous-BlPu"
-                    }
                   },
                   {
                     "id": "custom.width",
@@ -685,7 +737,7 @@ data:
                 "uid": "prometheus"
               },
               "editorMode": "code",
-              "expr": "github_exporter_commit_token_value_usd{repo=~\"$repo\",month=\"$month\"}",
+              "expr": "github_exporter_commit_token_value_usd{repo=~\"$repo\",month=\"$month\"} + 0",
               "format": "table",
               "instant": true,
               "refId": "A"
@@ -696,7 +748,7 @@ data:
                 "uid": "prometheus"
               },
               "editorMode": "code",
-              "expr": "github_exporter_commit_time_spent_minutes{repo=~\"$repo\",month=\"$month\"}",
+              "expr": "github_exporter_commit_time_spent_minutes{repo=~\"$repo\",month=\"$month\"} + 0",
               "format": "table",
               "instant": true,
               "refId": "B"
