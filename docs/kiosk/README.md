@@ -8,7 +8,7 @@
 | Cursor | `unclutter` hides it after 1 second idle |
 | Start | Waits for Grafana to be healthy, then opens the playlist |
 | Crash | A `while true` loop relaunches Chromium |
-| Daily | `timeout 24h` restarts Chromium, so an "Aw, Snap!" page recovers |
+| Hourly | `timeout 1h` restarts Chromium, so a stuck page clears within an hour |
 
 ## Display
 
