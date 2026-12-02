@@ -242,7 +242,7 @@ data:
           "id": 5,
           "type": "barchart",
           "title": "Token value by month",
-          "description": "Token value for each of the last 12 calendar months, read from the 5-year archive. It can trail the stats above by a few minutes.",
+          "description": "Token value for each of the last 12 calendar months, stacked by commit type. Read from the 5-year archive, so it can trail the stats above by a few minutes.",
           "datasource": {
             "type": "prometheus",
             "uid": "cluster-availability-archive"
@@ -281,7 +281,53 @@ data:
               "min": 0,
               "unit": "currencyUSD"
             },
-            "overrides": []
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "feat"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#22d3ee"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "fix"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#f472b6"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "docs"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#818cf8"
+                    }
+                  }
+                ]
+              }
+            ]
           },
           "options": {
             "barRadius": 0,
@@ -292,15 +338,15 @@ data:
               "calcs": [],
               "displayMode": "list",
               "placement": "bottom",
-              "showLegend": false
+              "showLegend": true
             },
             "orientation": "auto",
-            "showValue": "always",
-            "stacking": "none",
+            "showValue": "never",
+            "stacking": "normal",
             "tooltip": {
-              "hideZeros": false,
-              "mode": "single",
-              "sort": "none"
+              "hideZeros": true,
+              "mode": "multi",
+              "sort": "desc"
             },
             "xField": "month",
             "xTickLabelRotation": 0,
@@ -313,7 +359,7 @@ data:
                 "uid": "cluster-availability-archive"
               },
               "editorMode": "code",
-              "expr": "sum by (month) (max_over_time(github_exporter_token_value_usd{repo=~\"$repo\"}[1825d]))",
+              "expr": "sum by (month, type) (max by (repo, type, model, month) (max_over_time(github_exporter_token_value_usd{repo=~\"$repo\"}[1825d])))",
               "format": "table",
               "instant": true,
               "refId": "A"
@@ -321,13 +367,19 @@ data:
           ],
           "transformations": [
             {
+              "id": "groupingToMatrix",
+              "options": {
+                "columnField": "type",
+                "rowField": "month",
+                "valueField": "Value",
+                "emptyValue": "zero"
+              }
+            },
+            {
               "id": "organize",
               "options": {
-                "excludeByName": {
-                  "Time": true
-                },
                 "renameByName": {
-                  "Value": "Token value"
+                  "month\\type": "month"
                 }
               }
             },
@@ -388,7 +440,7 @@ data:
         },
         {
           "id": 6,
-          "type": "bargauge",
+          "type": "barchart",
           "title": "By repo",
           "description": "Token value per repo in the selected month.",
           "datasource": {
@@ -407,6 +459,24 @@ data:
                 "mode": "fixed",
                 "fixedColor": "text"
               },
+              "custom": {
+                "axisBorderShow": false,
+                "axisPlacement": "auto",
+                "fillOpacity": 85,
+                "gradientMode": "none",
+                "lineWidth": 0,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
               "decimals": 2,
               "min": 0,
               "unit": "currencyUSD"
@@ -414,23 +484,27 @@ data:
             "overrides": []
           },
           "options": {
-            "displayMode": "basic",
-            "orientation": "horizontal",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
+            "barRadius": 0,
+            "barWidth": 0.6,
+            "fullHighlight": false,
+            "groupWidth": 0.7,
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": false
             },
-            "showUnfilled": true,
-            "valueMode": "text",
-            "namePlacement": "left",
-            "sizing": "auto",
-            "text": {
-              "titleSize": 14,
-              "valueSize": 14
-            }
+            "orientation": "horizontal",
+            "showValue": "always",
+            "stacking": "none",
+            "tooltip": {
+              "hideZeros": false,
+              "mode": "single",
+              "sort": "none"
+            },
+            "xField": "repo",
+            "xTickLabelRotation": 0,
+            "xTickLabelSpacing": 0
           },
           "targets": [
             {
@@ -440,18 +514,29 @@ data:
               },
               "editorMode": "code",
               "expr": "sum by (repo) (github_exporter_token_value_usd{repo=~\"$repo\",month=\"$month\"})",
+              "format": "table",
               "instant": true,
-              "legendFormat": "{{repo}}",
               "refId": "A"
             }
           ],
           "transformations": [
             {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "Value": "Token value"
+                }
+              }
+            },
+            {
               "id": "sortBy",
               "options": {
                 "sort": [
                   {
-                    "field": "Value",
+                    "field": "Token value",
                     "desc": true
                   }
                 ]
@@ -461,7 +546,7 @@ data:
         },
         {
           "id": 7,
-          "type": "bargauge",
+          "type": "barchart",
           "title": "By type",
           "description": "Token value per conventional commit type in the selected month, such as feat or fix.",
           "datasource": {
@@ -480,30 +565,84 @@ data:
                 "mode": "fixed",
                 "fixedColor": "text"
               },
+              "custom": {
+                "axisBorderShow": false,
+                "axisPlacement": "auto",
+                "fillOpacity": 85,
+                "gradientMode": "none",
+                "lineWidth": 0,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
               "decimals": 2,
               "min": 0,
               "unit": "currencyUSD"
             },
-            "overrides": []
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "type"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "feat": {
+                            "color": "#22d3ee",
+                            "index": 0
+                          },
+                          "fix": {
+                            "color": "#f472b6",
+                            "index": 1
+                          },
+                          "docs": {
+                            "color": "#818cf8",
+                            "index": 2
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           "options": {
-            "displayMode": "basic",
-            "orientation": "horizontal",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
+            "barRadius": 0,
+            "barWidth": 0.6,
+            "fullHighlight": false,
+            "groupWidth": 0.7,
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": false
             },
-            "showUnfilled": true,
-            "valueMode": "text",
-            "namePlacement": "left",
-            "sizing": "auto",
-            "text": {
-              "titleSize": 14,
-              "valueSize": 14
-            }
+            "orientation": "horizontal",
+            "showValue": "always",
+            "stacking": "none",
+            "tooltip": {
+              "hideZeros": false,
+              "mode": "single",
+              "sort": "none"
+            },
+            "xField": "type",
+            "xTickLabelRotation": 0,
+            "xTickLabelSpacing": 0,
+            "colorByField": "type"
           },
           "targets": [
             {
@@ -513,18 +652,29 @@ data:
               },
               "editorMode": "code",
               "expr": "sum by (type) (github_exporter_token_value_usd{repo=~\"$repo\",month=\"$month\"})",
+              "format": "table",
               "instant": true,
-              "legendFormat": "{{type}}",
               "refId": "A"
             }
           ],
           "transformations": [
             {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "Value": "Token value"
+                }
+              }
+            },
+            {
               "id": "sortBy",
               "options": {
                 "sort": [
                   {
-                    "field": "Value",
+                    "field": "Token value",
                     "desc": true
                   }
                 ]
@@ -635,24 +785,52 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Type"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 80
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
                   "options": "Model"
                 },
                 "properties": [
                   {
                     "id": "custom.width",
                     "value": 110
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Type"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 80
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "feat": {
+                            "color": "#22d3ee",
+                            "index": 0
+                          },
+                          "fix": {
+                            "color": "#f472b6",
+                            "index": 1
+                          },
+                          "docs": {
+                            "color": "#818cf8",
+                            "index": 2
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
                   }
                 ]
               }

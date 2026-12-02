@@ -14,13 +14,14 @@ Health colors answer "is something wrong?". Every other panel answers "how much?
 
 ## The palette
 
-The two families never overlap.
+The health family never overlaps the others.
 
 | Family | Colors | Used for |
 |---|---|---|
 | Health | `green` → `yellow` → `orange` → `red` | Up/down, ready/not ready, saturation, error rate and capacity remaining. |
 | Magnitude | `blue`, `purple`, `light-blue`, `dark-blue`, `light-purple`, `super-light-blue`, `continuous-BlPu`, `continuous-purples` | Plain values, and per-site or per-series identity colors. |
 | Neutral | `text` | A value with no scale. A name, an ID, or a state that is neither good nor bad. |
+| Commit type | `feat` cyan `#22d3ee`, `fix` pink `#f472b6`, `docs` indigo `#818cf8`, any other type `text` | Which kind of work a change was. Never a scale and never health. |
 
 Multi-series time series on `palette-classic` are exempt. That palette says "which series", not "how healthy". The exemption ends once a series color is set by hand. A hand-set `fixedColor` follows the rule, unless the series is a status (2xx/3xx/4xx/5xx, mTLS vs plaintext).
 
