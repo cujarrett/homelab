@@ -4462,6 +4462,153 @@ data:
           ],
           "title": "Security Open",
           "type": "stat"
+        },
+        {
+          "description": "The AWS bill so far this calendar month (UTC). AWS updates its estimate a few times a day, and aws-cost-exporter reads it once an hour.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "fixedColor": "blue",
+                "mode": "fixed"
+              },
+              "decimals": 2,
+              "noValue": "No data",
+              "unit": "currencyUSD"
+            }
+          },
+          "gridPos": {
+            "h": 5,
+            "w": 6,
+            "x": 0,
+            "y": 60
+          },
+          "id": 935,
+          "options": {
+            "colorMode": "background",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showPercentChange": false,
+            "textMode": "auto",
+            "wideLayout": true
+          },
+          "pluginVersion": "13.2.3",
+          "targets": [
+            {
+              "editorMode": "code",
+              "expr": "last_over_time(aws_bill_month_to_date_usd[2h])",
+              "instant": true,
+              "legendFormat": "AWS This Month",
+              "refId": "A"
+            }
+          ],
+          "title": "AWS This Month",
+          "type": "stat"
+        },
+        {
+          "description": "The AWS bill for each calendar month (UTC), for the last 15 months. aws-cost-exporter reads them all from CloudWatch every hour. The newest bar is the current month so far.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "fixedColor": "blue",
+                "mode": "fixed"
+              },
+              "custom": {
+                "axisBorderShow": false,
+                "axisPlacement": "auto",
+                "fillOpacity": 80,
+                "gradientMode": "none",
+                "lineWidth": 1,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "decimals": 2,
+              "min": 0,
+              "unit": "currencyUSD"
+            }
+          },
+          "gridPos": {
+            "h": 5,
+            "w": 18,
+            "x": 6,
+            "y": 60
+          },
+          "id": 936,
+          "options": {
+            "barRadius": 0,
+            "barWidth": 0.7,
+            "fullHighlight": false,
+            "groupWidth": 0.7,
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": false
+            },
+            "orientation": "auto",
+            "showValue": "always",
+            "stacking": "none",
+            "tooltip": {
+              "hideZeros": false,
+              "mode": "single",
+              "sort": "none"
+            },
+            "xField": "month",
+            "xTickLabelRotation": 0,
+            "xTickLabelSpacing": 0
+          },
+          "pluginVersion": "13.2.3",
+          "targets": [
+            {
+              "editorMode": "code",
+              "expr": "max by (month) (last_over_time(aws_bill_usd[2h]))",
+              "format": "table",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "title": "AWS Monthly Bill",
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "Value": "Bill"
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "month"
+                  }
+                ]
+              }
+            }
+          ],
+          "type": "barchart"
         }
       ],
       "preload": false,

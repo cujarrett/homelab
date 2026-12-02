@@ -154,6 +154,7 @@ Workspaces are below. Capitalised names such as Spa and Api are platform XR type
 | `sump-pump` | Api ×2, Topic, Subscription | IoT sump pump bridge and consumer |
 | `weather-exporter` | Api | Rain and temperature from open-meteo, to compare with the sump pump |
 | `github-exporter` | Api, ManagedSecret | Pull request, auto-merge and workflow metrics across the account's repos |
+| `aws-cost-exporter` | Api, ManagedSecret | The AWS bill per month for the last 15 months, read from CloudWatch |
 | `launchpad` | Spa, Api, ManagedSecret, WorkflowSpace | `launchpad.mattjarrett.dev`. The Spa's nginx proxies `/api/` to `launchpad-api`, an internal BFF (backend for the frontend) that provisions short-lived demo sandboxes |
 | `platform-connections-demo` | Api ×3, Spa, NoSql | Service mesh walkthrough at `connections.mattjarrett.dev`. Two callers run one image and differ only in what they declare |
 | `platform-graph-demo` | Api, Spa | Schema management walkthrough at `graph.mattjarrett.dev`. The backend runs fixed queries against the `graph-prod` router under a call budget. It reads GitHub every ten minutes |

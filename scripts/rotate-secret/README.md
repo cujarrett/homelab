@@ -126,6 +126,16 @@ aws iam create-access-key --user-name aws-orphan-scanner --query 'AccessKey.[Acc
   && aws iam delete-access-key --user-name aws-orphan-scanner --access-key-id "$OLD"
 ```
 
+`aws-cost-exporter` reads its key file once at startup, so the restart picks up the new key.
+
+```bash
+OLD=$(aws iam list-access-keys --user-name aws-cost-exporter --query 'AccessKeyMetadata[].AccessKeyId' --output text)
+aws iam create-access-key --user-name aws-cost-exporter --query 'AccessKey.[AccessKeyId,SecretAccessKey]' --output text \
+  | awk '{printf "[default]\naws_access_key_id = %s\naws_secret_access_key = %s\n", $1, $2}' \
+  | scripts/rotate-secret/rotate-secret.sh platform/aws-cost-exporter/aws-cost-exporter-credentials aws-cost-exporter/deployment/aws-cost-exporter \
+  && aws iam delete-access-key --user-name aws-cost-exporter --access-key-id "$OLD"
+```
+
 `eso-reader` is the key External Secrets signs in with, so it goes straight into its Secret. A forced sync of one ExternalSecret proves the new key works before the old one is deleted.
 
 ```bash

@@ -14,6 +14,7 @@
 - **`storefront-records` and `storefront-reviews` need a PR to main.** Start their commands with `git checkout -b <branch>`.
 - **Read a sibling repo's `AGENTS.md` before editing that repo.**
 - **Never end a YAML comment with `:`.** Editors read a trailing colon as a key and mis-colour the rest of the block. Reword it, such as `# depends on host, a .local.lab host means...`. A colon mid-line is fine, such as `# curl: raw curl without browser UA`.
+- **Break long YAML values onto short lines.** Use a `>-` block with one list item or clause per line, such as a CEL namespace list. A line that runs off the screen hides what changed in a diff.
 - **Use `k` in commands shown in chat.** Doc files use `kubectl`.
 - **Run `kubectl` and `k` directly in the terminal.** The local machine has Tailscale and a kubeconfig. Never wrap them in `ssh pi@...`.
 - **When debugging, list every command as you run it.** Show the command, what it does, and why. The user is learning the workflow. Write each one inline at the moment you run it.
@@ -188,6 +189,7 @@ Go apps in this workspace:
 | `demo-api` | `demo-api` | Sample Api in each Launchpad guest sandbox and the platform e2e tests. Probes every binding with a real round-trip |
 | `github-exporter` | `github-exporter` | Prometheus exporter for pull request, auto-merge and workflow metrics across the account's repos |
 | `platform-exporter` | `platform-exporter` | Prometheus exporter for Crossplane XR, binding and pod readiness timings |
+| `aws-cost-exporter` | `aws-cost-exporter` | Prometheus exporter for the AWS bill per month, read from CloudWatch once an hour |
 | `workload-identity-sidecar` | `workload-identity-sidecar` | Sidecar that trades a SPIFFE SVID for short-lived cloud credentials. Go code lives in `sidecar/` |
 | `homelab-stats` | `homelab-stats` | Read-only JSON for the homelab section on mattjarrett.dev, built from a fixed set of Prometheus queries and the blog-stats gist |
 | `temporal-controller` | `manager` | Kubebuilder controller for the `TemporalNamespace` CRD. Uses the kubebuilder `Makefile`, not `just` |
