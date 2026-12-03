@@ -11,7 +11,8 @@ metadata:
     policies.kyverno.io/title: Platform reference integrity
     policies.kyverno.io/description: >-
       Every app named in consumes or apiProxies must be an Api that exists, deployed
-      into the namespace the reference claims.
+      into the namespace the reference claims. A topicRef must name a Topic in the
+      same namespace.
 spec:
   # This matches every Api and Spa, so a wrong rule rejects every XR update.
   validationActions: [Deny]
@@ -44,6 +45,13 @@ spec:
       expression: >-
         resource.List("v1", "configmaps", variables.ns).items.orValue([])
         .map(c, c.metadata.name)
+    # A topicRef admits the pod to NATS, so it must name a Topic in the same namespace.
+    - name: topics
+      expression: >-
+        resource.List("platform.local.lab/v1alpha1", "topics", variables.ns).items.orValue([])
+        .map(t, t.metadata.name)
+    - name: topicRef
+      expression: "object.spec.?parameters.?topicRef.?name.orValue('')"
     - name: consumes
       expression: "object.spec.?parameters.?consumes.orValue([])"
     - name: proxies
@@ -58,6 +66,8 @@ spec:
       expression: "request.operation == 'UPDATE' && oldObject.spec.?parameters.?apiProxies.orValue([]) == variables.proxies"
     - name: configFromUnchanged
       expression: "request.operation == 'UPDATE' && oldObject.spec.?parameters.?configFrom.orValue([]) == variables.configFrom"
+    - name: topicRefUnchanged
+      expression: "request.operation == 'UPDATE' && oldObject.spec.?parameters.?topicRef.?name.orValue('') == variables.topicRef"
     - name: missingConsumes
       expression: >-
         variables.consumes.filter(c, has(c.app))
@@ -82,6 +92,9 @@ spec:
     - expression: "variables.configFromUnchanged || size(variables.missingConfig) == 0"
       messageExpression: "'configFrom names ' + string(variables.missingConfig[0]) + ', which is not a ConfigMap in this namespace.'"
       message: configFrom names a ConfigMap that does not exist in this namespace.
+    - expression: "variables.topicRefUnchanged || variables.topicRef == '' || variables.topicRef in variables.topics"
+      messageExpression: "'topicRef names ' + variables.topicRef + ', which is not a Topic in this namespace.'"
+      message: topicRef names a Topic that does not exist in this namespace.
 ---
 # The apis lookup above runs in every Kyverno controller, and the chart binds each
 # to "view". Crossplane aggregates platform kinds into its own view role, so nothing
@@ -97,5 +110,5 @@ metadata:
     rbac.kyverno.io/aggregate-to-reports-controller: "true"
 rules:
   - apiGroups: ["platform.local.lab"]
-    resources: ["apis", "federatedgraphs"]
+    resources: ["apis", "federatedgraphs", "topics"]
     verbs: ["get", "list"]
