@@ -1,0 +1,53 @@
+# Lets pods stop cleanly when a node reboots, instead of being killed mid-write.
+# - 90s: the kubelet holds the shutdown this long, ordinary pods get the first 60s
+# - 30s: reserved for system-critical pods, which stop last
+# - The kubelet raises logind's InhibitDelayMaxSec itself, so no logind change is needed
+# - kubelet.conf.d: kubelet 1.37 has no shutdown flags, only config fields
+# - Takes effect at the next k3s start
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: kubelet-shutdown
+  namespace: node-sysctls
+spec:
+  selector:
+    matchLabels:
+      app: kubelet-shutdown
+  template:
+    metadata:
+      labels:
+        app: kubelet-shutdown
+    spec:
+      automountServiceAccountToken: false
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          effect: NoSchedule
+      containers:
+        - name: config
+          image: busybox:1.38@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              cat > /host/kubelet.conf.d/50-shutdown.conf <<'EOF'
+              apiVersion: kubelet.config.k8s.io/v1beta1
+              kind: KubeletConfiguration
+              shutdownGracePeriod: 90s
+              shutdownGracePeriodCriticalPods: 30s
+              EOF
+              sleep infinity
+          volumeMounts:
+            - name: kubelet-conf
+              mountPath: /host/kubelet.conf.d
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 32Mi
+      volumes:
+        - name: kubelet-conf
+          hostPath:
+            path: /var/lib/rancher/k3s/agent/etc/kubelet.conf.d
+            type: Directory

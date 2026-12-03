@@ -13,6 +13,15 @@ spec:
       labels:
         app: cloudflared
     spec:
+      # Every public host goes through this tunnel.
+      # One replica per node, so a node reboot leaves the other one serving.
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app: cloudflared
       containers:
         - name: cloudflared
           image: cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
@@ -35,3 +44,15 @@ spec:
             requests:
               memory: 64Mi
               cpu: 50m
+---
+# A drain evicts one tunnel replica at a time.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: cloudflared
+  namespace: cloudflare
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: cloudflared
