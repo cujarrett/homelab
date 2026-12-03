@@ -14,6 +14,8 @@ spec:
         values: |
           args:
             - --enable-realtime-compositions
+            # Per Composition, keeps the newest revision, one older one, and any an XR uses.
+            - --enable-composition-revision-gc
           metrics:
             enabled: true
           # Sized to the 7 day p95. The chart default of 256Mi undercounts it by
@@ -23,25 +25,11 @@ spec:
               memory: 640Mi
             limits:
               memory: 1Gi
-          # Every active type is a CRD held in API server memory on ctrl-1.
-          # - Listed: the kinds platform/ compositions create. A new kind there needs adding here
-          # - Active is one-way: an MRD dropped from this list stays Active until deleted by hand
+          # Seeds the default activation policy. The init container writes it only when it is missing.
+          # Matches the live policy, so a rebuild activates the same kinds, Temporal's Entra password included.
           provider:
             defaultActivations:
-              - applications.applications.azuread.m.upbound.io
-              - approles.applications.azuread.m.upbound.io
-              - federatedidentitycredentials.applications.azuread.m.upbound.io
-              - principals.serviceprincipals.azuread.m.upbound.io
-              - permissiongrants.serviceprincipaldelegated.azuread.m.upbound.io
-              - roleassignments.app.azuread.m.upbound.io
-              - roles.iam.aws.m.upbound.io
-              - secrets.secretsmanager.aws.m.upbound.io
-              - tables.dynamodb.aws.m.upbound.io
-              - buckets.s3.aws.m.upbound.io
-              - instances.rds.aws.m.upbound.io
-              - replicationgroups.elasticache.aws.m.upbound.io
-              - usergroups.elasticache.aws.m.upbound.io
-              - users.elasticache.aws.m.upbound.io
+              - "*.m.upbound.io"
           rbacManager: {}
           # Peaks at 54Mi over 30 days. The chart's 512Mi limit stays as the ceiling.
           resourcesRBACManager:
