@@ -81,8 +81,18 @@ spec:
         path: ./src
         message: "${{ ctx.stage }}: promote ${{ imageFrom(\"ghcr.io/cujarrett/storefront-records\").Tag }} records, ${{ imageFrom(\"ghcr.io/cujarrett/storefront-reviews\").Tag }} reviews"
     - uses: git-push
+      as: push
       config:
         path: ./src
+    # Waits until the stage's Application runs the pushed commit and is Healthy.
+    # Without it, verification starts against the old pods.
+    - uses: argocd-update
+      config:
+        apps:
+          - name: ${{ ctx.stage }}
+            sources:
+              - repoURL: https://github.com/cujarrett/homelab-workspaces.git
+                desiredRevision: ${{ outputs.push.commit }}
 ---
 # Gates graph-prod. Both metrics must pass.
 #   prod-schema-check, each new subgraph schema composes with prod and passes prod's recent operations.
