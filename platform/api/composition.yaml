@@ -87,9 +87,10 @@ spec:
             {{- $entraAppObs := index $observedResources "entra-application" | default dict }}
             {{- $entraClientId := "" }}
             {{- if $entraAppObs.resource }}{{- $entraClientId = $entraAppObs.resource.status.atProvider.clientId | default "" }}{{- end }}
-            {{- /* IDs the app's own Entra resources need from each other, read from observed state. */ -}}
-            {{- /* A resource given the ID is created at once. */ -}}
-            {{- /* A resource left to resolve a reference retries on a doubling timer, up to 16s idle. */ -}}
+            {{- /* Each Entra resource waits for its parent's ID, then uses that ID directly. */ -}}
+            {{- /* A name reference here can stall a new workspace for a minute.             */ -}}
+            {{- /* Once a resource exists, it keeps the ID in its own spec.                  */ -}}
+            {{- /* That way a missed read can't delete it.                                   */ -}}
             {{- $entraAppId := "" }}
             {{- if $entraAppObs.resource }}{{- $entraAppId = dig "status" "atProvider" "id" "" $entraAppObs.resource }}{{- end }}
             {{- $entraSpObs := index $observedResources "entra-principal" | default dict }}
@@ -790,6 +791,8 @@ spec:
                   - api://{{ $entraTenantId }}/platform-{{ $ns }}-{{ $name }}
                 owners:
                   - {{ $crossplaneEntraSpId }}
+            {{- $spClientId := $entraClientId | default (dig "resource" "spec" "forProvider" "clientId" "" $entraSpObs) }}
+            {{- if $spClientId }}
             ---
             # Service principal - required before a federated credential can attach,
             # and before the app can be assigned any app role on another Api later.
@@ -802,14 +805,12 @@ spec:
                 gotemplating.fn.crossplane.io/ready: "True"
             spec:
               forProvider:
-                {{- if $entraClientId }}
-                clientId: {{ $entraClientId | quote }}
-                {{- else }}
-                clientIdRef:
-                  name: {{ $ns }}-{{ $name }}-entra
-                {{- end }}
+                clientId: {{ $spClientId | quote }}
                 owners:
                   - {{ $crossplaneEntraSpId }}
+            {{- end }}
+            {{- $ficAppId := $entraAppId | default (dig "resource" "spec" "forProvider" "applicationId" "" (index $observedResources "entra-federated-credential" | default dict)) }}
+            {{- if $ficAppId }}
             ---
             # Trusts a JWT-SVID for this exact pod identity, traded for a real Entra
             # token via client_assertion - no client secret anywhere.
@@ -822,17 +823,13 @@ spec:
                 gotemplating.fn.crossplane.io/ready: "True"
             spec:
               forProvider:
-                {{- if $entraAppId }}
-                applicationId: {{ $entraAppId | quote }}
-                {{- else }}
-                applicationIdRef:
-                  name: {{ $ns }}-{{ $name }}-entra
-                {{- end }}
+                applicationId: {{ $ficAppId | quote }}
                 displayName: workload-identity
                 issuer: https://{{ $oidcIssuerHost }}
                 subject: spiffe://homelab.local/ns/{{ $ns }}/sa/{{ $name }}
                 audiences:
                   - api://AzureADTokenExchange
+            {{- end }}
             {{- range $role := $appRoles }}
             {{- /* Entra role names are PascalCase with dots by convention (Data.Read);   */ -}}
             {{- /* neither survives a Kubernetes object name, so sanitize for the name    */ -}}
@@ -844,6 +841,8 @@ spec:
             {{- /* that it must never change. uuidv4 would be a new value every render.   */ -}}
             {{- $roleHash := printf "%s/%s/%s" $ns $name $role.name | sha256sum }}
             {{- $roleId := printf "%s-%s-4%s-a%s-%s" (substr 0 8 $roleHash) (substr 8 12 $roleHash) (substr 13 16 $roleHash) (substr 17 20 $roleHash) (substr 20 32 $roleHash) }}
+            {{- $roleAppId := $entraAppId | default (dig "resource" "spec" "forProvider" "applicationId" "" (index $observedResources (printf "entra-role-%s" $roleSlug) | default dict)) }}
+            {{- if $roleAppId }}
             ---
             # A role this Api offers. allowedMemberTypes must be Application - the Azure web UI
             # defaults to User, which syncs green and then never shows up in the token of
@@ -857,19 +856,18 @@ spec:
                 gotemplating.fn.crossplane.io/ready: "True"
             spec:
               forProvider:
-                {{- if $entraAppId }}
-                applicationId: {{ $entraAppId | quote }}
-                {{- else }}
-                applicationIdRef:
-                  name: {{ $ns }}-{{ $name }}-entra
-                {{- end }}
+                applicationId: {{ $roleAppId | quote }}
                 roleId: {{ $roleId }}
                 value: {{ $role.name | quote }}
                 displayName: {{ $role.name | quote }}
                 description: {{ printf "%s on %s" $role.name $name | quote }}
                 allowedMemberTypes:
                   - Application
+            {{- end }}
             {{- range $caller := ($role.allowedCallers | default list) }}
+            {{- $grantName := printf "entra-grant-%s-%s-%s" $roleSlug $caller.namespace $caller.app }}
+            {{- $grantSpId := $entraSpObjectId | default (dig "resource" "spec" "forProvider" "resourceObjectId" "" (index $observedResources $grantName | default dict)) }}
+            {{- if $grantSpId }}
             ---
             # The grant itself. Expect it to sit red for ~30s with "Permission being assigned
             # was not found on application" while the role above replicates from the app
@@ -879,7 +877,7 @@ spec:
             metadata:
               name: {{ $ns }}-{{ $name }}-entra-grant-{{ $roleSlug }}-{{ $caller.namespace }}-{{ $caller.app }}
               annotations:
-                gotemplating.fn.crossplane.io/composition-resource-name: entra-grant-{{ $roleSlug }}-{{ $caller.namespace }}-{{ $caller.app }}
+                gotemplating.fn.crossplane.io/composition-resource-name: {{ $grantName }}
                 gotemplating.fn.crossplane.io/ready: "True"
             spec:
               forProvider:
@@ -889,17 +887,16 @@ spec:
                 # stays unresolved and retries rather than rendering something wrong.
                 principalObjectIdRef:
                   name: {{ $caller.namespace }}-{{ $caller.app }}-entra
-                {{- if $entraSpObjectId }}
-                resourceObjectId: {{ $entraSpObjectId | quote }}
-                {{- else }}
-                resourceObjectIdRef:
-                  name: {{ $ns }}-{{ $name }}-entra
-                {{- end }}
+                resourceObjectId: {{ $grantSpId | quote }}
+            {{- end }}
             {{- end }}
             {{- end }}
             {{- range $scope := $delegatedScopes }}
             {{- $scopeSlug := $scope.name | lower | replace "." "-" | replace "_" "-" }}
             {{- range $caller := ($scope.allowedCallers | default list) }}
+            {{- $scopeGrantName := printf "entra-scope-grant-%s-%s-%s" $scopeSlug $caller.namespace $caller.app }}
+            {{- $scopeSpId := $entraSpObjectId | default (dig "resource" "spec" "forProvider" "resourceServicePrincipalObjectId" "" (index $observedResources $scopeGrantName | default dict)) }}
+            {{- if $scopeSpId }}
             ---
             # The delegated equivalent of a RoleAssignment. Consent is recorded against the
             # caller's service principal, so a token minted through on-behalf-of carries
@@ -909,24 +906,26 @@ spec:
             metadata:
               name: {{ $ns }}-{{ $name }}-entra-scope-{{ $scopeSlug }}-{{ $caller.namespace }}-{{ $caller.app }}
               annotations:
-                gotemplating.fn.crossplane.io/composition-resource-name: entra-scope-grant-{{ $scopeSlug }}-{{ $caller.namespace }}-{{ $caller.app }}
+                gotemplating.fn.crossplane.io/composition-resource-name: {{ $scopeGrantName }}
                 gotemplating.fn.crossplane.io/ready: "True"
             spec:
               forProvider:
                 claimValues:
                   - {{ $scope.name | quote }}
                 # The API being called, so the scope is one this app actually exposes.
-                resourceServicePrincipalObjectIdRef:
-                  name: {{ $ns }}-{{ $name }}-entra
+                resourceServicePrincipalObjectId: {{ $scopeSpId | quote }}
                 # The caller, created by its own composition run.
                 servicePrincipalObjectIdRef:
                   name: {{ $caller.namespace }}-{{ $caller.app }}-entra
+            {{- end }}
             {{- end }}
             {{- end }}
             {{- if $workflowPrivate }}
             {{- /* Same derivation as the WorkflowSpace composition, from this Api's own namespace. */ -}}
             {{- $wfRoleHash := printf "%s/%s/temporal-writer" $ns $workflowSpaceName | sha256sum }}
             {{- $wfRoleId := printf "%s-%s-4%s-a%s-%s" (substr 0 8 $wfRoleHash) (substr 8 12 $wfRoleHash) (substr 13 16 $wfRoleHash) (substr 17 20 $wfRoleHash) (substr 20 32 $wfRoleHash) }}
+            {{- $wfGrantSpId := $entraSpObjectId | default (dig "resource" "spec" "forProvider" "principalObjectId" "" (index $observedResources "temporal-grant" | default dict)) }}
+            {{- if $wfGrantSpId }}
             ---
             # Grants this Api the WorkflowSpace's role, so its Entra token can use that Temporal namespace.
             apiVersion: app.azuread.m.upbound.io/v1beta1
@@ -939,13 +938,9 @@ spec:
             spec:
               forProvider:
                 appRoleId: {{ $wfRoleId }}
-                {{- if $entraSpObjectId }}
-                principalObjectId: {{ $entraSpObjectId | quote }}
-                {{- else }}
-                principalObjectIdRef:
-                  name: {{ $ns }}-{{ $name }}-entra
-                {{- end }}
+                principalObjectId: {{ $wfGrantSpId | quote }}
                 resourceObjectId: {{ $temporalSpObjectId | quote }}
+            {{- end }}
             {{- end }}
             {{- end }}{{- /* end entraNeeded */}}
             {{- if $cacheEnabled }}
