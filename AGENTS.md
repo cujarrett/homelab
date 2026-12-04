@@ -122,6 +122,12 @@ Crossplane core runs with `--enable-realtime-compositions`, set in the Helm `arg
 
 [Cluster → Namespaces](./docs/cluster.md#namespaces) lists which namespaces use which XR types.
 
+### New field or new kind
+Ask what the app gets while it runs: its env vars, the API it calls, the fields that apply.
+- **Same at runtime, differs in cost, size or durability:** an enum field, such as `dataRetention`.
+- **Same at runtime, differs only at creation:** an enum with a CEL `self == oldSelf` rule, such as a seed language.
+- **Differs at runtime:** a new kind, such as `Sql` and `NoSql`. Half the fields applying to one value is the signal.
+
 ### GitOps flow for XR instances
 1. For a new workspace, add its namespace in two places, then let it sync:
    - the `workloads` project `destinations` in [cluster/argocd/projects.yaml](./cluster/argocd/projects.yaml)
