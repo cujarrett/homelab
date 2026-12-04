@@ -29,6 +29,7 @@ Line 3 of `local-only/todo.md` reads `Last review: <date> <sha>`.
   git -C ../homelab-workspaces log --oneline --since=<date>
   ```
 - Delete every checked item. Git history holds the fix.
+- Leave Next, Parked, Planned and Waiting on upstream alone. They hold the owner's own work.
 - An open item is raised again only when its linked file changed since `<sha>`.
   Check with `git log <sha>..HEAD -- <file>`.
 
