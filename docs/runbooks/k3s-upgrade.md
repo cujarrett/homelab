@@ -19,6 +19,7 @@ gh release view $K3S_VERSION --repo k3s-io/k3s --json isPrerelease -q .isPrerele
 gh release view $K3S_VERSION --repo k3s-io/k3s | grep -iE 'traefik|coredns|containerd|flannel|kube-router'
 ```
 
+- `false`: the release is final. Carry on.
 - `true`: k3s has not promoted the release yet. Stop and wait.
 - Empty component output: the notes are not filled in yet. Wait for those too.
 
