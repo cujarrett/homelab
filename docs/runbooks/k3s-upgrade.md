@@ -9,7 +9,7 @@ The install script is skipped on purpose. It rewrites the systemd unit and drops
 Set the target version. This is the only line you edit each time.
 
 ```bash
-export K3S_VERSION=v1.37.2+k3s1
+export K3S_VERSION=v1.37.3+k3s1
 ```
 
 Check the release is final and see which bundled components it bumps. Traefik, CoreDNS and containerd bumps are what break this cluster.
@@ -158,7 +158,7 @@ kubectl delete job -n kube-system helm-install-traefik helm-install-traefik-crd
 Set the previous version and run the same function on the node. Roll back agents before `ctrl-1`, so no agent runs newer than the server.
 
 ```bash
-export K3S_VERSION=v1.37.1+k3s1
+export K3S_VERSION=v1.37.2+k3s1
 upgrade_node work-1 192.168.10.101 k3s-agent
 ```
 
