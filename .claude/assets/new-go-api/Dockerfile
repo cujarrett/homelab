@@ -15,7 +15,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
 
 # ---- runtime ----
 # The platform base image carries the OS layer and its CVE fixes. See images/README.md in the homelab repo.
-FROM ghcr.io/cujarrett/base-distroless:static-debian13@sha256:76a6ba0713608e3fcca0246b7c1989bbedfcff9809cab66fb6d9388bc091938c
+FROM ghcr.io/cujarrett/base-distroless:static-debian13@sha256:819f63737603be72e5d5304abd7b4c4103abc175708016e81f4f0b4fd6b92696
 
 WORKDIR /app
 
