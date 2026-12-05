@@ -239,10 +239,10 @@ data:
           ]
         },
         {
-          "id": 5,
-          "type": "barchart",
-          "title": "Token value by month",
-          "description": "Token value for each of the last 12 calendar months, stacked by commit type. Read from the 5-year archive, so it can trail the stats above by a few minutes.",
+          "id": 9,
+          "type": "timeseries",
+          "title": "Token value by day",
+          "description": "Token value added each day, stacked by commit type. Follows the time picker. Days run midnight to midnight UTC.",
           "datasource": {
             "type": "prometheus",
             "uid": "cluster-availability-archive"
@@ -253,18 +253,27 @@ data:
             "x": 0,
             "y": 4
           },
+          "interval": "1d",
           "fieldConfig": {
             "defaults": {
               "color": {
                 "mode": "fixed",
-                "fixedColor": "text"
+                "fixedColor": "#4a4f57"
               },
               "custom": {
+                "drawStyle": "bars",
+                "barAlignment": -1,
+                "barWidthFactor": 0.8,
+                "fillOpacity": 100,
+                "gradientMode": "none",
+                "lineWidth": 0,
+                "showPoints": "never",
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                },
                 "axisBorderShow": false,
                 "axisPlacement": "auto",
-                "fillOpacity": 80,
-                "gradientMode": "none",
-                "lineWidth": 1,
                 "hideFrom": {
                   "legend": false,
                   "tooltip": false,
@@ -292,7 +301,7 @@ data:
                     "id": "color",
                     "value": {
                       "mode": "fixed",
-                      "fixedColor": "#22d3ee"
+                      "fixedColor": "#3778f5"
                     }
                   }
                 ]
@@ -307,7 +316,7 @@ data:
                     "id": "color",
                     "value": {
                       "mode": "fixed",
-                      "fixedColor": "#f472b6"
+                      "fixedColor": "#e64887"
                     }
                   }
                 ]
@@ -322,7 +331,22 @@ data:
                     "id": "color",
                     "value": {
                       "mode": "fixed",
-                      "fixedColor": "#818cf8"
+                      "fixedColor": "#983dbc"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "perf"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#1cb0c2"
                     }
                   }
                 ]
@@ -330,27 +354,17 @@ data:
             ]
           },
           "options": {
-            "barRadius": 0,
-            "barWidth": 0.7,
-            "fullHighlight": false,
-            "groupWidth": 0.7,
             "legend": {
               "calcs": [],
               "displayMode": "list",
               "placement": "bottom",
               "showLegend": true
             },
-            "orientation": "auto",
-            "showValue": "never",
-            "stacking": "normal",
             "tooltip": {
               "hideZeros": true,
               "mode": "multi",
               "sort": "desc"
-            },
-            "xField": "month",
-            "xTickLabelRotation": 0,
-            "xTickLabelSpacing": 0
+            }
           },
           "targets": [
             {
@@ -359,7 +373,169 @@ data:
                 "uid": "cluster-availability-archive"
               },
               "editorMode": "code",
-              "expr": "sum by (month, type) (max by (repo, type, model, month) (max_over_time(github_exporter_token_value_usd{repo=~\"$repo\"}[1825d])))",
+              "expr": "sum by (type) (label_replace(label_replace(clamp_min(max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"}) - max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"} offset $__interval), 0) or (max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"}) unless max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"} offset $__interval)), \"known\", \"$1\", \"type\", \"(feat|fix|docs|perf)\"), \"type\", \"other\", \"known\", \"\"))",
+              "legendFormat": "{{type}}",
+              "range": true,
+              "refId": "A"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "joinByField",
+              "options": {
+                "mode": "outer"
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "indexByName": {
+                  "Time": 0,
+                  "feat": 1,
+                  "fix": 2,
+                  "docs": 3,
+                  "perf": 4,
+                  "other": 5
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "type": "timeseries",
+          "title": "Token value by month",
+          "description": "Token value for each of the last 12 calendar months, stacked by commit type. Read from the 5-year archive, so it can trail the stats above by a few minutes.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cluster-availability-archive"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 4
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#4a4f57"
+              },
+              "custom": {
+                "drawStyle": "bars",
+                "barAlignment": 1,
+                "barWidthFactor": 0.8,
+                "fillOpacity": 100,
+                "gradientMode": "none",
+                "lineWidth": 0,
+                "showPoints": "never",
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                },
+                "axisBorderShow": false,
+                "axisPlacement": "auto",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "decimals": 2,
+              "min": 0,
+              "unit": "currencyUSD"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "feat"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#3778f5"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "fix"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#e64887"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "docs"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#983dbc"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "perf"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#1cb0c2"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "hideZeros": true,
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "cluster-availability-archive"
+              },
+              "editorMode": "code",
+              "expr": "sum by (month, type) (label_replace(label_replace(max by (repo, type, model, month) (max_over_time(github_exporter_token_value_usd{repo=~\"$repo\"}[1825d])), \"known\", \"$1\", \"type\", \"(feat|fix|docs|perf)\"), \"type\", \"other\", \"known\", \"\"))",
               "format": "table",
               "instant": true,
               "refId": "A"
@@ -378,6 +554,14 @@ data:
             {
               "id": "organize",
               "options": {
+                "indexByName": {
+                  "month\\type": 0,
+                  "feat": 1,
+                  "fix": 2,
+                  "docs": 3,
+                  "perf": 4,
+                  "other": 5
+                },
                 "renameByName": {
                   "month\\type": "month"
                 }
@@ -422,21 +606,9 @@ data:
                 ],
                 "fields": {}
               }
-            },
-            {
-              "id": "convertFieldType",
-              "options": {
-                "conversions": [
-                  {
-                    "targetField": "month",
-                    "destinationType": "string",
-                    "dateFormat": "MMM YY"
-                  }
-                ],
-                "fields": {}
-              }
             }
-          ]
+          ],
+          "timeFrom": "1y"
         },
         {
           "id": 6,
@@ -449,9 +621,9 @@ data:
           },
           "gridPos": {
             "h": 8,
-            "w": 6,
-            "x": 12,
-            "y": 4
+            "w": 12,
+            "x": 0,
+            "y": 12
           },
           "fieldConfig": {
             "defaults": {
@@ -462,7 +634,7 @@ data:
               "custom": {
                 "axisBorderShow": false,
                 "axisPlacement": "auto",
-                "fillOpacity": 85,
+                "fillOpacity": 100,
                 "gradientMode": "none",
                 "lineWidth": 0,
                 "hideFrom": {
@@ -497,6 +669,9 @@ data:
             "orientation": "horizontal",
             "showValue": "always",
             "stacking": "none",
+            "text": {
+              "valueSize": 12
+            },
             "tooltip": {
               "hideZeros": false,
               "mode": "single",
@@ -555,20 +730,20 @@ data:
           },
           "gridPos": {
             "h": 8,
-            "w": 6,
-            "x": 18,
-            "y": 4
+            "w": 12,
+            "x": 12,
+            "y": 12
           },
           "fieldConfig": {
             "defaults": {
               "color": {
                 "mode": "fixed",
-                "fixedColor": "text"
+                "fixedColor": "#4a4f57"
               },
               "custom": {
                 "axisBorderShow": false,
                 "axisPlacement": "auto",
-                "fillOpacity": 85,
+                "fillOpacity": 100,
                 "gradientMode": "none",
                 "lineWidth": 0,
                 "hideFrom": {
@@ -601,16 +776,20 @@ data:
                         "type": "value",
                         "options": {
                           "feat": {
-                            "color": "#22d3ee",
+                            "color": "#3778f5",
                             "index": 0
                           },
                           "fix": {
-                            "color": "#f472b6",
+                            "color": "#e64887",
                             "index": 1
                           },
                           "docs": {
-                            "color": "#818cf8",
+                            "color": "#983dbc",
                             "index": 2
+                          },
+                          "perf": {
+                            "color": "#1cb0c2",
+                            "index": 3
                           }
                         }
                       }
@@ -634,6 +813,9 @@ data:
             "orientation": "horizontal",
             "showValue": "always",
             "stacking": "none",
+            "text": {
+              "valueSize": 12
+            },
             "tooltip": {
               "hideZeros": false,
               "mode": "single",
@@ -695,7 +877,7 @@ data:
             "h": 14,
             "w": 24,
             "x": 0,
-            "y": 12
+            "y": 20
           },
           "fieldConfig": {
             "defaults": {
@@ -811,16 +993,20 @@ data:
                         "type": "value",
                         "options": {
                           "feat": {
-                            "color": "#22d3ee",
+                            "color": "#3778f5",
                             "index": 0
                           },
                           "fix": {
-                            "color": "#f472b6",
+                            "color": "#e64887",
                             "index": 1
                           },
                           "docs": {
-                            "color": "#818cf8",
+                            "color": "#983dbc",
                             "index": 2
+                          },
+                          "perf": {
+                            "color": "#1cb0c2",
+                            "index": 3
                           }
                         }
                       }
@@ -984,7 +1170,7 @@ data:
         ]
       },
       "time": {
-        "from": "now-24h",
+        "from": "now-30d",
         "to": "now"
       },
       "timezone": "browser",
