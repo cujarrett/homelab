@@ -133,3 +133,15 @@ spec:
             description: |-
               Turn on automatic branch deletion.
               gh repo edit cujarrett/{{ $labels.repo }} --delete-branch-on-merge
+        # Renovate takes a new base digest within hours. A Renovate that stops visiting a repo sends no other signal.
+        - alert: BaseImageDrift
+          expr: github_exporter_base_image_drift == 1
+          for: 2d
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.repo }} is on an old {{ $labels.image }}:{{ $labels.tag }} digest"
+            description: |-
+              Renovate has not bumped the digest in 2 days, so the app misses the latest OS fixes.
+              Tick any box on the repo's Dependency Dashboard to force a Renovate run.
+              If no PR follows, read the log at https://developer.mend.io/github/cujarrett/{{ $labels.repo }}
