@@ -41,7 +41,7 @@ These cover every layer.
 | Secrets | Cluster credentials come from AWS Parameter Store. None are committed | [External Secrets](./docs/external-secrets.md) |
 | Workload identity | Pods trade a SPIFFE ID for short-lived AWS and Entra credentials. No cloud keys are stored | [Platform Workload Identity](./platform/docs/workload-identity.md) |
 | Encryption | Public TLS, the mesh and SSH use a post-quantum key exchange | [Post-Quantum](./docs/post-quantum.md) |
-| Dependencies | Renovate merges updates after a 7-day wait. An exploited or critical CVE on a public image can skip it | [Update Lanes](./docs/update-lanes.md) |
+| Dependencies | Renovate merges updates after a 7-day wait. An exploited or critical CVE on a public image can skip it. An alert fires when a repo stays on an old base image | [Update Lanes](./docs/update-lanes.md) |
 | Nodes | unattended-upgrades patches each node. A DaemonSet flags a node that stops | [node-updates](./cluster/node-updates/daemonset.yaml) |
 | Scanning | Trivy scans every running image for CVEs | [trivy-operator](./cluster/argocd/trivy-operator.yaml) |
 | Alerts | Discord hears when a site answers a scanner probe, an exploited CVE runs, or an image goes unscanned | [Probe alerts](./cluster/monitoring/lokirule-security.yaml), [CVE alerts](./cluster/monitoring/prometheusrule-security.yaml) |

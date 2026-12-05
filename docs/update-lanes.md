@@ -17,6 +17,13 @@ Some updates wait less or not at all. A few always wait for a person.
 
 Base images rebuild nightly and reach their main tag after 7 days. See [Base Images](../images/README.md#how-a-fix-reaches-an-app).
 
+# Stuck updates
+
+Two alerts catch an update that never lands.
+
+- [`RenovateUpdateHeld`](../cluster/monitoring/prometheusrule-security.yaml): an update stays on the Dependency Dashboard over 8 days.
+- [`BaseImageDrift`](../cluster/monitoring/prometheusrule-github.yaml): a repo pins a `base-*` digest its tag no longer serves, for 2 days. This catches a repo Renovate stopped visiting, which sends no other signal.
+
 # Skipping the wait
 
 A CVE fix can skip the wait only when all three hold.
