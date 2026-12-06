@@ -45,3 +45,15 @@ spec:
             description: >-
               graph-test has verified Freight newer than what graph-prod runs.
               Promote it to graph-prod in Kargo.
+        # The longest normal promotion waits about 5 minutes for ArgoCD to sync and go Healthy.
+        - alert: KargoStageNotReady
+          expr: kargo_stage_condition{condition="Ready"} == 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            dashboard_url: "https://kargo.local.lab/project/{{ $labels.namespace }}/stage/{{ $labels.stage }}"
+            summary: "Kargo Stage {{ $labels.stage }} in {{ $labels.namespace }} is not Ready ({{ $labels.reason }})"
+            description: >-
+              Open the Stage in Kargo and read its last Promotion.
+              Fix the failing step, then promote again.

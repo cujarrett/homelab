@@ -72,7 +72,7 @@ spec:
             - kube_replicaset_created
             - kube_pod_tolerations
             - kube_configmap_.+
-          # Freight state feeds the KargoPromotionWaiting alert.
+          # Freight and Stage state feed the Kargo alerts.
           customResourceState:
             enabled: true
             config:
@@ -109,10 +109,29 @@ spec:
                             path: [status, currentlyIn]
                             labelFromKey: stage
                             valueFrom: [since]
+                  - groupVersionKind:
+                      group: kargo.akuity.io
+                      version: v1alpha1
+                      kind: Stage
+                    metricNamePrefix: kargo_stage
+                    labelsFromPath:
+                      namespace: [metadata, namespace]
+                      stage: [metadata, name]
+                    metrics:
+                      - name: condition
+                        help: Stage conditions, 1 for True and 0 for False
+                        each:
+                          type: Gauge
+                          gauge:
+                            path: [status, conditions]
+                            labelsFromPath:
+                              condition: [type]
+                              reason: [reason]
+                            valueFrom: [status]
           rbac:
             extraRules:
               - apiGroups: [kargo.akuity.io]
-                resources: [freights]
+                resources: [freights, stages]
                 verbs: [list, watch]
         prometheusOperator:
           # The chart's v0.95.1 images are amd64-only, so the arm64 nodes can't pull them.
