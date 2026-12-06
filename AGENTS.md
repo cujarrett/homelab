@@ -1,5 +1,11 @@
 # Homelab Cluster Context
 
+## Purpose
+
+- **Learning lab for a Fortune 100 self-service IDP.** The goal is the skills, patterns and thinking behind an internal developer platform for app teams, built on KRM.
+- **App teams are mock.** The owner is the only real user. Design for imagined app teams anyway: golden paths, self-service KRM, no one-off shortcuts.
+- **Keep this repo thin.** Before adding a file, doc or manifest, look for something to reuse or delete. Point out dead or duplicate content when you see it.
+
 ## Rules
 
 - **Never run `git add`, `git commit`, `git push`, or any git command that writes to the index, history or remotes.** Output the commands for the user to run. Staging is part of their review. Running it for them removes that checkpoint.
