@@ -43,7 +43,11 @@ spec:
                       type: string
                       default: delete
                       enum: [retain, delete]
-                      description: "PVC reclaim behavior when the XR is deleted. retain=longhorn-retain (PVC survives XR deletion, data recoverable); delete=longhorn-delete (PVC wiped on XR deletion, data is unrecoverable). Intentionally destructive when set to delete."
+                      description: "PVC reclaim behavior when the XR is deleted. retain=longhorn-retain (PVC survives XR deletion, data recoverable); delete=longhorn-delete (PVC wiped on XR deletion, data is unrecoverable). Intentionally destructive when set to delete. Fixed at create."
+                      # The volume's storage class is fixed once created, so a change here would never reach it.
+                      x-kubernetes-validations:
+                        - rule: self == oldSelf
+                          message: "dataRetention cannot change after create. To change it, back up the data, delete the XR and create it again."
                     storageSize:
                       type: string
                       # Whole Gi only, 1Gi to 100Gi, so the pattern alone caps the size.

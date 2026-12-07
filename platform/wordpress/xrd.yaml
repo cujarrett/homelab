@@ -58,7 +58,11 @@ spec:
                       enum:
                         - retain
                         - delete
-                      description: "PVC reclaim behavior when the XR is deleted. retain=longhorn-retain (PVCs survive XR deletion, data recoverable); delete=longhorn-delete (PVCs wiped on XR deletion, data is unrecoverable)."
+                      description: "PVC reclaim behavior when the XR is deleted. retain=longhorn-retain (PVCs survive XR deletion, data recoverable); delete=longhorn-delete (PVCs wiped on XR deletion, data is unrecoverable). Fixed at create."
+                      # The volume's storage class is fixed once created, so a change here would never reach it.
+                      x-kubernetes-validations:
+                        - rule: self == oldSelf
+                          message: "dataRetention cannot change after create. To change it, back up the data, delete the XR and create it again."
                   required:
                     - host
               required:
