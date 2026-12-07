@@ -373,7 +373,7 @@ data:
                 "uid": "cluster-availability-archive"
               },
               "editorMode": "code",
-              "expr": "sum by (type) (label_replace(label_replace(clamp_min(max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"}) - max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"} offset $__interval), 0) or (max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"}) unless max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"} offset $__interval)), \"known\", \"$1\", \"type\", \"(feat|fix|docs|perf)\"), \"type\", \"other\", \"known\", \"\"))",
+              "expr": "label_replace(sum by (known) (label_replace(label_replace(clamp_min(max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"}) - max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"} offset $__interval), 0) or (max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"}) unless max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"} offset $__interval)), \"known\", \"$1\", \"type\", \"(feat|fix|docs|perf)\"), \"known\", \"other\", \"known\", \"\")), \"type\", \"$1\", \"known\", \"(.*)\")",
               "legendFormat": "{{type}}",
               "range": true,
               "refId": "A"
@@ -535,7 +535,7 @@ data:
                 "uid": "cluster-availability-archive"
               },
               "editorMode": "code",
-              "expr": "sum by (month, type) (label_replace(label_replace(max by (repo, type, model, month) (max_over_time(github_exporter_token_value_usd{repo=~\"$repo\"}[1825d])), \"known\", \"$1\", \"type\", \"(feat|fix|docs|perf)\"), \"type\", \"other\", \"known\", \"\"))",
+              "expr": "label_replace(sum by (month, known) (label_replace(label_replace(max by (repo, type, model, month) (max_over_time(github_exporter_token_value_usd{repo=~\"$repo\"}[1825d])), \"known\", \"$1\", \"type\", \"(feat|fix|docs|perf)\"), \"known\", \"other\", \"known\", \"\")), \"type\", \"$1\", \"known\", \"(.*)\")",
               "format": "table",
               "instant": true,
               "refId": "A"
