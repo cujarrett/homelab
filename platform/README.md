@@ -51,7 +51,7 @@ Each binding is a directory of files under `/bindings/`, one value per file. The
   object-storage-foo/   type  provider  bucket  region  role-arn
 ```
 
-Each `objectStorageRefs` entry mounts at `object-storage-<ref-name>/`. Every other kind binds once per `Api`. File values are in [Api → Binding secrets](./api/README.md#binding-secrets).
+Each `objectStorageRefs` entry mounts at `object-storage-<ref-name>/`. A `managedSecretRefs` value lands at `/secrets/<ref-name>/<key>` instead. Every other kind binds once per `Api`. File values are in [Api → Binding secrets](./api/README.md#binding-secrets).
 
 The composition mounts the binding Secret with `optional: true`, so the pod can schedule before the Secret exists. An init container then holds the app until the files appear. A first deploy takes as long as provisioning. Later restarts are immediate.
 
@@ -74,7 +74,7 @@ Each binding's IAM role accepts only this pod's exact identity. A different name
 
 | Binding | Profile env var | Example |
 |---|---|---|
-| Every kind but Cache | `AWS_PROFILE_<KIND>_<REF>`, uppercased, with `-` becoming `_` | `AWS_PROFILE_OBJECT_STORAGE_FOO_ASSETS`, `AWS_PROFILE_NOSQL_FOO` |
+| ObjectStorage, NoSql, Sql | `AWS_PROFILE_<KIND>_<REF>`, uppercased, with `-` becoming `_` | `AWS_PROFILE_OBJECT_STORAGE_FOO_ASSETS`, `AWS_PROFILE_NOSQL_FOO` |
 | Cache | `AWS_PROFILE_CACHE`, since an Api owns at most one | `AWS_PROFILE_CACHE` |
 
 ```go

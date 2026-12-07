@@ -6,7 +6,7 @@ A Topic is a durable message stream. Apps publish events to its subjects, and ea
 
 | Parameter | Required | Default | Description |
 |---|---|---|---|
-| `streamName` | yes | - | Stream name, such as `FOO-TOPIC`. No spaces, dots or wildcards. Uppercase is the convention. |
+| `streamName` | yes | - | Stream name, such as `FOO-TOPIC`. No spaces, dots or wildcards. Uppercase is the convention. Fixed at create. |
 | `subjects` | yes | - | Subjects this stream catches. `*` matches one token. `>` matches all the rest. `foo.events.*` matches `foo.events.created` but not `foo.events.user.created`. `foo.events.>` matches both. |
 | `retention` | no | `limits` | `limits` drops the oldest messages at the size or age limit. `interest` drops a message once every consumer has read it. `workqueue` drops it once any one consumer acks it. |
 | `maxAge` | no | `720h` | Go duration. `720h` is 30 days. An empty string means no limit. |

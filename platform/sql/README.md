@@ -39,9 +39,9 @@ RDS also needs an admin password. The platform keeps it in its own Secret, and t
 
 | Parameter | Required | Default | Description |
 |---|---|---|---|
-| `backend` | no | `private-cloud` | `private-cloud` for in-cluster Postgres. `public-cloud` for AWS RDS Postgres. |
+| `backend` | no | `private-cloud` | `private-cloud` for in-cluster Postgres. `public-cloud` for AWS RDS Postgres. Fixed at create. |
 | `size` | no | `sm` | RDS instance size, `public-cloud` only. `xs`: `db.t4g.micro`. `sm`: `db.t4g.small`. `md`: `db.t4g.medium`. `lg`: `db.t4g.large`. |
-| `dataRetention` | no | `delete` | `private-cloud` only. `retain` keeps the data after the XR is deleted. `delete` wipes it. |
+| `dataRetention` | no | `delete` | `private-cloud` only. `retain` keeps the data after the XR is deleted. `delete` wipes it. Fixed at create. |
 | `storageSize` | yes | - | `1Gi` to `100Gi`, such as `1Gi`. `public-cloud` needs at least `20Gi`. You can raise it later but never lower it. |
 | `consumerServiceAccounts` | `public-cloud` | - | Api names that bind this database. Each must match an Api `metadata.name` in the same namespace. Each gets its own IAM role and binding secret. |
 

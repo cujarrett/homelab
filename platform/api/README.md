@@ -37,12 +37,12 @@ The connection policy works like this.
 | `readinessCheckPath` | no | `/healthz` | Readiness probe path. Use `/readyz` if readiness depends on outside services. |
 | `cache.enabled` | no | `false` | Create a cache owned by this Api. |
 | `cache.backend` | no | `private-cloud` | `private-cloud`=in-cluster Redis, `public-cloud`=AWS ElastiCache. |
-| `objectStorageRefs` | no | - | List of `ObjectStorage` instances to bind. |
+| `objectStorageRefs` | no | - | List of `ObjectStorage` instances to bind. Each name is at most 31 characters. |
 | `sqlRef.name` | no | - | `Sql` instance to bind. |
 | `sqlRef.backend` | no | `private-cloud` | Must match the `Sql` backend. `public-cloud` signs in to the database with AWS credentials. |
 | `nosqlRef.name` | no | - | `NoSql` instance to bind. |
 | `configFrom` | no | - | ConfigMaps in this namespace, loaded as env vars in order. Later entries win. |
-| `managedSecretRefs` | no | - | List of `ManagedSecret` instances. Each lands at `/secrets/<ref-name>/<key>`. |
+| `managedSecretRefs` | no | - | List of `ManagedSecret` instances. Each lands at `/secrets/<ref-name>/<key>`. Each name is at most 31 characters. |
 | `topicRef.name` | no | - | `Topic` this API publishes to. Injects `NATS_URL` and `NATS_STREAM`. |
 | `topicRef.streamName` | no | - | The Topic's `streamName`. Defaults to `topicRef.name` uppercased. Set it when they differ. |
 | `subscriptionRef.name` | no | - | `Subscription` this API consumes from. Injects `NATS_URL` and `NATS_CONSUMER`. |

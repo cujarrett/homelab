@@ -29,7 +29,7 @@ SSH: `ssh pi@192.168.10.10x`.
 | GitOps | ArgoCD | See [GitOps](#gitops) |
 | Ingress | Traefik | A DaemonSet set up through a k3s HelmChartConfig. Binds hostPorts 80 and 443 |
 | TLS | cert-manager | Issues the two Gateway certs |
-| Storage | Longhorn | Three StorageClasses, listed below |
+| Storage | Longhorn | StorageClasses listed below |
 | DNS | AdGuard Home | Pinned to `ctrl-1` by nodeSelector, on hostPort 53 UDP |
 | Public access | Cloudflare Tunnel | Two `cloudflared` replicas. The token is in the Secret `cloudflare-tunnel-token` |
 | Platform | Crossplane | Thirteen XR types. See [Platform → Offerings](../platform/README.md#offerings) |
@@ -132,6 +132,7 @@ The `node-sysctls` namespace runs these DaemonSets.
 | `node-sysctls` | Applies sysctls on every node |
 | `apt-origins` | Sets the archives unattended-upgrades installs from |
 | `journald` | Keeps each node's journal on disk |
+| `kubelet-shutdown` | Gives pods 90 seconds to stop cleanly when a node reboots. Takes effect at the next k3s start |
 | `k3s-env` | Writes a `GOMEMLIMIT` drop-in to ctrl-1's `/etc/systemd/system/k3s.service.d/`, and a 6Gi kubelet memory reservation to `/etc/rancher/k3s/config.yaml.d/`. Both take effect on the next daemon-reload and k3s restart |
 
 Workspaces are below. Capitalised names such as Spa and Api are platform XR types.

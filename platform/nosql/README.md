@@ -13,8 +13,8 @@ NoSql owns only the table. The referencing `Api` creates the access role and bin
 
 | Parameter | Required | Default | Description |
 |---|---|---|---|
-| `partitionKey` | no | `id` | Partition key attribute name. |
-| `partitionKeyType` | no | `S` | Partition key type: `S`=string, `N`=number, `B`=binary. |
+| `partitionKey` | no | `id` | Partition key attribute name. Fixed at create. |
+| `partitionKeyType` | no | `S` | Partition key type: `S`=string, `N`=number, `B`=binary. Fixed at create. |
 | `dataRetention` | no | `delete` | What happens to the table when the XR is deleted: `delete`=table is deleted (data unrecoverable); `retain`=table stays in AWS (data recoverable). |
 
 ## Binding secret

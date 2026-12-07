@@ -6,7 +6,7 @@ A Subscription is a durable cursor on a Topic. It remembers its place across res
 
 | Field | Required | Default | Description |
 |---|---|---|---|
-| `topicRef.name` | yes | - | `metadata.name` of the Topic to read. |
+| `topicRef.name` | yes | - | `metadata.name` of the Topic to read. Fixed at create. |
 | `topicRef.streamName` | no | `topicRef.name` uppercased | The Topic's `streamName`. Set it when that differs from the uppercased Topic name. |
 | `filterSubject` | no | `>` | Subject filter, such as `foo.event.snapshot`. `*` matches one token. `>` matches one or more. |
 | `deliverPolicy` | no | `all` | `all` replays from the start. `new` sends only new messages. `last` sends the most recent. `lastPerSubject` sends the most recent per subject. |

@@ -12,7 +12,7 @@ Every repo extends the [shared preset](../.github/renovate-shared.json) with one
 
 A pull request merges on its own when all of these hold:
 
-- **Update type:** minor, patch or digest. Majors always wait for a person.
+- **Update type:** minor, patch, digest, pin or the daily lockfile refresh. Majors always wait for a person.
 - **Checks:** every required status check passed. No repo requires a review, so the check is the gate.
 - **Age:** the rule's `minimumReleaseAge` has passed.
 - **Exclusions:** no rule sets `automerge: false` for the package.
@@ -21,7 +21,7 @@ Two alerts catch an update that never lands. `RenovateUpdateHeld` fires when an 
 
 # Skipping the wait
 
-A CVE fix can skip the wait only when all three hold:
+Renovate's own CVE fixes for code packages wait 3 days. An image CVE fix can skip the 7-day wait only when all three hold:
 
 - The CVE is exploited or scores 9+.
 - The image is [public](./cluster.md#public). cloudflared and Traefik count.

@@ -5,7 +5,7 @@ An app declares its callers, its dependencies and its config in its own file. Th
 ## Requirements
 
 1. Config changes without a new image.
-2. No secret reaches git, and no client secret exists.
+2. No secret reaches git, and no app holds a client secret.
 3. Every auth flow works: service to service, browser sign-in, browser to its own backend, and downstream as the signed-in user.
 4. The platform issues the identity and grants the role. The app validates the token and decides what a claim permits.
 5. Nobody invents an `aud`, `iss`, scope, redirect URI or role GUID. For a registration the platform does not own, values come from its owner.
@@ -90,11 +90,11 @@ spec:
 
 ## Entra
 
-The platform creates and owns every Entra object. None is made by hand.
+The platform creates and owns every Entra object an app uses. None is made by hand.
 
 | Object | How the platform sets it |
 |---|---|
-| Registration | Created only when an app offers an interface that needs a token, or calls an app that might. There is no `enabled` flag |
+| Registration | Created only when an app offers an interface that needs a token, calls an app that might, or uses a `private-cloud` `workflowSpaceRef`. There is no `enabled` flag |
 | Application ID URI | `api://<tenant-id>/platform-<namespace>-<app>`. The tenant refuses a bare `api://<name>` |
 | Credential | A federated identity credential whose subject is the pod's SPIFFE ID |
 | `allowedCallers` | Each entry becomes a role assignment or permission grant |

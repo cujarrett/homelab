@@ -80,4 +80,6 @@ Scripts cannot tell you a sentence is false. Read every doc you touched, the who
 - **One subject per doc:** when a fact appears in two docs, keep it in one and link from the other.
 - **Removed or renamed terms:** grep every doc for the old name.
 
+A fix corrects or deletes the claim. It never adds a sentence about something unused, rejected or removed.
+
 This read is the only check that has caught a doc describing a replaced schema or a design that was never built.
