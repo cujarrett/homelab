@@ -18,6 +18,7 @@ spec:
             kube_namespace_status_phase{phase="Terminating"} == 1
           for: 15m
           labels:
+            audience: cluster
             severity: warning
           annotations:
             dashboard_url: "https://grafana.local.lab/d/homelab-mbp/homelab"
@@ -37,6 +38,7 @@ spec:
             (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
           for: 15m
           labels:
+            audience: cluster
             severity: warning
           annotations:
             dashboard_url: "https://grafana.local.lab/d/homelab-mbp/homelab"
@@ -53,6 +55,7 @@ spec:
             node_hwmon_temp_celsius{chip="thermal_thermal_zone0", sensor="temp0"} > 65
           for: 15m
           labels:
+            audience: cluster
             severity: warning
           annotations:
             dashboard_url: "https://grafana.local.lab/d/homelab-mbp/homelab"
@@ -72,6 +75,7 @@ spec:
               unless on (namespace, job_name) kube_job_failed{condition="true"} == 1
           for: 15m
           labels:
+            audience: cluster
             severity: warning
           annotations:
             dashboard_url: "https://grafana.local.lab/d/homelab-orphans/orphaned-resources"
@@ -93,6 +97,7 @@ spec:
             ) > 0.75
           for: 30m
           labels:
+            audience: cluster
             severity: warning
           annotations:
             summary: "{{ $labels.namespace }}/{{ $labels.pod }} {{ $labels.container }} is at {{ $value | humanizePercentage }} of its memory limit"
@@ -107,6 +112,7 @@ spec:
           expr: |
             increase(container_oom_events_total{container!=""}[10m]) > 0
           labels:
+            audience: cluster
             severity: warning
           annotations:
             summary: "{{ $labels.namespace }}/{{ $labels.pod }} {{ $labels.container }} was OOM-killed"
@@ -126,6 +132,7 @@ spec:
             and sum by (namespace) (rate(container_cpu_usage_seconds_total{container!=""}[1h])) > 0.5
           for: 2h
           labels:
+            audience: cluster
             severity: warning
           annotations:
             dashboard_url: "https://grafana.local.lab/d/homelab-mbp/homelab"

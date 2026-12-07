@@ -26,6 +26,7 @@ spec:
             sum by (repo) (github_exporter_pr_opened{author="bot", window="30d"}) > 0
           for: 2h
           labels:
+            audience: cluster
             severity: warning
           annotations:
             summary: "{{ $labels.repo }} gets bot PRs but GitHub cannot auto-merge them"
@@ -39,6 +40,7 @@ spec:
           expr: count(github_exporter_repo_settings_visible == 0) > 0
           for: 2h
           labels:
+            audience: cluster
             severity: warning
           annotations:
             summary: "github-exporter cannot read settings for {{ $value }} repos"
@@ -54,6 +56,7 @@ spec:
             sum by (repo) (github_exporter_pr_opened{author="bot", window="30d"}) > 0
           for: 2h
           labels:
+            audience: cluster
             severity: warning
           annotations:
             summary: "{{ $labels.repo }} gets Renovate PRs but has Dependabot alerts off"
@@ -65,6 +68,7 @@ spec:
           expr: github_exporter_dependency_alerts_visible == 0
           for: 2h
           labels:
+            audience: cluster
             severity: warning
           annotations:
             dashboard_url: "https://grafana.local.lab/d/homelab-cves/cves"
@@ -77,6 +81,7 @@ spec:
           expr: github_exporter_renovate_errored > 0
           for: 6h
           labels:
+            audience: cluster
             severity: warning
           annotations:
             summary: "{{ $labels.repo }} has {{ $value }} Renovate update that keeps failing"
@@ -90,6 +95,7 @@ spec:
           expr: github_exporter_pr_open_blocked > 0
           for: 12h
           labels:
+            audience: cluster
             severity: warning
           annotations:
             summary: "{{ $labels.repo }} has {{ $value }} PR with auto-merge armed that GitHub will not merge"
@@ -103,6 +109,7 @@ spec:
           expr: github_exporter_workflow_latest_failed == 1
           for: 30m
           labels:
+            audience: cluster
             severity: warning
           annotations:
             summary: "{{ $labels.repo }}'s {{ $labels.workflow }} workflow is failing on main"
@@ -115,6 +122,7 @@ spec:
           expr: increase(launchpad_github_auth_failures_total[10m]) > 0
           for: 5m
           labels:
+            audience: cluster
             severity: warning
           annotations:
             summary: "GitHub is rejecting launchpad-api's token"
@@ -127,6 +135,7 @@ spec:
           expr: github_exporter_repo_delete_branch_on_merge == 0
           for: 2h
           labels:
+            audience: cluster
             severity: warning
           annotations:
             summary: "{{ $labels.repo }} keeps a PR's branch after it merges"
@@ -138,6 +147,7 @@ spec:
           expr: github_exporter_base_image_drift == 1
           for: 2d
           labels:
+            audience: cluster
             severity: warning
           annotations:
             summary: "{{ $labels.repo }} is on an old {{ $labels.image }}:{{ $labels.tag }} digest"

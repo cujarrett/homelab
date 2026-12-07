@@ -18,6 +18,7 @@ spec:
               increase({__name__=~"kyverno_(image_)?validating_policy_results_total", resource_namespace=~"kargo-.*", resource_kind="Pod", result="fail"}[10m])
             ) > 0
           labels:
+            audience: cluster
             severity: warning
           annotations:
             dashboard_url: "https://kargo.local.lab/project/{{ $labels.resource_namespace }}"
@@ -49,8 +50,9 @@ spec:
         - alert: KargoStageNotReady
           expr: kargo_stage_condition{condition="Ready"} == 0
           for: 15m
+          # The Stage belongs to the app team's release pipeline.
           labels:
-            severity: warning
+            audience: workload
           annotations:
             dashboard_url: "https://kargo.local.lab/project/{{ $labels.namespace }}/stage/{{ $labels.stage }}"
             summary: "Kargo Stage {{ $labels.stage }} in {{ $labels.namespace }} is not Ready ({{ $labels.reason }})"
