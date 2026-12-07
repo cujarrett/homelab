@@ -1,0 +1,35 @@
+# The xrs ApplicationSet rewrites any same-named Application that has no owner.
+# A workspace directory named like a cluster Application would move it into the workloads project.
+# Removing that directory would then delete the Application and any Namespace it owns.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: application-project-fixed
+  annotations:
+    # Kyverno's CRDs have to exist before this can apply.
+    argocd.argoproj.io/sync-wave: "1"
+    policies.kyverno.io/title: Application project is fixed
+    policies.kyverno.io/description: >-
+      An ArgoCD Application keeps the project it was created in.
+spec:
+  validationActions: [Deny]
+  # Applications have no status subresource, so every ArgoCD status write is an UPDATE.
+  # - matchConditions: the API server calls Kyverno only for a project change
+  # - Ignore: a Kyverno outage must not stop ArgoCD, which is how Kyverno is restored
+  failurePolicy: Ignore
+  matchConditions:
+    - name: project-changed
+      expression: "object.spec.project != oldObject.spec.project"
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [argoproj.io]
+        apiVersions: [v1alpha1]
+        operations: [UPDATE]
+        resources: [applications]
+  validations:
+    - expression: "object.spec.project == oldObject.spec.project"
+      messageExpression: "'Application ' + object.metadata.name + ' is in project ' + oldObject.spec.project + ' and cannot move to ' + object.spec.project + '. A workspace directory may share its name with a cluster Application. Rename the directory.'"
+      message: An Application cannot change project. A workspace directory may share its name with a cluster Application.
