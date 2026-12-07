@@ -53,11 +53,13 @@ Each binding is a directory of files under `/bindings/`, one value per file. The
 
 Each `objectStorageRefs` entry mounts at `object-storage-<ref-name>/`. Every other kind binds once per `Api`. File values are in [Api → Binding secrets](./api/README.md#binding-secrets).
 
-Bindings without a `role-arn` hold real values. Read them directly.
+The composition mounts the binding Secret with `optional: true`, so the pod can schedule before the Secret exists. An init container then holds the app until the files appear. A first deploy takes as long as provisioning. Later restarts are immediate.
+
+Bindings without a `role-arn` hold real values. **Read them on every use, not once at startup.** The kubelet updates mounted Secrets in about a minute, so a rotated `password` reaches a running pod with no restart.
 
 ```go
 host, _ := os.ReadFile("/bindings/sql/host")
-port, _ := os.ReadFile("/bindings/sql/port")
+pass, _ := os.ReadFile("/bindings/sql/password")
 ```
 
 ## AWS credential binding

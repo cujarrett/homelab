@@ -6,8 +6,6 @@ Report visitor traffic across the public sites for one period. Read only. Done m
 
 Days run midnight to midnight in the machine's own timezone. Weeks start on Monday.
 
-A rolling window (`24h`, `7d`, `30d`) counts back from now instead of from midnight. It matches the Grafana Web Traffic dashboard's time picker.
-
 | Argument | Period |
 |---|---|
 | none or `today` | Today so far |
@@ -17,7 +15,7 @@ A rolling window (`24h`, `7d`, `30d`) counts back from now instead of from midni
 | `month` | The 1st of this month to now |
 | `last-month` | All of last month |
 | `YYYY-MM-DD` | That one day |
-| `24h`, `7d`, `30d` | The last N hours or days, back from now |
+| `24h`, `7d`, `30d` | The last N hours or days, back from now, like the Grafana time picker |
 
 ## What the data holds
 

@@ -114,33 +114,7 @@ Facts about that flow.
 
 ## What the app writes
 
-The declaration lives in the app's own [Api XR](../api/README.md).
-
-```yaml
-spec:
-  parameters:
-    objectStorageRefs:
-      - name: foo-assets
-    provides:
-      - name: assets
-        auth: workload
-        allowedCallers:
-          - { namespace: bar, app: bar-api }
-```
-
-AWS code uses the profile named after the ref.
-
-```go
-cfg, _ := config.LoadDefaultConfig(ctx,
-    config.WithSharedConfigProfile(os.Getenv("AWS_PROFILE_OBJECT_STORAGE_FOO_ASSETS")))
-s3Client := s3.NewFromConfig(cfg)
-```
-
-Entra code needs nothing platform specific. The Azure SDK already reads the injected env vars.
-
-```go
-cred, _ := azidentity.NewWorkloadIdentityCredential(nil)
-```
+The declaration and the code that reads the credentials are in [Api](../api/README.md#configuration) and [Platform → AWS credential binding](../README.md#aws-credential-binding). Entra code calls `azidentity.NewWorkloadIdentityCredential(nil)` and needs nothing platform specific.
 
 **Static frontends get none of this.** Identity matters only when server code makes an authenticated call for itself.
 

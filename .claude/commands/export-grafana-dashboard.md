@@ -5,94 +5,54 @@ argument: '<grafana-dashboard-url>'
 
 Sync the Grafana dashboard at `$ARGUMENTS` to its ConfigMap in the repo.
 
-**Format note:** The Grafana API always returns v1 (`panels`-based) format - this is what Grafana provisioning expects in ConfigMaps. The Grafana UI "Export" button produces v2 (`elements`-based) format which fails provisioning. Always fetch from the API, never from the UI export dialog.
+Fetch from the Grafana API. It returns the `panels` format that provisioning needs. The UI Export button gives the `elements` format, which fails provisioning.
 
-## Steps
+## 1. Write the ConfigMap
 
-### 1. Extract the UID
-
-The URL format is: `https://grafana.local.lab/d/<uid>/<slug>?...`
-
-Extract the `<uid>` segment (e.g. `homelab-kiosk`, `web-traffic`, `homelab-mbp`).
-
-### 2. Fetch the dashboard JSON and write the ConfigMap
-
-Run this in one shot - it fetches from the API, finds the matching ConfigMap, and writes the updated file directly:
+The UID is the segment after `/d/` in `https://grafana.local.lab/d/<uid>/<slug>`.
 
 ```bash
 python3 - << 'EOF'
 import subprocess, json, sys, re
 
-uid = "<uid>"  # ← replace with extracted UID
+uid = "<uid>"
 
-# Fetch from Grafana API
-result = subprocess.run(
-    ["curl", "-sk", f"https://grafana.local.lab/api/dashboards/uid/{uid}"],
-    capture_output=True, text=True, check=True
-)
-d = json.loads(result.stdout)
-dash = d["dashboard"]
+out = subprocess.run(["curl", "-sk", f"https://grafana.local.lab/api/dashboards/uid/{uid}"],
+                     capture_output=True, text=True, check=True).stdout
+dash = json.loads(out)["dashboard"]
 dash.pop("id", None)
 dash.pop("version", None)
 
-# Find the ConfigMap file
-grep = subprocess.run(
-    ["grep", "-rl", f'"uid": "{uid}"', "cluster/monitoring/"],
-    capture_output=True, text=True
-)
-cm_file = grep.stdout.strip()
+cm_file = subprocess.run(["grep", "-rl", f'"uid": "{uid}"', "cluster/monitoring/"],
+                         capture_output=True, text=True).stdout.strip()
 if not cm_file:
-    print(f"ERROR: No ConfigMap found for uid={uid}", file=sys.stderr)
-    sys.exit(1)
+    sys.exit(f"ERROR: No ConfigMap found for uid={uid}")
 
-# Replace the JSON block (everything after `|` or `|-`)
-with open(cm_file) as f:
-    content = f.read()
-
+content = open(cm_file).read()
 match = re.search(r'^(.*\.json: \|-?\n)', content, re.MULTILINE)
 if not match:
-    print("ERROR: Could not find the JSON block marker in ConfigMap", file=sys.stderr)
-    sys.exit(1)
+    sys.exit("ERROR: Could not find the JSON block marker in ConfigMap")
 
-header = content[:match.end()]
-json_str = json.dumps(dash, indent=2)
-indented = "\n".join("    " + line for line in json_str.splitlines())
-
-with open(cm_file, "w") as f:
-    f.write(header + indented + "\n")
-
+indented = "\n".join("    " + line for line in json.dumps(dash, indent=2).splitlines())
+open(cm_file, "w").write(content[:match.end()] + indented + "\n")
 print(f"Updated {cm_file}")
 EOF
 ```
 
-### 3. Apply to cluster
+## 2. Apply and check
 
 ```bash
 k apply -f cluster/monitoring/<dashboard-configmap>.yaml
 ```
 
-Grafana hot-reloads provisioned dashboards - no restart needed. Open the dashboard URL and confirm it loads correctly before committing.
+Grafana reloads it with no restart. Open the dashboard and confirm it loads.
 
-### 4. Check `"instant": true` for kiosk dashboards
+## 3. Check the rules
 
-The kiosk playlist lives in the Grafana UI, not Git. Check whether this dashboard is in it:
+Check the dashboard against [Cluster → Grafana Dashboards](../../docs/cluster.md#grafana-dashboards). A panel edited in the UI comes back with Grafana's default green and red thresholds, so check its colors.
+
+Find out whether the dashboard is on the kiosk playlist. If it is, the kiosk rules apply too.
 
 ```bash
 curl -sk https://grafana.local.lab/api/playlists/adc6g24/items | grep -c '<uid>'
-```
-
-If it is, verify all stat panel targets have `"instant": true` - range queries on stat panels crash the Pi on the kiosk display:
-
-```bash
-grep -c '"instant"' cluster/monitoring/<dashboard-configmap>.yaml
-```
-
-If any stat panels are missing it, add `"instant": true` to their targets manually.
-
-### 5. Check panel colors
-
-A panel edited in the UI comes back with Grafana's default thresholds - base `green`, `red` at 80 - so a plain count round-trips as a green tile. Green, yellow and red are reserved for health; every other value uses the blue/purple family. Read [Dashboard Colors](../../cluster/monitoring/dashboard-colors.md) and fix any panel that drifted.
-
-```bash
-grep -n '"color"' cluster/monitoring/<dashboard-configmap>.yaml
 ```

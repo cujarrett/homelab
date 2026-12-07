@@ -30,9 +30,9 @@ styling, since every page still returned 200.
 ## Actions
 
 - [x] New Launchpad token patched into its Secret at 00:43. The API recovered with no restart.
-- [x] [GitHub Token Rotate](../../scripts/github-token-rotate/) covers all three tokens, refuses
-      a token pasted for the wrong job, and tests it where it lands
-- [x] All three tokens rotated with it
+- [x] [GitHub Token Rotate](../../scripts/github-token-rotate/) rotates Launchpad's token. It
+      refuses a token that cannot push, warns on one that can open PRs, and tests it where it lands
+- [x] All three tokens rotated
 - [x] Launchpad sets `inlineCritical: false` in `angular.json`, so the build emits a plain
       stylesheet link
 - [x] Same change in `platform-connections-demo/spa`, `js-pollock`, `mattjarrett.dev`, `my-vinyl`

@@ -46,4 +46,4 @@ Uncordoning `work-3` let MariaDB start there again. All four nodes were then reb
   - Upgrades: drain-based upgrades work again once there's headroom.
   - Control plane: three nodes, so the API and CoreDNS survive any one reboot.
 
-Until then, [Upgrading k3s](../runbooks/k3s-upgrade.md) can't drain a worker. Cluster DNS stops while `ctrl-1` reboots.
+Until then, [Upgrading k3s](../runbooks/k3s-upgrade.md) restarts k3s without a drain. Cluster DNS stops while `ctrl-1` reboots.

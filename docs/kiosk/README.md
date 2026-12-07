@@ -2,23 +2,9 @@
 
 [kiosk.sh](./kiosk.sh) runs fullscreen Chromium on `ctrl-1`'s 1U display, showing the Grafana playlist.
 
-| Part | What the script does |
-|---|---|
-| Screen | `xset` turns off the screensaver and display power saving |
-| Cursor | `unclutter` hides it after 1 second idle |
-| Start | Waits for Grafana to be healthy, then opens the playlist |
-| Crash | A `while true` loop relaunches Chromium |
-| Hourly | `timeout 1h` restarts Chromium, so a stuck page clears within an hour |
-
 ## Display
 
-GeeekPi 6.91" 1U rack-mount LCD in the DeskPi RackMate, driven from `ctrl-1` over micro-HDMI.
-
-| Setting | Value |
-|---|---|
-| Resolution | 1424×280 native |
-| URL | `https://grafana.local.lab/playlists/play/adc6g24?kiosk` |
-| Memory flags | `--max-old-space-size=256`, `--renderer-process-limit=1` |
+GeeekPi 6.91" 1U rack-mount LCD in the DeskPi RackMate, driven from `ctrl-1` over micro-HDMI at its native 1424×280.
 
 Check the touch state. It lists only root hubs while the touch lead is unplugged.
 
@@ -26,36 +12,22 @@ Check the touch state. It lists only root hubs while the touch lead is unplugged
 ssh pi@192.168.10.100 "lsusb && DISPLAY=:0 xinput list"
 ```
 
-## Restart the kiosk display on ctrl-1
+## Change the URL
 
-This restarts the tty1 session. Autologin then runs `startx`, then `kiosk.sh`, which loads the URL from the file.
+Edit [kiosk.sh](./kiosk.sh), copy it to `ctrl-1`, then restart the tty1 session. Autologin runs `startx`, then the new script.
 
 ```bash
+scp docs/kiosk/kiosk.sh pi@192.168.10.100:~/kiosk.sh
 ssh pi@192.168.10.100 "sudo systemctl restart getty@tty1.service"
 ```
 
-Do not `pkill chromium`. The `while true` loop relaunches it with the old URL still in memory.
-
-## How to update the URL without rebooting
-
-Edit the script, then restart the display as above.
-
-```bash
-ssh pi@192.168.10.100 "sed -i 's|OLD_URL|NEW_URL|' ~/kiosk.sh"
-```
+Do not `pkill chromium`. The loop relaunches it with the old URL.
 
 ## Check the display remotely
 
-Take a screenshot with `scrot`, which is installed on `ctrl-1`.
-
 ```bash
 ssh pi@192.168.10.100 "DISPLAY=:0 scrot /tmp/kiosk.png" && scp pi@192.168.10.100:/tmp/kiosk.png /tmp/kiosk.png && open /tmp/kiosk.png
-```
-
-Check the session and processes.
-
-```bash
-ssh pi@192.168.10.100 "journalctl -u getty@tty1 -n 30 --no-pager && ps aux | grep -E 'chromium|kiosk|Xorg' | grep -v grep"
+ssh pi@192.168.10.100 "journalctl -u getty@tty1 -n 30 --no-pager"
 ```
 
 ## Set up a rebuilt ctrl-1

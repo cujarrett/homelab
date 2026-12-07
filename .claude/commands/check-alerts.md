@@ -59,19 +59,13 @@ Group alerts that share one cause. One down node often fires five alerts.
 
 Otherwise, one line per group, critical first: the alert names, how long they have fired, the verdict and the cause in plain words.
 
-Then, for each `real` or `noisy` group, use the decision format.
-
-- one or two sentences on the situation
-- **Options** lettered A, B, C, one line each, drawn from this ladder
-  - fix the cause, with the file or command
-  - change the rule, for a `noisy` alert
-  - silence it with an end date and a comment, when the fix waits on someone else
-  - accept it, and say what keeps firing
-- **Recommendation** naming the letter
+For each `real` or `noisy` group, draw the options from this ladder:
+- fix the cause, with the file or command
+- change the rule, for a `noisy` alert
+- silence it with an end date and a comment, when the fix waits on someone else
+- accept it, and say what keeps firing
 
 `clearing` groups get one line each, with no options.
-
-Make no change until the user picks an option. A silence is a change too.
 
 A silence goes through `amtool` in the Alertmanager pod, always with an end date.
 
@@ -80,3 +74,5 @@ k exec -n monitoring alertmanager-monitoring-kube-prometheus-alertmanager-0 -c a
   amtool silence add --alertmanager.url=http://localhost:9093 \
   alertname=<name> <label>=<value> --duration=<hours>h --comment="<why, and what ends it>"
 ```
+
+Make no change until the user picks an option. A silence is a change too.

@@ -6,6 +6,7 @@ Nothing here was invented. Every mechanism is a published pattern, used the way 
 
 | What it does | What it is | Public source |
 |---|---|---|
+| A team solves a problem once, and every other team reuses the answer | Internal developer platform | The [CNCF Platforms White Paper](https://tag-app-delivery.cncf.io/whitepapers/platforms/) |
 | A team declares an app or a database, and the platform renders the Kubernetes and cloud objects | Crossplane `XRD` + `Composition` | [Crossplane](https://crossplane.io). Upbound ships this structure as its reference architecture |
 | Credentials arrive as files the app reads, such as `/bindings/sql/host` | Service binding | [servicebinding.io](https://servicebinding.io). The spec itself chooses files over env vars |
 | The app waits for its credentials before it starts | Init container gate | Standard Kubernetes readiness ordering |
@@ -23,11 +24,5 @@ Nothing here was invented. Every mechanism is a published pattern, used the way 
 ## What is actually mine
 
 The selection: which offerings exist, what each one exposes, the defaults, and where the platform stops. Every platform team makes the same contribution. They pick a set of tools, give it defaults and draw a line around it.
-
-## Why companies do this
-
-One team solves a problem once. Every other team gets the answer without learning it was a problem. Otherwise each team solves it again, differently, and the company owns every answer forever.
-
-The [CNCF Platforms White Paper](https://tag-app-delivery.cncf.io/whitepapers/platforms/) makes this case in full. It defines a platform as "an integrated collection of capabilities defined and presented according to the needs of the platform's users."
 
 AWS, Adobe, Autodesk, Nike, Intuit and Cisco publish reference architectures for this through [CNOE](https://cnoe.io/). This repo is one small instance of that pattern.

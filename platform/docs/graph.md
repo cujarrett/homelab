@@ -24,36 +24,6 @@ Facts about that flow.
 | A composition failure | The router keeps serving its last good supergraph. The error shows on the `SupergraphSchema` status |
 | CI | Never publishes a schema, never touches the cluster, never writes to `homelab-workspaces`. Kargo moves every digest |
 
-## Federation in five minutes
-
-A GraphQL API publishes a **schema**, a typed list of everything it can answer. Federation lets several teams each own part of one schema, without clients knowing.
-
-| Term | Meaning |
-|---|---|
-| Subgraph | One team's service and its schema |
-| Composition | Merging every subgraph schema into one **supergraph schema**. It fails loudly if two subgraphs disagree |
-| Router | The one endpoint clients call. It plans the query, calls the subgraphs it needs, and joins one response |
-| Variant | One environment of a graph in GraphOS, written `storefront-homelab@test` |
-
-Subgraphs link through an **entity**, a type split across services and joined on a key.
-
-```graphql
-# records subgraph, owns the type
-type Record @key(fields: "id") {
-  id: ID!
-  title: String!
-  artist: String!
-}
-
-# reviews subgraph, adds a field to a type it does not own
-type Record @key(fields: "id") {
-  id: ID!
-  reviews: [Review!]!
-}
-```
-
-A client asks for `title` and `reviews` in one query. The router calls both services. Neither service knows the other exists.
-
 ## Design
 
 The schema lives with the code that serves it and ships inside the image. It reaches the registry only from the image a pod runs. Everything else follows from that rule.
@@ -92,7 +62,7 @@ Three decisions shape schema management.
 |---|---|
 | Picked | Checks plus code owners. Review happens where the code already is |
 | Cost | The graph team sees changes only where it is a code owner |
-| Later | Schema proposals and linting. See [TODO](#todo) |
+| Later | Schema proposals, `@contact` on every subgraph, and linting in checks |
 
 ## The offerings
 
@@ -258,34 +228,7 @@ Everything here comes before the first subgraph.
 | Alpha operator | Its Kinds are `v1alpha2` and `v1alpha4`. Expect breaking upgrades |
 | Shared CRDs | The test operator's Application owns the CRDs and ClusterRoles prod uses. Deleting it deletes every `Subgraph` and `Supergraph` in both lanes. Keep its name |
 | Start order | An operator that starts before its RoleBindings exist gets 403 on its watches and never recovers. Its CRs show no status. Restart the pod. This happens on every fresh install |
-| No user authorization | Anyone on the LAN can query any field. See [TODO](#todo) |
+| No user authorization | Anyone on the LAN can query any field. The plan is JWT on the router with Entra as issuer, then `@authenticated` and `@requiresScopes` on fields |
 | Router key Secret | The operator writes a graph API key Secret into each router namespace. It is controller-generated, so it stays out of ESO |
 | Thin operation checks | The demo's backend is the only client, so checks protect a few fixed queries |
 | CI keys are Graph Admin | On the Developer plan a key has one role, and it can publish. A leaked `storefront-records` key could publish over `reviews`. Each repo holds its own key, so a leak is traced and rotated in one place |
-
-## TODO
-
-Each item builds on a working demo.
-
-| Item | Plan |
-|---|---|
-| User authorization | JWT on the router with Entra as issuer, then `@authenticated` and `@requiresScopes` on fields |
-| Schema governance | Proposals for shared types, `@contact` on every subgraph, linting in checks. See [decision 3](#3-governance-of-schema-changes) |
-| Router fleet | Internal, partner and canary routers reading one variant |
-| More clusters | Each cluster's operator publishes its own subgraphs with `partial: true` |
-
-## Reference
-
-| Concept | Link |
-|---|---|
-| Federation entities | [apollographql.com/docs/federation/entities](https://www.apollographql.com/docs/federation/entities) |
-| Apollo GraphOS Operator | [apollographql.com/docs/apollo-operator](https://www.apollographql.com/docs/apollo-operator) |
-| Operator `Subgraph` | [resources/subgraph](https://www.apollographql.com/docs/apollo-operator/resources/subgraph) |
-| Operator `SupergraphSchema` | [resources/supergraphschema](https://www.apollographql.com/docs/apollo-operator/resources/supergraphschema) |
-| Operator `Supergraph` | [resources/supergraph](https://www.apollographql.com/docs/apollo-operator/resources/supergraph) |
-| Rover dev | [rover/commands/dev](https://www.apollographql.com/docs/rover/commands/dev) |
-| Schema checks | [schema-management/checks](https://www.apollographql.com/docs/graphos/platform/schema-management/checks) |
-| Member roles | [access-management/member-roles](https://www.apollographql.com/docs/graphos/platform/access-management/member-roles) |
-| Kyverno image validation | [ImageValidatingPolicy](https://kyverno.io/docs/policy-types/image-validating-policy/) |
-| GraphOS pricing | [apollographql.com/pricing](https://www.apollographql.com/pricing) |
-| Demo repo pattern | [platform-connections-demo](https://github.com/cujarrett/platform-connections-demo) |

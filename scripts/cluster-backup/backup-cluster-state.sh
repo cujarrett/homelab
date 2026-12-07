@@ -1,33 +1,26 @@
 #!/usr/bin/env bash
-# Usage: ./docs/cluster-backup/backup-cluster-state.sh
+# Usage: ./scripts/cluster-backup/backup-cluster-state.sh
 #
-# Captures cluster secrets, app data, node config, and the k3s control-plane
-# datastore to ~/Desktop/cluster-backup/. Follow the printed instructions to encrypt
-# and move to Dropbox, then delete the plaintext output.
+# Saves every cluster secret, app data, node config and the k3s datastore to
+# ~/Desktop/cluster-backup/. About 7GB and a few minutes. Run it monthly and before
+# anything risky. The closing output says how to encrypt and decrypt it.
 #
-# The datastore step stops k3s on ctrl-1 for about a minute, so the API server is
-# away while it runs. That is the price of a copy that restores - a backup without
-# the control plane means rebuilding k3s by hand and reattaching volumes.
+# The datastore step stops k3s on ctrl-1 for about a minute.
+# A backup without the control plane means rebuilding k3s by hand.
 set -uo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HOME/Desktop/cluster-backup"
 CTRL1="pi@192.168.10.100"
 WORK1="pi@192.168.10.101"
 WORK2="pi@192.168.10.102"
 WORK3="pi@192.168.10.103"
 
-TENANT_NAMESPACES=(
-  homelab-stats
-  jerks
-  js-pollock
-  kentjarrett-com
-  launchpad
-  mattjarrett-com
-  mattjarrett-dev
-  my-vinyl
-  sump-pump
-  weather-exporter
-)
+# Old files would mix with new ones.
+if [[ -e "$OUT" ]]; then
+  echo "Remove $OUT first: rm -rf $OUT"
+  exit 1
+fi
 
 FAILED=()
 
@@ -36,40 +29,14 @@ fail() { echo "  [FAIL] $1"; FAILED+=("$1"); }
 
 mkdir -p "$OUT/nodes/ctrl-1" "$OUT/nodes/work-1" "$OUT/nodes/work-2" "$OUT/nodes/work-3"
 
-# ── Kubernetes secrets ────────────────────────────────────────────────────────
-echo "==> Kubernetes secrets"
-kubectl get secret local-lab-ca-secret -n cert-manager -o yaml > "$OUT/local-lab-ca-secret.yaml" \
-  && ok "local-lab-ca-secret.yaml" || fail "local-lab-ca-secret.yaml"
-
-kubectl get secrets -n cloudflare -o yaml > "$OUT/cloudflare-secrets.yaml" \
-  && ok "cloudflare-secrets.yaml" || fail "cloudflare-secrets.yaml"
-
-kubectl get environmentconfig aws-platform-config -o yaml > "$OUT/aws-platform-config.yaml" \
-  && ok "aws-platform-config.yaml" || fail "aws-platform-config.yaml"
-
-kubectl get secret aws-creds -n crossplane-system -o yaml > "$OUT/crossplane-aws-creds.yaml" \
-  && ok "crossplane-aws-creds.yaml" || fail "crossplane-aws-creds.yaml"
-
-kubectl get secret ghost-smtp -n blog -o yaml > "$OUT/ghost-smtp.yaml" \
-  && ok "ghost-smtp.yaml" || fail "ghost-smtp.yaml"
-
-kubectl get secret ghost-backup-creds -n blog -o yaml > "$OUT/ghost-backup-creds.yaml" \
-  && ok "ghost-backup-creds.yaml" || fail "ghost-backup-creds.yaml"
-
-kubectl get secret grafana-admin-secret -n monitoring -o yaml > "$OUT/grafana-admin-secret.yaml" \
-  && ok "grafana-admin-secret.yaml" || fail "grafana-admin-secret.yaml"
-
-for ns in "${TENANT_NAMESPACES[@]}"; do
-  kubectl get secrets -n "$ns" -o yaml > "$OUT/tenant-secrets-${ns}.yaml" \
-    && ok "tenant-secrets-${ns}.yaml" || fail "tenant-secrets-${ns}.yaml"
-done
-
-# ── Every secret in the cluster ───────────────────────────────────────────────
-# Safety net for the targeted dumps above. ~9MB, and it means a secret added to a
-# new namespace is never silently missing from a backup.
+# ── Secrets and platform config ───────────────────────────────────────────────
+# One dump of every namespace, so a secret in a new namespace is never missed.
 echo "==> Every secret in the cluster"
 kubectl get secrets -A -o yaml > "$OUT/all-secrets.yaml" \
   && ok "all-secrets.yaml" || fail "all-secrets.yaml"
+
+kubectl get environmentconfig aws-platform-config -o yaml > "$OUT/aws-platform-config.yaml" \
+  && ok "aws-platform-config.yaml" || fail "aws-platform-config.yaml"
 
 # ── SPIRE identity ────────────────────────────────────────────────────────────
 # The spire-server container is distroless, so its datastore cannot be tarred out
@@ -109,50 +76,20 @@ ssh "$CTRL1" "sudo kubectl exec -n blog deploy/ghost -- sh -c 'cd /var/lib/ghost
   && ok "ghost-media.tar.gz" || fail "ghost-media.tar.gz"
 
 # ── WordPress ─────────────────────────────────────────────────────────────────
-echo "==> WordPress (mattjarrett-com)"
-# Fetch password on ctrl-1 to avoid passing credentials through SSH arguments
-ssh "$CTRL1" 'WP_DB_PASS=$(sudo kubectl get secret mattjarrett-com-mariadb -n mattjarrett-com -o jsonpath='"'"'{.data.password}'"'"' | base64 -d) && sudo kubectl exec -n mattjarrett-com sts/mattjarrett-com-mariadb -c mariadb -- mariadb-dump -u wordpress -p"$WP_DB_PASS" wordpress > /tmp/wp.sql' \
-  && scp -q "$CTRL1:/tmp/wp.sql" "$OUT/mattjarrett-com-wordpress.sql" \
-  && ssh "$CTRL1" "rm -f /tmp/wp.sql" \
-  && ok "mattjarrett-com-wordpress.sql" || fail "mattjarrett-com-wordpress.sql"
-
-# The whole of wp-content, not just uploads - plugins and themes carry site
-# behaviour the image does not seed back, and NextGEN keeps gallery images in
-# their own directory outside uploads.
-# Streamed straight here rather than staged on ctrl-1 - its /tmp is a tmpfs with less
-# room than these archives need. A live site rewrites caches mid-read, which makes tar
-# exit 1 having still written every file, so the archive is verified instead of trusted.
-kubectl exec -n mattjarrett-com deploy/mattjarrett-com-wordpress -c wordpress -- \
-  tar czf - -C /var/www/html/wp-content --warning=no-file-changed \
-  --exclude=lost+found --exclude=upgrade-temp-backup --exclude=cache . \
-  > "$OUT/mattjarrett-com-wp-content.tar.gz" 2>/dev/null
-tar tzf "$OUT/mattjarrett-com-wp-content.tar.gz" > /dev/null 2>&1 \
-  && ok "mattjarrett-com-wp-content.tar.gz" || fail "mattjarrett-com-wp-content.tar.gz"
-
-echo "==> WordPress (kentjarrett-com)"
-
-# Fetch password on ctrl-1 to avoid passing credentials through SSH arguments
-ssh "$CTRL1" 'WP_DB_PASS=$(sudo kubectl get secret kentjarrett-com-mariadb -n kentjarrett-com -o jsonpath='"'"'{.data.password}'"'"' | base64 -d) && sudo kubectl exec -n kentjarrett-com sts/kentjarrett-com-mariadb -c mariadb -- mariadb-dump -u wordpress -p"$WP_DB_PASS" wordpress > /tmp/wp.sql' \
-  && scp -q "$CTRL1:/tmp/wp.sql" "$OUT/kentjarrett-com-wordpress.sql" \
-  && ssh "$CTRL1" "rm -f /tmp/wp.sql" \
-  && ok "kentjarrett-com-wordpress.sql" || fail "kentjarrett-com-wordpress.sql"
-
-# Streamed straight here rather than staged on ctrl-1 - its /tmp is a tmpfs with less
-# room than these archives need. A live site rewrites caches mid-read, which makes tar
-# exit 1 having still written every file, so the archive is verified instead of trusted.
-kubectl exec -n kentjarrett-com deploy/kentjarrett-com-wordpress -c wordpress -- \
-  tar czf - -C /var/www/html/wp-content --warning=no-file-changed \
-  --exclude=lost+found --exclude=upgrade-temp-backup --exclude=cache . \
-  > "$OUT/kentjarrett-com-wp-content.tar.gz" 2>/dev/null
-tar tzf "$OUT/kentjarrett-com-wp-content.tar.gz" > /dev/null 2>&1 \
-  && ok "kentjarrett-com-wp-content.tar.gz" || fail "kentjarrett-com-wp-content.tar.gz"
+# Every Wordpress XR, in the layout restore-wordpress.sh reads.
+while read -r ns name; do
+  echo "==> WordPress ($name)"
+  "$SCRIPT_DIR/../wordpress/backup-wordpress.sh" \
+    --namespace "$ns" --instance "$name" --backup-dir "$OUT/wordpress/$name" \
+    && ok "wordpress/$name" || fail "wordpress/$name"
+done < <(kubectl get wordpress -A -o jsonpath='{range .items[*]}{.metadata.namespace} {.metadata.name}{"\n"}{end}')
 
 # ── Node files ────────────────────────────────────────────────────────────────
 echo "==> Node files (ctrl-1)"
 ssh "$CTRL1" 'sudo cat /var/lib/rancher/k3s/server/node-token' > "$OUT/nodes/ctrl-1/node-token" \
   && ok "ctrl-1/node-token" || fail "ctrl-1/node-token"
-# k3s runs with no config file today. Captured anyway - if one ever appears, the flags in
-# it are not stored anywhere else.
+# k3s runs with no config file today.
+# Flags in one would be stored nowhere else.
 ssh "$CTRL1" 'sudo cat /etc/rancher/k3s/config.yaml' > "$OUT/nodes/ctrl-1/k3s-config.yaml" \
   && ok "ctrl-1/k3s-config.yaml" || fail "ctrl-1/k3s-config.yaml"
 scp -q "$CTRL1:~/kiosk.sh" "$OUT/nodes/ctrl-1/kiosk.sh" \
@@ -162,15 +99,12 @@ ssh "$CTRL1" 'sudo cat /etc/X11/xorg.conf.d/99-pi5.conf' > "$OUT/nodes/ctrl-1/99
 scp -q "$CTRL1:~/.bash_profile" "$OUT/nodes/ctrl-1/bash_profile" \
   && ok "ctrl-1/bash_profile" || fail "ctrl-1/bash_profile"
 
-# Worker nodes use the server node-token (already captured above) to join -
-# they do not store a separate token file.
+# Workers join with the server node-token above. They keep no token file.
 
 # ── Long-retention Prometheus ─────────────────────────────────────────────────
-# The two instances holding data that cannot be regenerated - sump-pump on 18250d
-# retention and cluster-availability. Both are ~200MB on disk. The main
-# Prometheus is 36GB of 30d cluster metrics and is deliberately not copied; it
-# refills itself. Each PVC mounts at prometheus-db/, so the tar is taken from
-# /prometheus, which is that subdirectory.
+# sump-pump and cluster-availability: about 200MB each, and nothing can regenerate them.
+# Main Prometheus: 30 days of metrics that refill, so it is not copied.
+# Each PVC mounts at prometheus-db/, which is /prometheus in the pod.
 echo "==> Long-retention Prometheus"
 for p in sump-pump cluster-availability; do
   ssh "$CTRL1" "sudo kubectl exec -n monitoring prometheus-${p}-0 -c prometheus -- tar czf - -C /prometheus . > /tmp/${p}-tsdb.tar.gz" \
@@ -218,7 +152,7 @@ for _ in $(seq 1 30); do
   sleep 5
 done
 kubectl get --raw /readyz >/dev/null 2>&1 \
-  && ok "apiserver back up" || fail "apiserver did not come back - check ctrl-1 before doing anything else"
+  && ok "apiserver back up" || fail "apiserver did not come back. Check ctrl-1 before doing anything else"
 
 # ── Summary ───────────────────────────────────────────────────────────────────
 echo ""
@@ -230,33 +164,23 @@ if [[ ${#FAILED[@]} -gt 0 ]]; then
   echo "FAILED (${#FAILED[@]}):"
   for f in "${FAILED[@]}"; do echo "  - $f"; done
   echo ""
-  echo "Fix failures before proceeding with migration."
+  echo "Fix the failures before relying on this backup."
   exit 1
 fi
 
 echo ""
-echo "Before encrypting, generate this manually - it cannot be pulled from the cluster:"
-echo "  Tailscale auth key  → https://login.tailscale.com/admin/settings/keys"
+echo "Before encrypting, make a Tailscale auth key. The cluster does not hold one:"
+echo "  https://login.tailscale.com/admin/settings/keys"
 echo ""
-echo "════════════════════════════════════════════════════════════"
-echo "  ENCRYPT"
-echo "════════════════════════════════════════════════════════════"
+echo "Encrypt. age asks for a passphrase twice, and you need it to decrypt:"
 echo "  cd ~/Desktop && tar czf - cluster-backup/ | age -p > ~/Desktop/cluster-backup.tar.gz.age"
 echo ""
-echo "  Delete plaintext:"
+echo "Check it decrypts, then delete the plaintext:"
+echo "  age -d ~/Desktop/cluster-backup.tar.gz.age | tar tzf - | wc -l"
 echo "  rm -rf $OUT/"
 echo ""
-echo "  Move cluster-backup.tar.gz.age somewhere safe yourself."
+echo "Move ~/Desktop/cluster-backup.tar.gz.age somewhere safe yourself."
 echo ""
-echo "════════════════════════════════════════════════════════════"
-echo "  DECRYPT (when you need to restore)"
-echo "════════════════════════════════════════════════════════════"
-echo "  1. mkdir -p ~/Desktop/unencrypted-backup"
-echo ""
-echo "  2. age -d ~/Desktop/cluster-backup.tar.gz.age \\"
-echo "        > ~/Desktop/cluster-backup.tar.gz"
-echo ""
-echo "  3. tar xzf ~/Desktop/cluster-backup.tar.gz \\"
-echo "        -C ~/Desktop/unencrypted-backup --strip-components=1"
-echo ""
-echo "  4. rm ~/Desktop/cluster-backup.tar.gz"
+echo "To restore, decrypt:"
+echo "  mkdir -p ~/Desktop/unencrypted-backup"
+echo "  age -d ~/Desktop/cluster-backup.tar.gz.age | tar xzf - -C ~/Desktop/unencrypted-backup --strip-components=1"

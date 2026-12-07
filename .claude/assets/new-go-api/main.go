@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"syscall"
 )
 
 // version is set at build time via -ldflags="-X main.version=x.y.z".
@@ -31,7 +32,7 @@ func main() {
 		Handler: mux,
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	go func() {
@@ -56,7 +57,7 @@ func healthHandler(w http.ResponseWriter, _ *http.Request) {
 
 func notFoundHandler(w http.ResponseWriter, r *http.Request) {
 	slog.Info("404", "method", r.Method, "path", r.URL.Path)
-	w.WriteHeader(http.StatusNotFound)
+	writeJSONError(w, "not found", http.StatusNotFound)
 }
 
 func writeJSONError(w http.ResponseWriter, msg string, code int) {

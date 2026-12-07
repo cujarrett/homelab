@@ -21,18 +21,6 @@ These links negotiate a post-quantum key exchange. Most get it from Go 1.24+ and
 
 TLS 1.2 has no post-quantum key exchange, so Traefik and the mesh require TLS 1.3.
 
-# Classical links
-
-These links still use a classical key exchange. Each waits on the service at the other end.
-
-| Link | Key exchange | What travels on it |
-|---|---|---|
-| ArgoCD, CI and the Go services to `github.com`, `api.github.com` and `ghcr.io` | `X25519` | Manifests, images and short-lived tokens |
-| Crossplane and sign-in to `login.microsoftonline.com` and `graph.microsoft.com` | `P-256` | Short-lived tokens |
-| Image pulls from `quay.io` and Docker Hub | `X25519` | Public images |
-| cert-manager to Let's Encrypt | `X25519` | Public certificate requests |
-| Tailscale between devices | WireGuard's `Curve25519` | SSH, `kubectl` and HTTPS. Each carries its own post-quantum key exchange inside the tunnel |
-
 # Plain-text links
 
 These links carry no encryption at all. They stay inside VLAN 10.
@@ -59,7 +47,7 @@ Every certificate and host key here has a classical signature. A recording can't
 
 Symmetric ciphers such as AES-256 and ChaCha20 keep their strength against a quantum computer.
 
-- Cluster backups: `age` encrypts them from a passphrase, with no public key. See [Cluster Backup](./cluster-backup/README.md).
+- Cluster backups: `age` encrypts them from a passphrase, with no public key. See [backup-cluster-state.sh](../scripts/cluster-backup/backup-cluster-state.sh).
 - Kubernetes Secrets: k3s stores them unencrypted in its SQLite datastore on `ctrl-1`. k3s secrets encryption would keep its key on that same disk.
 
 # Checking a link

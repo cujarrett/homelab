@@ -39,6 +39,10 @@ spec:
                       default: private-cloud
                       enum: [private-cloud, public-cloud]
                       description: "Backend to provision. public-cloud provisions AWS RDS Postgres; private-cloud provisions in-cluster Postgres."
+                      # Each backend is a different database, so a switch would orphan the data.
+                      x-kubernetes-validations:
+                        - rule: self == oldSelf
+                          message: "backend cannot change after create. To change it, delete the XR and create it again."
                     dataRetention:
                       type: string
                       default: delete
@@ -53,6 +57,10 @@ spec:
                       # Whole Gi only, 1Gi to 100Gi, so the pattern alone caps the size.
                       pattern: "^([1-9][0-9]?|100)Gi$"
                       description: "Size of the database storage, 1Gi to 100Gi (e.g. 1Gi). public-cloud needs at least 20Gi. Can be raised later, never lowered."
+                      # A volume can grow but never shrink.
+                      x-kubernetes-validations:
+                        - rule: quantity(self).compareTo(quantity(oldSelf)) >= 0
+                          message: "Storage can be raised, never lowered."
                     consumerServiceAccounts:
                       type: array
                       items:

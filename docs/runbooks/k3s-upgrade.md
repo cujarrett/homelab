@@ -41,7 +41,6 @@ upgrade_node() {
   local url="https://github.com/k3s-io/k3s/releases/download/${K3S_VERSION/+/%2B}"
 
   kubectl cordon "$node"
-  kubectl drain "$node" --ignore-daemonsets --delete-emptydir-data --timeout=300s || return 1
 
   ssh "pi@$ip" "set -e; cd /tmp
     curl -sfLo k3s-arm64 $url/k3s-arm64
@@ -57,6 +56,8 @@ upgrade_node() {
   kubectl uncordon "$node"
 }
 ```
+
+There is no drain. The other nodes lack the memory to take a drained node's pods. See [Postmortem: Node Reboot Drain Outage](../postmortems/postmortem-node-reboot-drain-outage.md). Restarting k3s leaves running containers in place.
 
 The `ssh` block downloads the ARM64 binary, checks it against the release checksum, installs it to `/usr/local/bin/k3s` and restarts the service.
 
@@ -86,7 +87,6 @@ What to expect:
 | You see | What it means |
 |---|---|
 | API outage on ctrl-1 | `kubectl` fails for about a minute. The wait loop rides it out. Pods and public sites stay up |
-| Slow drain | Longhorn's `instance-manager` refuses eviction for a minute or two. That is normal |
 | `NRestarts` above 0 | The service is crash-looping even if the node shows Ready. Check `journalctl -u k3s` on the node for `Shutdown request received` |
 
 ## Verification
@@ -149,7 +149,7 @@ kubectl get crd -o name | grep 'traefik\.io' | xargs -I{} kubectl annotate {} me
 kubectl delete job -n kube-system helm-install-traefik helm-install-traefik-crd
 ```
 
-**Duplicate pod IPs.** Restarting k3s on ctrl-1 without a drain can give two pods one IP.
+**Duplicate pod IPs.** Restarting k3s on ctrl-1 can give two pods one IP.
 
 - Symptom: one pod shows `Running` but `0/1`, with no restarts. The duplicate-IP check in Verification finds it.
 - Fix: delete the newer pod so it gets a fresh address. Flushing ARP does not fix it.
@@ -162,8 +162,3 @@ Set the previous version and run the same function on the node. Roll back agents
 export K3S_VERSION=v1.37.2+k3s1
 upgrade_node work-1 192.168.10.101 k3s-agent
 ```
-
-## Related Docs
-
-- [Cluster](../cluster.md): current stack and hardware
-- [Kubelet Probe Outage](../postmortems/postmortem-kubelet-probe-outage.md): why several checks above exist

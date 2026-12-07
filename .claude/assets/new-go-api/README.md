@@ -15,7 +15,7 @@ One sentence description of what the app does.
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/healthz` | Liveness probe |
+| `GET` | `/healthz` | Startup and readiness probe |
 
 ## Environment variables
 

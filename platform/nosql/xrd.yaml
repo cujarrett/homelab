@@ -30,11 +30,19 @@ spec:
                       maxLength: 255
                       default: id
                       description: "Partition key attribute name."
+                      # DynamoDB fixes the key when it creates the table.
+                      x-kubernetes-validations:
+                        - rule: self == oldSelf
+                          message: "partitionKey cannot change after create. To change it, delete the XR and create it again."
                     partitionKeyType:
                       type: string
                       default: S
                       enum: [S, N, B]
                       description: "Partition key type. S=string, N=number, B=binary."
+                      # DynamoDB fixes the key when it creates the table.
+                      x-kubernetes-validations:
+                        - rule: self == oldSelf
+                          message: "partitionKeyType cannot change after create. To change it, delete the XR and create it again."
                     dataRetention:
                       type: string
                       default: delete

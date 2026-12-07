@@ -119,25 +119,16 @@ No flow needs a secret. Entra accepts a client assertion anywhere it accepts a c
 
 ## Config and secrets
 
-- **`configFrom`:** names ConfigMaps. They mount as env vars, in order, later entries winning.
-- **`managedSecretRefs`:** names secret values. Each mounts as files. A list keeps each vendor's lifecycle separate. A value never becomes a Kubernetes Secret. See [Platform Workload Identity](./workload-identity.md).
+`configFrom` and `managedSecretRefs`, and every injected name and path, are in [Api → Configuration](../api/README.md#configuration).
 
 What a running pod sees when something changes:
 
 | What changed | What the pod sees |
 |---|---|
-| A key in a bound Secret | The file updates in place, no restart. See [Platform Binding → Credential rotation](./service-binding.md#credential-rotation) |
+| A key in a bound Secret | The file updates in place, no restart. See [Platform → Service binding](../README.md#service-binding) |
 | A property of a `managedSecretRefs` value | The file updates in place, no restart. See [Platform Workload Identity → Runtime: AWS](./workload-identity.md#runtime-aws) |
 | A key in a ConfigMap named by `configFrom` | [Stakater Reloader](https://github.com/stakater/Reloader) rolls the Deployment, because `envFrom` values cannot change in place |
 | A field in the XR | Crossplane re-renders the Deployment and it rolls out |
-
-The platform also injects env vars nobody declared. Read what an app got from its pod spec, never by guessing the names.
-
-```bash
-k get deploy <app> -n <namespace> -o jsonpath='{range .spec.template.spec.containers[0].env[*]}{.name}{"\n"}{end}'
-```
-
-Every name and path is in [Api](../api/README.md#configuration).
 
 ## Lifecycle
 
@@ -151,18 +142,7 @@ To shut one off, add it to `platform-egress-denials`. Then remove the host from 
 
 ## Admission checks
 
-Kyverno catches what a CEL rule on the XRD cannot. Most read another object, or a resource no XRD governs. All of them deny.
-
-| Policy | Refuses |
-|---|---|
-| `platform-reference-integrity` | An `app` in `consumes` or `apiProxies` that is not a real Api in the named namespace. A `consumes` entry may also name a graph router. Also a `configFrom` entry that is not a ConfigMap in this namespace |
-| `platform-host-ownership` | A `host` another namespace already serves |
-| `platform-stream-ownership` | A Topic, Subscription or Api naming a stream a Topic in another namespace owns |
-| `platform-image-registry` | An Api, Spa or GraphApi image outside `ghcr.io/cujarrett/`, so every app image gets the provenance check |
-| `platform-egress-denials` | A host on the denial list. The list is empty until someone adds one |
-| `platform-workload-ownership` | A workload in a platform namespace that no XR composed. Such a pod would get no Istio Sidecar |
-| `platform-namespace-posture` | A platform namespace that is not meshed. The sidecar is the only egress control on its pods |
-| `platform-service-types` | A workload Service that sets `externalIPs` or is not ClusterIP. A NodePort is allowed only when the policy names it |
+Kyverno refuses what a CEL rule on the XRD cannot check. The policies are in [Security → Guardrails](../../SECURITY.md#guardrails).
 
 ## Built but unused
 

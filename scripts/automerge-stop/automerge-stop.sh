@@ -3,6 +3,9 @@
 #
 # Suspend runs first, so Renovate can't open or arm a PR after the sweep.
 # Disarming still matters, since GitHub merges an armed PR without Renovate.
+#
+# Resume: look over the open PRs, then choose Unsuspend on the same page.
+# Renovate's next run merges whatever passes its checks.
 set -euo pipefail
 
 owner="cujarrett"

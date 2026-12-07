@@ -17,7 +17,7 @@ Live walkthrough at [connections.mattjarrett.dev](https://connections.mattjarret
 
 ## What gets rendered
 
-A call passes five gates: two leaving the caller, two arriving at the callee, one in the app. Each app's composition renders its own `Sidecar` and `AuthorizationPolicy` from its `consumes` and `provides`. Kyverno does admission checks, see [App Configuration → Admission checks](./app-configuration.md#admission-checks).
+A call passes five gates: two leaving the caller, two arriving at the callee, one in the app. Each app's composition renders its own `Sidecar` and `AuthorizationPolicy` from its `consumes` and `provides`. Kyverno does admission checks. See [Security → Guardrails](../../SECURITY.md#guardrails).
 
 ```mermaid
 flowchart LR

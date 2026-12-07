@@ -2,8 +2,6 @@
 
 SPIRE publishes its JWT signing keys on the public internet. AWS and Entra use them to verify tokens minted in this cluster. A pod's SPIFFE ID then trades for real cloud credentials, with no shared secret.
 
-See [Nothing Novel](./nothing-novel.md) for the public patterns behind this.
-
 ## The endpoint
 
 The `spiffe-oidc-discovery-provider` subchart serves two public documents. It is enabled in [cluster/argocd/spire.yaml](../cluster/argocd/spire.yaml). A cloud can verify a token only if it can fetch the signing key.
@@ -66,11 +64,4 @@ aws sts assume-role-with-web-identity \
   --role-arn <role-arn> --role-session-name test --web-identity-token <token>
 ```
 
-## One-way doors
-
-These choices are hard to undo.
-
-| Decision | Why it is hard to undo |
-|---|---|
-| Issuer URL `https://oidc.mattjarrett.dev` | It is in every token's `iss` claim and every cloud trust policy. Changing it means re-registering the provider in each cloud and updating every trust policy at once |
-| Public signing keys | Once a cloud trusts this issuer, credential refresh needs the endpoint. An outage leaves running pods alone, but every refresh fails until it returns |
+The issuer URL and the public keys are hard to undo. See [One-way doors](../platform/docs/workload-identity.md#one-way-doors).

@@ -70,6 +70,17 @@ What to expect:
 | Pods `Unknown` on the rebooted node | Delete them. Their controller makes a fresh one |
 | ctrl-1 load above 20 | Every pod on it starts at once. It settles in about 4 minutes |
 
+## Setting up a new node
+
+Purge the camera packages from a freshly flashed node before it joins. The headless nodes never use them. Unattended-upgrades never installs new packages, so a camera release holds back every OS update.
+
+```bash
+ssh pi@<node-ip> 'sudo apt-get purge -y rpicam-apps-core rpicam-apps-lite librpicam-app1 libcamera-ipa "libcamera0.*"'
+ssh pi@<node-ip> 'apt list --upgradable'
+```
+
+The second command should list nothing held back.
+
 ## Related Docs
 
 - [Postmortem: Node Reboot Drain Outage](../postmortems/postmortem-node-reboot-drain-outage.md): why this runbook skips the drain

@@ -3,6 +3,8 @@
 # token before writing it anywhere, then tests it where it lands.
 #
 # GitHub has no API to regenerate a fine-grained PAT, so that step stays in the browser.
+# Launchpad gets 401s for about a minute, from regenerating until the restart ends.
+# docs/github-tokens.md says what the token is for.
 set -euo pipefail
 
 owner="cujarrett"

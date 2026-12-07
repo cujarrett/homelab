@@ -27,7 +27,7 @@ Before telling the user to commit, always run `/security-review`. Once it confir
 ## Conventions
 
 - stdlib `net/http` only, `slog` for logging
-- Graceful shutdown via `signal.NotifyContext`
-- `/healthz` is the readiness probe
+- Graceful shutdown via `signal.NotifyContext` on SIGINT and SIGTERM
+- `/healthz` serves the startup and readiness probes
 - Errors returned as `{"error":"..."}` JSON
 - Binary name matches repo name

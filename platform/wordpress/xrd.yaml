@@ -33,12 +33,20 @@ spec:
                       maxLength: 16
                       default: "10Gi"
                       description: "Size of the wp-content PersistentVolumeClaim."
+                      # A volume can grow but never shrink.
+                      x-kubernetes-validations:
+                        - rule: quantity(self).compareTo(quantity(oldSelf)) >= 0
+                          message: "Storage can be raised, never lowered."
                     dbStorageSize:
                       type: string
                       pattern: "^[0-9]+(Mi|Gi|Ti)$"
                       maxLength: 16
                       default: "5Gi"
                       description: "Size of the MariaDB data PersistentVolumeClaim."
+                      # A volume can grow but never shrink.
+                      x-kubernetes-validations:
+                        - rule: quantity(self).compareTo(quantity(oldSelf)) >= 0
+                          message: "Storage can be raised, never lowered."
                     replicas:
                       type: integer
                       default: 1

@@ -24,7 +24,7 @@ The query groups by namespace and container, so a pod restart keeps its history.
 
 ```bash
 q='sort_desc(max by (namespace,container) (kube_pod_container_resource_requests{resource="memory"}) - on(namespace,container) max_over_time(max by (namespace,container) (container_memory_working_set_bytes{container!="",container!="POD"})[30d:10m]))'
-k get --raw "/api/v1/namespaces/monitoring/services/prometheus-operated:9090/proxy/api/v1/query?query=$(jq -rn --arg q "$q" '$q|@uri')" \
+k get --raw "/api/v1/namespaces/monitoring/services/monitoring-kube-prometheus-prometheus:9090/proxy/api/v1/query?query=$(jq -rn --arg q "$q" '$q|@uri')" \
   | jq -r '.data.result[:15][] | "\(.value[1]|tonumber/1048576|floor)Mi \(.metric.namespace)/\(.metric.container)"'
 ```
 

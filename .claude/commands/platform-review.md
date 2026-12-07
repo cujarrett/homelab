@@ -5,14 +5,6 @@ description: Weekly review of the platform by five reviewers (security, Kubernet
 Review the homelab platform and write a todo list. Done means every new finding sits in
 `local-only/todo.md` with evidence and a fix, and nothing is changed yet.
 
-## Goal
-A lean internal developer platform (IDP), built the way a Fortune 100 platform team would
-build it on CNCF projects, at grug size.
-- Kubernetes is the core. Every offering is a Kubernetes resource and behaves like one.
-- Small enough to hold in one head. Less code is the default fix.
-- Removing something beats adding a guard for it.
-- Lean wins ties. Process or code for a scale this cluster will never see is not a finding.
-
 ## Scope
 - `platform/` (XRDs, compositions, docs), `cluster/` (Kyverno, Argo, monitoring rules)
 - `launchpad-api/render.go` and `homelab-workspaces`, where they touch platform fields
@@ -93,6 +85,7 @@ Each pass forgets the others, so two reviewers may disagree. Write both down.
 - Number it on from the highest number in the todo
 - Mark anything not proven as "inferred"
 - Rank the fixes by size, and prefer the zero-line option (accept the risk, delete it)
+- Process or code for a scale this cluster will never see is not a finding
 - A fix of about 75 lines for a low worst case loses to accepting the risk
 - Group the findings under Security, Data loss and stuck states, Simplicity, Docs
 - End with "Keep as is" (what's good) and "Not reviewed"
@@ -104,7 +97,5 @@ Prove each one first, with `crossplane render`, a live `k get` or a server-side 
 An item that stays inferred gives its place to the next one.
 
 Report the top five in about 100 words. Work through them one at a time.
-For each one, give Options A, B, C and a Recommendation, and change nothing until
-the owner picks.
 When the owner accepts a risk or keeps something on purpose, add one line to
 "Decided" in this file, with the reason.

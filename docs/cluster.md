@@ -23,15 +23,13 @@ SSH: `ssh pi@192.168.10.10x`.
 
 ## Stack
 
-Each row is one layer of the cluster and the tool that fills it.
-
 | Layer | Tool | Notes |
 |---|---|---|
 | Kubernetes | k3s | |
 | GitOps | ArgoCD | See [GitOps](#gitops) |
 | Ingress | Traefik | A DaemonSet set up through a k3s HelmChartConfig. Binds hostPorts 80 and 443 |
 | TLS | cert-manager | Issues the two Gateway certs |
-| Storage | Longhorn | Four StorageClasses, listed below |
+| Storage | Longhorn | Three StorageClasses, listed below |
 | DNS | AdGuard Home | Pinned to `ctrl-1` by nodeSelector, on hostPort 53 UDP |
 | Public access | Cloudflare Tunnel | Two `cloudflared` replicas. The token is in the Secret `cloudflare-tunnel-token` |
 | Platform | Crossplane | Thirteen XR types. See [Platform → Offerings](../platform/README.md#offerings) |
@@ -47,8 +45,6 @@ Each row is one layer of the cluster and the tool that fills it.
 | Promotion | Kargo | Official chart, signed in with the admin account |
 | Workflows | Temporal | Official chart. One Postgres StatefulSet holds both its databases |
 | Vulnerability scanning | Trivy operator | Scans every workload image as `linux/arm64` for the Security dashboard |
-
-More on some layers:
 
 - Ingress
   - Every route is a Gateway API `HTTPRoute` on the shared `traefik-gateway` in `kube-system`.
@@ -87,7 +83,6 @@ Longhorn's StorageClasses are below. StorageClass parameters can't change in pla
 | `longhorn` | Delete | The default |
 | `longhorn-retain` | Retain | Stateful platform XRs |
 | `longhorn-delete` | Delete, two copies | Short-lived data such as Launchpad sandboxes |
-| `longhorn-static` | | Longhorn creates it for pre-made volumes. Nothing here uses it |
 
 ## Namespaces
 
@@ -311,11 +306,3 @@ Five projects group the Applications. Each limits which source repos its apps ma
 | `observability` | homelab git, `prometheus-community.github.io/helm-charts`, `grafana.github.io/helm-charts`, `aquasecurity.github.io/helm-charts` | kube-prometheus-stack, Loki, Alloy, platform-exporter, Trivy operator, blackbox and json exporters |
 | `workloads` | homelab-workspaces git | Every workspace app, one Application per homelab-workspaces directory |
 | `graph-pr` | homelab git | One environment per open subgraph PR, made by the `graph-pr` ApplicationSet from [pr-chart](../platform/federated-graph/pr-chart/). Deploys only to `graph-pr-*` |
-
-## Related Docs
-
-| Doc | What it holds |
-|---|---|
-| [How I built it](https://blog.mattjarrett.dev/homelab/) | The build, step by step, from bare Pi to this state |
-| [Platform](../platform/README.md) | The Crossplane-based internal developer platform |
-| [Nothing Novel](./nothing-novel.md) | The public prior art behind every mechanism here |

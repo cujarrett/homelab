@@ -28,23 +28,12 @@ On 2026-11-13 `work-1` stopped responding and every public site went down with i
 
 ## Recovery
 
-`work-1` took 7m23s from power-on to Ready. Its network was blocked by the stopgap that kept the sites up.
-
-- 12:23:17 UTC: the kernel starts.
-- 12:23:27: the link comes up. NetworkManager finds `192.168.10.101` already held by `work-2`, so it refuses to set the address and keeps retrying.
-- 12:24 to 12:30: k3s fails five times with no default route.
-- 12:30:36: `work-2` has dropped the address. The network comes up.
-- 12:30:40: Ready.
-
-Without the clash, the network is up 10 seconds after the kernel starts. The node's clock also read about 2 minutes slow until it reached a time server, so log times before 12:30:40 need that correction.
+`work-1` took 7m23s from power-on to Ready. `work-2` still held its address from the stopgap below, so `work-1`'s network stayed down until `work-2` dropped it. Log times before 12:30:40 UTC read about 2 minutes slow.
 
 ## Side effects
 
-- **Stats page:** mattjarrett.dev showed work-2 at -604% CPU. Prometheus read work-2's counters under `work-1`'s address while `work-2` held it.
-- **Power outage date:** the stats page said "0 days since power outage". One missed scrape on another node while `work-1` booted put the count of nodes up below 3.
-- **Memory:** pods moved off `work-1` filled `work-2` to 91% of its memory requests. Kubernetes never moves them back on its own.
-- **A Mac's DNS cache:** it kept a "no such host" answer for `kargo.local.lab` from the outage. Kargo itself stayed up.
-- **No switch log:** the Netgear GS305PP is unmanaged, so nothing recorded whether `work-1`'s port lost power.
+- **Stats page:** showed `work-2` at -604% CPU and reset the power outage count.
+- **Memory:** pods moved off `work-1` filled `work-2` to 91% of its memory requests.
 
 ## Actions
 
