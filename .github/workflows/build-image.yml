@@ -41,19 +41,39 @@ on:
         default: false
     outputs:
       digest:
-        description: Digest of the pushed image
-        value: ${{ jobs.build.outputs.digest }}
+        description: Digest of the pushed image index
+        value: ${{ jobs.merge.outputs.digest }}
 
 jobs:
-  build:
+  # Each platform builds on its own native runner, so nothing runs under emulation.
+  plan:
     runs-on: ubuntu-26.04-arm
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - id: plan
+        env:
+          PLATFORMS: ${{ inputs.platforms }}
+        run: |
+          matrix=$(jq -cn --arg p "$PLATFORMS" '[$p | split(",")[] | gsub("\\s"; "") | select(. != "")
+            | if . == "linux/arm64" then {platform: ., arch: "arm64", runner: "ubuntu-26.04-arm"}
+              elif . == "linux/amd64" then {platform: ., arch: "amd64", runner: "ubuntu-26.04"}
+              else error("unsupported platform: \(.)") end]')
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    strategy:
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
       packages: write
-      id-token: write
-      attestations: write
+    # Each leg sets only its own arch's output, so the legs never overwrite each other.
     outputs:
-      digest: ${{ steps.build.outputs.digest }}
+      arm64: ${{ steps.digest.outputs.arm64 }}
+      amd64: ${{ steps.digest.outputs.amd64 }}
     steps:
       # This checks out the workload repo that called the workflow.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,7 +92,7 @@ jobs:
       - id: commit
         run: echo "epoch=$(git log -1 --format=%ct)" >> "$GITHUB_OUTPUT"
 
-      # The attest steps below add the provenance and SBOM.
+      # Legs push untagged by digest. The merge job tags the index that joins them.
       - id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         env:
@@ -80,43 +100,77 @@ jobs:
         with:
           context: ${{ inputs.context }}
           file: ${{ inputs.file }}
-          platforms: ${{ inputs.platforms }}
+          platforms: ${{ matrix.platform }}
           build-args: ${{ inputs.build-args }}
-          tags: ${{ inputs.tags }}
           # The commit label gives every build its own digest.
           # A PR build of unchanged code would otherwise attest the main digest, and Kyverno then reads the PR attestation.
           labels: org.opencontainers.image.revision=${{ github.sha }}
-          push: ${{ !inputs.check-only }}
+          outputs: ${{ !inputs.check-only && format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', inputs.image) || '' }}
           provenance: false
           sbom: false
           no-cache: ${{ inputs.fresh }}
           pull: ${{ inputs.fresh }}
-          cache-from: ${{ inputs.cache-scope != '' && format('type=gha,scope={0}', inputs.cache-scope) || '' }}
-          cache-to: ${{ inputs.cache-scope != '' && format('type=gha,mode=max,scope={0}', inputs.cache-scope) || '' }}
+          cache-from: ${{ inputs.cache-scope != '' && format('type=gha,scope={0}-{1}', inputs.cache-scope, matrix.arch) || '' }}
+          cache-to: ${{ inputs.cache-scope != '' && format('type=gha,mode=max,scope={0}-{1}', inputs.cache-scope, matrix.arch) || '' }}
+
+      - id: digest
+        if: ${{ !inputs.check-only }}
+        run: echo "${{ matrix.arch }}=${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
+
+  # The index digest is what a tag resolves to, so the attestations go on it.
+  merge:
+    needs: build
+    if: ${{ !inputs.check-only }}
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    outputs:
+      digest: ${{ steps.merge.outputs.digest }}
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: merge
+        env:
+          IMAGE: ${{ inputs.image }}
+          TAGS: ${{ inputs.tags }}
+          ARM64: ${{ needs.build.outputs.arm64 }}
+          AMD64: ${{ needs.build.outputs.amd64 }}
+        run: |
+          args=()
+          while read -r t; do [ -n "$t" ] && args+=(-t "$t"); done <<< "$TAGS"
+          for d in "$ARM64" "$AMD64"; do [ -n "$d" ] && args+=("$IMAGE@$d"); done
+          docker buildx imagetools create "${args[@]}"
+          digest=$(docker buildx imagetools inspect "${args[1]}" --format '{{json .Manifest}}' | jq -r .digest)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
       # With no sbom-path, actions/attest makes SLSA build provenance.
       # Storage records are off, so workload repos need one less permission.
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        if: ${{ !inputs.check-only }}
         with:
           subject-name: ${{ inputs.image }}
-          subject-digest: ${{ steps.build.outputs.digest }}
+          subject-digest: ${{ steps.merge.outputs.digest }}
           push-to-registry: true
           create-storage-record: false
 
+      # The SBOM reads the runner's own platform from the index.
       - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
-        if: ${{ !inputs.check-only }}
         with:
-          image: ${{ inputs.image }}@${{ steps.build.outputs.digest }}
+          image: ${{ inputs.image }}@${{ steps.merge.outputs.digest }}
           format: spdx-json
           output-file: sbom.spdx.json
           upload-artifact: false
 
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        if: ${{ !inputs.check-only }}
         with:
           subject-name: ${{ inputs.image }}
-          subject-digest: ${{ steps.build.outputs.digest }}
+          subject-digest: ${{ steps.merge.outputs.digest }}
           sbom-path: sbom.spdx.json
           push-to-registry: true
           create-storage-record: false

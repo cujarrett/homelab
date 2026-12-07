@@ -41,9 +41,9 @@ jobs:
 
 The workload repo holds the Dockerfile. The platform holds the steps that build it.
 
-1. **The workload repo's CI calls the platform's shared `build-image.yml`.** It runs on a fresh GitHub ARM machine and checks out the commit that started the run.
+1. **The workload repo's CI calls the platform's shared `build-image.yml`.** Each platform builds on a fresh GitHub machine of its own chip type, ARM or x86. Each checks out the commit that started the run.
 2. **Docker runs the workload's Dockerfile**, line by line. Most start `FROM` a platform base image, such as `base-distroless` or `base-nginx`.
-3. **It pushes the image to ghcr.io** with each tag the workload repo passed. The registry gives it a digest, a fingerprint of its exact contents.
+3. **It pushes one image index to ghcr.io** with each tag the workload repo passed. The index points at the image for each platform. The registry gives it a digest, a fingerprint of its exact contents.
 4. **GitHub signs a build record** for that digest. The record names the workload repo, the commit, the branch and the workflow that built it.
 5. **It lists every package in the image** (the SBOM) and signs that list too.
 6. **Both signed records are stored** in ghcr.io, next to the image.
