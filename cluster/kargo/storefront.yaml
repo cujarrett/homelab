@@ -84,15 +84,13 @@ spec:
       as: push
       config:
         path: ./src
-    # Waits until the stage's Application runs the pushed commit and is Healthy.
-    # Without it, verification starts against the old pods.
+    # Syncs after the push, so verification runs against the new pods.
+    # No desiredRevision: the Application tracks main, and other apps' deploys
+    # move it past this commit, which would mark the Stage Unhealthy.
     - uses: argocd-update
       config:
         apps:
           - name: ${{ ctx.stage }}
-            sources:
-              - repoURL: https://github.com/cujarrett/homelab-workspaces.git
-                desiredRevision: ${{ task.outputs.push.commit }}
 ---
 # Gates graph-prod. Both metrics must pass.
 #   prod-schema-check, each new subgraph schema composes with prod and passes prod's recent operations.
