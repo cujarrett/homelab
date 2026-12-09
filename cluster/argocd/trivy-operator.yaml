@@ -71,6 +71,19 @@ spec:
                   Longhorn instance-manager image. uv is a Python package installer
                   left in site-packages. The instance-manager never runs it.
                 expired_at: "2027-03-01T00:00:00Z"
+          # linux-libc-dev is kernel headers for compiling C. WordPress never runs them.
+          # Its rows are host kernel CVEs, about 130 at a time in the WordPress image.
+          # The node kernel is checked by the node exposure metrics.
+          # The chart reads ignorePolicy.<namespace>, so each WordPress namespace needs its own copy.
+          ignorePolicy.kentjarrett-com: &wordpress-headers |
+            package trivy
+
+            import rego.v1
+
+            default ignore := false
+
+            ignore if input.PkgName == "linux-libc-dev"
+          ignorePolicy.mattjarrett-com: *wordpress-headers
           # Trivy pulls linux/amd64 unless told otherwise.
           # That fails on the arm64-only ghcr images and scans the wrong variant of multi-arch ones.
           configFile:
