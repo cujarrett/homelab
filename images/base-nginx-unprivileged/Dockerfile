@@ -1,4 +1,4 @@
-FROM nginx/nginx-unprivileged:1.31-alpine@sha256:2f67b750ab262c5821e067286dd0dc1adaee0ee8418fbe4956e751ac614b668a
+FROM nginx/nginx-unprivileged:1.31-alpine@sha256:0f745d7ec5cb09d75655840bbb697623f07feff3a35c5d9125c2275639c5bf55
 # nginx rebuilds its tag weeks after Alpine ships a fix.
 # Upgrading here takes the fix on the next nightly build.
 USER root
