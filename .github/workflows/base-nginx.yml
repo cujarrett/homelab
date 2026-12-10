@@ -75,6 +75,15 @@ jobs:
             echo "build=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # A rebuild would overwrite today's tag after a manual promote of it.
+          # The main tag would then match no dated build, and the promote job would roll it back.
+          live=$(docker buildx imagetools inspect "$IMAGE:$TAG" --format '{{.Manifest.Digest}}' 2>/dev/null || true)
+          today=$(docker buildx imagetools inspect "$IMAGE:$TAG-$(date -u +%F)" --format '{{.Manifest.Digest}}' 2>/dev/null || true)
+          if [ -n "$today" ] && [ "$today" = "$live" ]; then
+            echo "$IMAGE:$TAG is today's build. Building again tomorrow."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ "$GITHUB_EVENT_NAME" != "schedule" ] || [ -z "$newest" ]; then
             echo "build=true" >> "$GITHUB_OUTPUT"
             exit 0
@@ -137,9 +146,16 @@ jobs:
             docker buildx imagetools create --prefer-index=false -t "$IMAGE:$TAG" "$IMAGE:$PROMOTE"
             exit 0
           fi
-          for n in $(seq 7 60); do
+          live=$(docker buildx imagetools inspect "$IMAGE:$TAG" --format '{{.Manifest.Digest}}' 2>/dev/null || true)
+          for n in $(seq 0 60); do
             src="$IMAGE:$TAG-$(date -u -d "-$n days" +%F)"
-            if docker buildx imagetools inspect "$src" >/dev/null 2>&1; then
+            digest=$(docker buildx imagetools inspect "$src" --format '{{.Manifest.Digest}}' 2>/dev/null) || continue
+            # The main tag on a build still in its cooldown means a manual promote. Moving it would roll it back.
+            if [ "$n" -lt 7 ] && [ "$digest" = "$live" ]; then
+              echo "$IMAGE:$TAG is on $src from a manual promote. Leaving it."
+              exit 0
+            fi
+            if [ "$n" -ge 7 ]; then
               docker buildx imagetools create --prefer-index=false -t "$IMAGE:$TAG" "$src"
               exit 0
             fi

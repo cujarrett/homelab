@@ -34,7 +34,7 @@ base-nginx:
 2. The same run moves `1.31-alpine` to the newest dated build at least 7 days old. A bad Alpine package gets a week to be caught.
 3. Renovate in each SPA repo sees the new digest and automerges it.
 
-To skip the 7 days for one build, run the workflow with `promote` set to its dated tag. The run log records who promoted it.
+To skip the 7 days for one build, run the workflow with `promote` set to its dated tag. The run log records who promoted it. The promoted build stays live until a newer build turns 7 days old.
 
 ```bash
 gh workflow run base-images.yml -R cujarrett/homelab -f promote=1.31-alpine-2026-11-11
