@@ -6,12 +6,36 @@ Review the last 7 days of logs across all Spa and Wordpress pods for security is
 
 ## Log limits
 
-- Coverage: `--since=168h` returns only what the current pod wrote. Check pod age and report the real coverage in hours.
+- Coverage: Loki keeps every pod's logs for 30 days, across restarts. Report the window as UTC dates, from the earliest first line to the fetch time.
 - Client IP: Traefik binds hostPorts, so nginx and WordPress log the node IP (`192.168.10.100-103`). Per-IP attribution is impossible. Tell scanners apart by User-Agent, path pattern and timing.
+
+## Fetch the logs
+
+Work in the scratchpad. Alloy ships every container's output to Loki, labelled by `namespace` and `container`. One query returns at most 5000 lines, so `fetch` pages forward until a page comes back short. Kubelet health checks are dropped.
+
+```bash
+kubectl -n monitoring port-forward svc/loki 3100:3100 >/dev/null 2>&1 & sleep 3
+fetch() { # namespace container outfile
+  local s=$(( $(date +%s) - 604800 ))000000000 e=$(date +%s)000000000
+  : > "$3"
+  while :; do
+    curl -sG localhost:3100/loki/api/v1/query_range \
+      --data-urlencode "query={namespace=\"$1\", container=\"$2\"} != \"kube-probe\"" \
+      --data-urlencode limit=5000 --data-urlencode direction=forward \
+      --data-urlencode start=$s --data-urlencode end=$e > page.json
+    jq -r '[.data.result[].values[]] | sort_by(.[0]) | .[][1]' page.json >> "$3"
+    [ "$(jq '[.data.result[].values[]] | length' page.json)" -lt 5000 ] && break
+    s=$(( $(jq -r '[.data.result[].values[][0]] | max' page.json) + 1 ))
+  done
+}
+kubectl get spa -A --no-headers | while read ns name _; do fetch "$ns" spa "spa-$name.log"; done
+kubectl get wordpress -A --no-headers | while read ns name _; do fetch "$ns" wordpress "wp-$name.log"; done
+kill %1
+```
 
 ## Spa pods
 
-List them with `kubectl get spa -A`, then read the `spa` container logs of each. Check:
+Read each `spa-<name>.log`. Check:
 
 1. **200s that should not be**: filter `" 200 "`, then drop assets (`.js`, `.css`, `.png`, `.jpg`, `.ico`, `.woff`, `.svg`, `.webmanifest`), `robots.txt`, `sitemap`, `/`, `/login`, `/main-`, `/chunk-`, `/styles-` and `/favicon`. A 200 left on a dotted path (`.env`, `.git`, config, credentials) is a hardening gap in the composition's nginx config.
 2. **Scanner sweeps**: bursts of 4xx on credential or config paths. Note the User-Agent, rate and paths. Flag only high volume when all return 404.
@@ -37,7 +61,7 @@ A response that reached the cluster carries an `x-envoy-decorator-operation` hea
 
 ## Wordpress pods
 
-List them with `kubectl get wordpress -A`, then read the `wordpress` container logs of each. Every site has TOTP MFA, so a password burst is not an account takeover on its own.
+Read each `wp-<name>.log`. Every site has TOTP MFA, so a password burst is not an account takeover on its own.
 
 1. **`/wp-login.php` brute force**: count POSTs. Flag more than 10 in a rolling hour. Also flag a burst whose User-Agent changes on every request seconds apart, even at a low count. That is a credential-stuffing script.
 2. **Logins**: a POST to `/wp-login.php` returning 302 succeeded. A 200 failed.
@@ -53,7 +77,7 @@ List them with `kubectl get wordpress -A`, then read the `wordpress` container l
 
 **Clean run: one or two lines, nothing else.**
 
-- Line 1: `No leaks, no compromise.` plus real coverage in hours, such as `Coverage 11-38h.`
+- Line 1: `No leaks, no compromise.` plus the window covered, such as `Covers 2-9 Dec, 14:25 UTC.`
 - Line 2, only if needed: one gut check, such as `Confirm the 04:12 UTC mattjarrett.com admin login was you.`
 
 No counts, rates, User-Agents, 429 totals or scanner summary on a clean run.
