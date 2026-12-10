@@ -5,7 +5,7 @@ FROM ghcr.io/apollographql/rover:1.1.0@sha256:7600b94f64e1cdc59759de189689858578
 
 # PR routers build with this version. Bump it here to upgrade.
 # renovate: datasource=github-releases depName=apollographql/federation-rs extractVersion=^supergraph@v(?<version>.+)$
-ARG SUPERGRAPH_VERSION=2.15.7
+ARG SUPERGRAPH_VERSION=2.15.8
 
 ENV APOLLO_ELV2_LICENSE=accept \
     APOLLO_TELEMETRY_DISABLED=true \
