@@ -1900,6 +1900,90 @@ data:
             }
           ],
           "type": "table"
+        },
+        {
+          "description": "Every package in every image running now, from Trivy's SBOM reports. Type part of a package name in the Package box at the top.\nUse it when an advisory lands, before Trivy knows the CVE. Compare each version with the advisory's affected range.\nImages with no package list, such as busybox, never match.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "fixedColor": "text",
+                "mode": "fixed"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "footer": {
+                  "reducers": []
+                },
+                "inspect": false
+              },
+              "noValue": "No running image has a package matching \"${package}\""
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 12,
+            "w": 24,
+            "x": 0,
+            "y": 65
+          },
+          "id": 21,
+          "options": {
+            "cellHeight": "sm",
+            "showHeader": true,
+            "sortBy": [
+              {
+                "desc": false,
+                "displayName": "Package"
+              }
+            ]
+          },
+          "pluginVersion": "13.2.4",
+          "targets": [
+            {
+              "expr": "count by (namespace, kind, workload, container_name, package, version, type, image_repository, image_tag) ((label_replace(label_replace(platform_image_package_info{package=~\"(?i).*${package:regex}.*\", resource_kind=\"ReplicaSet\"}, \"workload\", \"$1\", \"resource_name\", \"(.+)-[a-z0-9]+\"), \"kind\", \"Deployment\", \"resource_kind\", \".*\") or label_replace(label_replace(platform_image_package_info{package=~\"(?i).*${package:regex}.*\", resource_kind!=\"ReplicaSet\"}, \"workload\", \"$1\", \"resource_name\", \"(.*)\"), \"kind\", \"$1\", \"resource_kind\", \"(.*)\")) and on (image_digest) label_replace(kube_pod_container_info or kube_pod_init_container_info, \"image_digest\", \"$1\", \"image_id\", \".*@(sha256:[0-9a-f]+)\"))",
+              "format": "table",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "title": "Package Search: ${package}",
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "Value": true
+                },
+                "indexByName": {
+                  "package": 0,
+                  "version": 1,
+                  "type": 2,
+                  "namespace": 3,
+                  "workload": 4,
+                  "kind": 5,
+                  "container_name": 6,
+                  "image_repository": 7,
+                  "image_tag": 8
+                },
+                "renameByName": {
+                  "package": "Package",
+                  "version": "Version",
+                  "type": "Type",
+                  "namespace": "Namespace",
+                  "workload": "Workload",
+                  "kind": "Kind",
+                  "container_name": "Container",
+                  "image_repository": "Image",
+                  "image_tag": "Tag"
+                }
+              }
+            }
+          ],
+          "type": "table"
         }
       ],
       "preload": false,
@@ -1909,6 +1993,28 @@ data:
         "homelab",
         "security"
       ],
+      "templating": {
+        "list": [
+          {
+            "current": {
+              "text": "openssl",
+              "value": "openssl"
+            },
+            "description": "Part of a package name, any case. Fills the Package Search table.",
+            "label": "Package",
+            "name": "package",
+            "options": [
+              {
+                "selected": true,
+                "text": "openssl",
+                "value": "openssl"
+              }
+            ],
+            "query": "openssl",
+            "type": "textbox"
+          }
+        ]
+      },
       "time": {
         "from": "now-24h",
         "to": "now"
