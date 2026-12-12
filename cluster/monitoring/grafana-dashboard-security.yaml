@@ -261,11 +261,11 @@ data:
               "refId": "B"
             }
           ],
-          "title": "Internet-Facing",
+          "title": "CVEs on Public Sites",
           "type": "stat"
         },
         {
-          "description": "Share of running containers with a package list from Trivy.\nA container without one cannot be checked for CVEs or found by Package Search.\nThe official busybox image carries no package list.",
+          "description": "Share of running containers whose packages Trivy can read.\nThe rest cannot be checked for CVEs or found by Package Search.\nThe official busybox image carries no package list.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -321,7 +321,7 @@ data:
               "refId": "A"
             }
           ],
-          "title": "Coverage",
+          "title": "Containers Checked for CVEs",
           "type": "stat"
         },
         {
@@ -382,11 +382,11 @@ data:
               "refId": "A"
             }
           ],
-          "title": "Oldest Critical",
+          "title": "Oldest Open Critical CVE",
           "type": "stat"
         },
         {
-          "description": "How long a fixable CVE stays running.\nThe median for critical, high and unrated CVEs cleared in the last 30 days.\nRenovate's 7-day hold is part of the wait.",
+          "description": "How long a fixable CVE stays running.\nThe average for critical, high and unrated CVEs cleared in the last 30 days.\nRenovate's 7-day hold is part of the wait.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -424,13 +424,13 @@ data:
           "pluginVersion": "13.2.4",
           "targets": [
             {
-              "expr": "quantile(0.5, count_over_time((count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=~\"Critical|High|Unknown\", fixed_version!=\"\", resource_kind!=\"Job\"}))[30d:6h]) / 4 unless on (image_repository, vuln_id) count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=~\"Critical|High|Unknown\", fixed_version!=\"\", resource_kind!=\"Job\"}))",
+              "expr": "avg(count_over_time((count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=~\"Critical|High|Unknown\", fixed_version!=\"\", resource_kind!=\"Job\"}))[30d:6h]) / 4 unless on (image_repository, vuln_id) count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=~\"Critical|High|Unknown\", fixed_version!=\"\", resource_kind!=\"Job\"}))",
               "instant": true,
               "legendFormat": "",
               "refId": "A"
             }
           ],
-          "title": "Days to Fix",
+          "title": "Average Time to Fix a CVE",
           "type": "stat"
         },
         {
