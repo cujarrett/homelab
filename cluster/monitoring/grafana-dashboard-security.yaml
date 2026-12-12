@@ -200,6 +200,240 @@ data:
           "type": "stat"
         },
         {
+          "description": "CVEs on images that serve a public host.\nExploited: CISA lists it as exploited in the wild.\nCritical: scored 9 or higher, with a fix.\nBoth alert on Discord.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": 0
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              },
+              "unit": "short"
+            }
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 0,
+            "y": 5
+          },
+          "id": 22,
+          "options": {
+            "colorMode": "background",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showPercentChange": false,
+            "textMode": "value_and_name",
+            "wideLayout": true
+          },
+          "pluginVersion": "13.2.4",
+          "targets": [
+            {
+              "expr": "homelab:security_open_kev:count",
+              "instant": true,
+              "legendFormat": "Exploited",
+              "refId": "A"
+            },
+            {
+              "expr": "count(count by (image_repository, vuln_id) (homelab:public_vulnerability:info{fixed_version!=\"\", vuln_score=~\"9.*|10.*\"} or homelab:public_vulnerability:info{fixed_version!=\"\", vuln_score=\"\", severity=\"Critical\"})) or vector(0)",
+              "instant": true,
+              "legendFormat": "Critical",
+              "refId": "B"
+            }
+          ],
+          "title": "Internet-Facing",
+          "type": "stat"
+        },
+        {
+          "description": "Share of running containers with a package list from Trivy.\nA container without one cannot be checked for CVEs or found by Package Search.\nThe official busybox image carries no package list.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "yellow",
+                    "value": 0
+                  },
+                  {
+                    "color": "green",
+                    "value": 100
+                  }
+                ]
+              },
+              "unit": "percent"
+            }
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 6,
+            "y": 5
+          },
+          "id": 23,
+          "options": {
+            "colorMode": "background",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showPercentChange": false,
+            "textMode": "auto",
+            "wideLayout": true
+          },
+          "pluginVersion": "13.2.4",
+          "targets": [
+            {
+              "expr": "100 * (1 - (count(count by (namespace, owner_name, container) (label_replace((kube_pod_container_info or kube_pod_init_container_info) * on (namespace, pod) group_left (owner_name) kube_pod_owner{owner_kind!=\"Job\"}, \"image_digest\", \"$1\", \"image_id\", \".*@(sha256:[0-9a-f]+)\") unless on (image_digest) platform_image_package_info)) or vector(0)) / count(count by (namespace, owner_name, container) ((kube_pod_container_info or kube_pod_init_container_info) * on (namespace, pod) group_left (owner_name) kube_pod_owner{owner_kind!=\"Job\"})))",
+              "instant": true,
+              "legendFormat": "",
+              "refId": "A"
+            }
+          ],
+          "title": "Coverage",
+          "type": "stat"
+        },
+        {
+          "description": "Days the oldest critical CVE with a fix has been running.\nPrometheus keeps 30 days, so 30+ means at least that long.\nThe Package Fixed table shows what it waits on.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "fixedColor": "blue",
+                "mode": "fixed"
+              },
+              "decimals": 0,
+              "mappings": [
+                {
+                  "options": {
+                    "from": 30,
+                    "result": {
+                      "index": 0,
+                      "text": "30+ days"
+                    },
+                    "to": null
+                  },
+                  "type": "range"
+                }
+              ],
+              "unit": "suffix:days"
+            }
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 12,
+            "y": 5
+          },
+          "id": 24,
+          "options": {
+            "colorMode": "background",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showPercentChange": false,
+            "textMode": "auto",
+            "wideLayout": true
+          },
+          "pluginVersion": "13.2.4",
+          "targets": [
+            {
+              "expr": "max(count_over_time((count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=\"Critical\", fixed_version!=\"\", resource_kind!=\"Job\"}))[30d:6h]) / 4 and on (image_repository, vuln_id) count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=\"Critical\", fixed_version!=\"\", resource_kind!=\"Job\"})) or vector(0)",
+              "instant": true,
+              "legendFormat": "",
+              "refId": "A"
+            }
+          ],
+          "title": "Oldest Critical",
+          "type": "stat"
+        },
+        {
+          "description": "How long a fixable CVE stays running.\nThe median for critical, high and unrated CVEs cleared in the last 30 days.\nRenovate's 7-day hold is part of the wait.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "fixedColor": "blue",
+                "mode": "fixed"
+              },
+              "decimals": 1,
+              "unit": "suffix:days"
+            }
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 18,
+            "y": 5
+          },
+          "id": 25,
+          "options": {
+            "colorMode": "background",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showPercentChange": false,
+            "textMode": "auto",
+            "wideLayout": true
+          },
+          "pluginVersion": "13.2.4",
+          "targets": [
+            {
+              "expr": "quantile(0.5, count_over_time((count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=~\"Critical|High|Unknown\", fixed_version!=\"\", resource_kind!=\"Job\"}))[30d:6h]) / 4 unless on (image_repository, vuln_id) count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=~\"Critical|High|Unknown\", fixed_version!=\"\", resource_kind!=\"Job\"}))",
+              "instant": true,
+              "legendFormat": "",
+              "refId": "A"
+            }
+          ],
+          "title": "Days to Fix",
+          "type": "stat"
+        },
+        {
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -225,7 +459,7 @@ data:
             "h": 3,
             "w": 3,
             "x": 0,
-            "y": 5
+            "y": 9
           },
           "id": 4,
           "options": {
@@ -283,7 +517,7 @@ data:
             "h": 3,
             "w": 3,
             "x": 3,
-            "y": 5
+            "y": 9
           },
           "id": 5,
           "options": {
@@ -341,7 +575,7 @@ data:
             "h": 3,
             "w": 3,
             "x": 6,
-            "y": 5
+            "y": 9
           },
           "id": 6,
           "options": {
@@ -399,7 +633,7 @@ data:
             "h": 3,
             "w": 3,
             "x": 9,
-            "y": 5
+            "y": 9
           },
           "id": 17,
           "options": {
@@ -454,7 +688,7 @@ data:
             "h": 3,
             "w": 3,
             "x": 12,
-            "y": 5
+            "y": 9
           },
           "id": 2,
           "options": {
@@ -509,7 +743,7 @@ data:
             "h": 3,
             "w": 3,
             "x": 15,
-            "y": 5
+            "y": 9
           },
           "id": 3,
           "options": {
@@ -567,7 +801,7 @@ data:
             "h": 3,
             "w": 6,
             "x": 18,
-            "y": 5
+            "y": 9
           },
           "id": 18,
           "options": {
@@ -784,7 +1018,7 @@ data:
             "h": 7,
             "w": 10,
             "x": 0,
-            "y": 8
+            "y": 12
           },
           "id": 7,
           "options": {
@@ -934,7 +1168,7 @@ data:
             "h": 7,
             "w": 5,
             "x": 10,
-            "y": 8
+            "y": 12
           },
           "id": 8,
           "options": {
@@ -1064,7 +1298,7 @@ data:
             "h": 7,
             "w": 9,
             "x": 15,
-            "y": 8
+            "y": 12
           },
           "id": 14,
           "options": {
@@ -1232,7 +1466,7 @@ data:
             "h": 6,
             "w": 24,
             "x": 0,
-            "y": 15
+            "y": 19
           },
           "id": 20,
           "links": [
@@ -1308,7 +1542,7 @@ data:
             "h": 10,
             "w": 24,
             "x": 0,
-            "y": 21
+            "y": 25
           },
           "fieldConfig": {
             "defaults": {
@@ -1466,7 +1700,7 @@ data:
             "h": 12,
             "w": 24,
             "x": 0,
-            "y": 31
+            "y": 35
           },
           "id": 9,
           "links": [
@@ -1594,7 +1828,7 @@ data:
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 43
+            "y": 47
           },
           "id": 15,
           "options": {
@@ -1766,7 +2000,7 @@ data:
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 51
+            "y": 55
           },
           "id": 12,
           "options": {
@@ -1853,7 +2087,7 @@ data:
             "h": 6,
             "w": 24,
             "x": 0,
-            "y": 59
+            "y": 63
           },
           "id": 16,
           "options": {
@@ -1927,7 +2161,7 @@ data:
             "h": 12,
             "w": 24,
             "x": 0,
-            "y": 65
+            "y": 69
           },
           "id": 21,
           "options": {
