@@ -47,7 +47,7 @@ The binding Secret exists only once the resource is provisioned. An init contain
 
 ```yaml
 - name: wait-for-sql-binding
-  image: busybox:1.38
+  image: alpine:3.25
   command: [sh, -c, "until [ -f /bindings/sql/type ]; do echo waiting; sleep 5; done"]
 ```
 

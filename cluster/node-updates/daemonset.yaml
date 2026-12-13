@@ -82,9 +82,10 @@ spec:
             limits:
               memory: 256Mi
         - name: metrics
-          image: busybox:1.38@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+          # Python, because Alpine's busybox has no httpd and Trivy reads no packages from the busybox image.
+          image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
           securityContext: *locked
-          command: ["httpd", "-f", "-p", "9101", "-h", "/www"]
+          command: ["python3", "-m", "http.server", "9101", "-d", "/www"]
           ports:
             - name: metrics
               containerPort: 9101
@@ -93,9 +94,10 @@ spec:
           resources:
             requests:
               cpu: 1m
-              memory: 8Mi
+              memory: 24Mi
+            # The server idles near 22Mi.
             limits:
-              memory: 16Mi
+              memory: 48Mi
       volumes:
         - { name: www, emptyDir: {} }
         - { name: tmp, emptyDir: {} }
