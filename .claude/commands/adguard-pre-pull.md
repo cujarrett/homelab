@@ -11,7 +11,7 @@ description: Pre-pull the AdGuard image on ctrl-1 before merging its Renovate PR
    ssh pi@192.168.10.100 "sudo ctr -n k8s.io image pull docker.io/adguard/adguardhome:<new-tag> && sudo ctr -n k8s.io image ls | grep adguardhome"
    ```
 
-3. Merge the Renovate PR.
+3. Ask the user "merge or don't merge?" and stop. Merge only after they say merge.
 4. Confirm it is healthy:
 
    ```bash
