@@ -189,10 +189,12 @@ spec:
           extensionRef: {group: traefik.io, kind: Middleware, name: ghost-signin-ratelimit}
       backendRefs:
         - {name: ghost, port: 80}
-    # The key set for Ghost Explore, a directory this blog is not listed in.
-    # Scanners probe it, so it answers 404.
+    # Ghost's public key sets, probed by scanners, so they answer 404.
+    # Explore: a directory this blog is not listed in.
+    # Members: checks member sign-in tokens. A 404 here can break member sign-in and comments.
     - matches:
         - path: {type: Exact, value: /ghost/.well-known/explore/jwks.json}
+        - path: {type: Exact, value: /ghost/.well-known/jwks.json}
       filters:
         - type: ExtensionRef
           extensionRef: {group: traefik.io, kind: Middleware, name: ghost-security-headers}
