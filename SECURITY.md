@@ -42,7 +42,50 @@ Kyverno is a policy engine. It checks each object before the cluster accepts it 
 | Secrets | Cluster credentials come from AWS Parameter Store. None are committed | [External Secrets](./docs/external-secrets.md) |
 | Workload identity | Pods trade a SPIFFE ID for short-lived AWS and Entra credentials. No cloud keys are stored | [Platform Workload Identity](./platform/docs/workload-identity.md) |
 | Encryption | Public TLS, the mesh and SSH use a post-quantum key exchange | [Post-Quantum](./docs/post-quantum.md) |
-| Dependencies | Renovate merges updates after a 7-day wait. An exploited or critical CVE on a public image can skip it. An alert fires when a repo stays on an old base image | [Dependency Updates](./docs/dependency-updates.md) |
+| Dependencies | Renovate merges updates after a 7-day wait. An exploited or critical CVE on a public image can skip it. An alert fires when a repo stays on an old base image | [Dependency updates](#dependency-updates) |
 | Nodes | unattended-upgrades patches each node. A DaemonSet flags a node that stops | [node-updates](./cluster/node-updates/daemonset.yaml) |
 | Scanning | Trivy scans every running image for CVEs | [trivy-operator](./cluster/argocd/trivy-operator.yaml) |
 | Alerts | Discord hears when a site answers a scanner probe, an exploited CVE runs, or an image goes unscanned | [Probe alerts](./cluster/monitoring/lokirule-security.yaml), [CVE alerts](./cluster/monitoring/prometheusrule-security.yaml) |
+
+# Dependency updates
+
+Renovate opens dependency updates for every repo. It waits 7 days after a release, then merges on its own. Hijacked or broken releases are usually pulled within that week, before they reach the cluster.
+
+Every repo extends the [shared preset](./.github/renovate-shared.json) with one line. This repo adds cluster-only rules in [renovate.json](./renovate.json). Each rule's `description` says why it waits less, or why a person merges it.
+
+```json
+{ "extends": ["github>cujarrett/homelab//.github/renovate-shared"] }
+```
+
+A pull request merges on its own when all of these hold:
+
+- **Update type:** minor, patch, digest, pin or the daily lockfile refresh. A person merges every major version.
+- **Checks:** every required status check passed. No repo requires a review, so the check is the gate.
+- **Age:** the rule's `minimumReleaseAge` has passed.
+- **Exclusions:** no rule sets `automerge: false` for the package.
+
+Two alerts catch an update that never lands. `RenovateUpdateHeld` fires when an update sits on the Dependency Dashboard over 8 days. `BaseImageDrift` fires when a repo pins a `base-*` digest its tag no longer serves.
+
+## Skipping the wait
+
+Renovate's own CVE fixes for code packages wait 3 days. An image CVE fix can skip the 7-day wait only when all three hold:
+
+- The CVE is exploited or scores 9+.
+- The image is [public](./docs/cluster.md#public). cloudflared and Traefik count.
+- The running process loads the vulnerable code.
+
+`ExploitedCVERunning` and `CriticalCVEPublic` flag candidates. Run `/cve-check <CVE>` to decide.
+
+# Fixing a CVE
+
+These sources show whether a fixed version exists.
+
+| Source | Use it for |
+|---|---|
+| [OSV.dev](https://osv.dev) | First stop. It pulls in most of the others |
+| [GitHub Advisories](https://github.com/advisories) | Go and npm libraries |
+| [Debian](https://security-tracker.debian.org/tracker/), [Alpine](https://security.alpinelinux.org/) and [Ubuntu](https://ubuntu.com/security/cves) trackers | OS packages in an image |
+| [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | Whether someone is already exploiting it |
+| Upstream release notes | Third-party images and charts pinned in this repo |
+
+A major version still waits for a person, even when it carries a fix. A CVE in code that never runs goes on the ignore list in [trivy-operator.yaml](./cluster/argocd/trivy-operator.yaml). Each entry says why the code never runs and sets a date for a fresh look.

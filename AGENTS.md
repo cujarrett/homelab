@@ -73,7 +73,7 @@ Nodes, IPs and SSH are in [Cluster → Hardware](./docs/cluster.md#hardware). Al
 | Resize a StatefulSet PVC | [Cluster → Resizing a StatefulSet PVC](./docs/cluster.md#resizing-a-statefulset-pvc) |
 | Add an ArgoCD Application or a Helm chart source | [Cluster → AppProjects](./docs/cluster.md#appprojects) |
 | Change the 1U display on `ctrl-1` | [Kiosk](./docs/kiosk/README.md) |
-| Change a Renovate wait, or decide whether a CVE fix skips it | [Dependency Updates](./docs/dependency-updates.md) |
+| Change a Renovate wait, or decide whether a CVE fix skips it | [Security → Dependency updates](./SECURITY.md#dependency-updates) |
 | Change a TLS version, a key exchange or a curve list on Traefik, istiod, SSH or a Go service | [Post-Quantum](./docs/post-quantum.md) |
 
 ## Crossplane Platform
