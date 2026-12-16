@@ -36,3 +36,26 @@ spec:
               Delete whichever one has no reservation file naming its sandbox in
               /var/lib/cni/networks/cbr0/{{ $labels.pod_ip }} so it gets a fresh address.
               Flushing ARP only re-runs the race and the failure returns within hours.
+        # Physical NICs only.
+        # Proxmox tap devices report a fake 10 Mb/s speed.
+        - alert: NodeLinkBusy
+          expr: |
+            (
+              rate(node_network_receive_bytes_total{device=~"eth.*|en.*"}[5m])
+              / (node_network_speed_bytes{device=~"eth.*|en.*"} > 0) > 0.8
+            ) or (
+              rate(node_network_transmit_bytes_total{device=~"eth.*|en.*"}[5m])
+              / (node_network_speed_bytes{device=~"eth.*|en.*"} > 0) > 0.8
+            )
+          for: 10m
+          labels:
+            audience: cluster
+            severity: warning
+          annotations:
+            dashboard_url: "https://grafana.local.lab/d/homelab-mbp/homelab"
+            summary: "{{ $labels.instance }} {{ $labels.device }} is {{ $value | humanizePercentage }} busy"
+            description: >-
+              This link has been above 80% of its speed for 10 minutes.
+              Storage rebuilds and VM moves slow down while it lasts.
+              Check Network Link Used per Node for which node and when.
+              If it happens often, faster links are worth buying.
