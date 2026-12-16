@@ -153,6 +153,16 @@ spec:
     sourceCriterion:
       requestHeaderName: CF-Connecting-IP
 ---
+# Rewrites a request to a page that does not exist, so Ghost answers with its own 404.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: ghost-not-found
+  namespace: blog
+spec:
+  replacePath:
+    path: /404/
+---
 # Everything else, readers and the admin app alike, gets the headers only. Traefik ranks
 # a longer path prefix first, so the sign-in rule wins for that one path.
 apiVersion: gateway.networking.k8s.io/v1
@@ -177,5 +187,16 @@ spec:
           extensionRef: {group: traefik.io, kind: Middleware, name: ghost-security-headers}
         - type: ExtensionRef
           extensionRef: {group: traefik.io, kind: Middleware, name: ghost-signin-ratelimit}
+      backendRefs:
+        - {name: ghost, port: 80}
+    # The key set for Ghost Explore, a directory this blog is not listed in.
+    # Scanners probe it, so it answers 404.
+    - matches:
+        - path: {type: Exact, value: /ghost/.well-known/explore/jwks.json}
+      filters:
+        - type: ExtensionRef
+          extensionRef: {group: traefik.io, kind: Middleware, name: ghost-security-headers}
+        - type: ExtensionRef
+          extensionRef: {group: traefik.io, kind: Middleware, name: ghost-not-found}
       backendRefs:
         - {name: ghost, port: 80}
