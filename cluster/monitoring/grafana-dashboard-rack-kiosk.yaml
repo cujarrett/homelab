@@ -1,0 +1,308 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-rack-kiosk
+  namespace: monitoring
+  annotations:
+    grafana_folder: Kiosk
+  labels:
+    grafana_dashboard: "1"
+data:
+  rack-kiosk.json: |-
+    {
+        "uid": "rack-kiosk",
+        "title": "Rack - Kiosk",
+        "tags": [
+            "kiosk"
+        ],
+        "schemaVersion": 41,
+        "time": {
+            "from": "now-24h",
+            "to": "now"
+        },
+        "refresh": "30s",
+        "templating": {
+            "list": [
+                {
+                    "name": "host",
+                    "type": "query",
+                    "hide": 2,
+                    "includeAll": true,
+                    "multi": true,
+                    "current": {
+                        "text": "All",
+                        "value": "$__all"
+                    },
+                    "refresh": 2,
+                    "sort": 1,
+                    "query": {
+                        "query": "label_values(node_uname_info{job=\"proxmox-hosts\"}, nodename)",
+                        "refId": "host"
+                    },
+                    "definition": "label_values(node_uname_info{job=\"proxmox-hosts\"}, nodename)"
+                }
+            ]
+        },
+        "panels": [
+            {
+                "id": 1,
+                "type": "stat",
+                "title": "$host",
+                "repeat": "host",
+                "repeatDirection": "h",
+                "maxPerRow": 4,
+                "gridPos": {
+                    "x": 0,
+                    "y": 0,
+                    "w": 6,
+                    "h": 5
+                },
+                "targets": [
+                    {
+                        "refId": "A",
+                        "instant": true,
+                        "legendFormat": "CPU temperature",
+                        "expr": "max by(instance)(node_hwmon_temp_celsius{job=\"proxmox-hosts\",chip=~\".*_18_3\",sensor=\"temp1\"}) * on(instance) group_left() max by(instance)(node_uname_info{job=\"proxmox-hosts\",nodename=\"$host\"})"
+                    },
+                    {
+                        "refId": "B",
+                        "instant": true,
+                        "legendFormat": "CPU power",
+                        "expr": "sum by(instance)(rate(node_rapl_package_joules_total{job=\"proxmox-hosts\"}[2m])) * on(instance) group_left() max by(instance)(node_uname_info{job=\"proxmox-hosts\",nodename=\"$host\"})"
+                    },
+                    {
+                        "refId": "C",
+                        "instant": true,
+                        "legendFormat": "CPU busy",
+                        "expr": "(100 - avg by(instance)(rate(node_cpu_seconds_total{job=\"proxmox-hosts\",mode=\"idle\"}[3m])) * 100) * on(instance) group_left() max by(instance)(node_uname_info{job=\"proxmox-hosts\",nodename=\"$host\"})"
+                    },
+                    {
+                        "refId": "D",
+                        "instant": true,
+                        "legendFormat": "Memory used",
+                        "expr": "((1 - node_memory_MemAvailable_bytes{job=\"proxmox-hosts\"} / node_memory_MemTotal_bytes{job=\"proxmox-hosts\"}) * 100) * on(instance) group_left() max by(instance)(node_uname_info{job=\"proxmox-hosts\",nodename=\"$host\"})"
+                    },
+                    {
+                        "refId": "E",
+                        "instant": true,
+                        "legendFormat": "Up",
+                        "expr": "(time() - node_boot_time_seconds{job=\"proxmox-hosts\"}) * on(instance) group_left() max by(instance)(node_uname_info{job=\"proxmox-hosts\",nodename=\"$host\"})"
+                    }
+                ],
+                "options": {
+                    "colorMode": "background",
+                    "graphMode": "none",
+                    "orientation": "horizontal",
+                    "textMode": "value_and_name",
+                    "wideLayout": true,
+                    "justifyMode": "auto",
+                    "text": {
+                        "titleSize": 16,
+                        "valueSize": 22
+                    },
+                    "reduceOptions": {
+                        "calcs": [
+                            "lastNotNull"
+                        ],
+                        "fields": ""
+                    }
+                },
+                "fieldConfig": {
+                    "defaults": {
+                        "unit": "percent",
+                        "decimals": 0,
+                        "min": 0,
+                        "max": 100,
+                        "noValue": "Waiting for node-exporter",
+                        "color": {
+                            "mode": "continuous-GrYlRd"
+                        }
+                    },
+                    "overrides": [
+                        {
+                            "matcher": {
+                                "id": "byName",
+                                "options": "CPU temperature"
+                            },
+                            "properties": [
+                                {
+                                    "id": "unit",
+                                    "value": "celsius"
+                                },
+                                {
+                                    "id": "min",
+                                    "value": 40
+                                },
+                                {
+                                    "id": "max",
+                                    "value": 95
+                                }
+                            ]
+                        },
+                        {
+                            "matcher": {
+                                "id": "byName",
+                                "options": "CPU power"
+                            },
+                            "properties": [
+                                {
+                                    "id": "unit",
+                                    "value": "watt"
+                                },
+                                {
+                                    "id": "min",
+                                    "value": 0
+                                },
+                                {
+                                    "id": "max",
+                                    "value": 120
+                                },
+                                {
+                                    "id": "color",
+                                    "value": {
+                                        "mode": "continuous-BlPu"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "matcher": {
+                                "id": "byName",
+                                "options": "Up"
+                            },
+                            "properties": [
+                                {
+                                    "id": "unit",
+                                    "value": "s"
+                                },
+                                {
+                                    "id": "decimals",
+                                    "value": 1
+                                },
+                                {
+                                    "id": "color",
+                                    "value": {
+                                        "mode": "fixed",
+                                        "fixedColor": "blue"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                "id": 10,
+                "type": "timeseries",
+                "title": "CPU temperature, by node",
+                "targets": [
+                    {
+                        "refId": "A",
+                        "expr": "max by(instance)(node_hwmon_temp_celsius{job=\"proxmox-hosts\",chip=~\".*_18_3\",sensor=\"temp1\"}) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"proxmox-hosts\"})",
+                        "legendFormat": "{{nodename}}",
+                        "range": true
+                    }
+                ],
+                "fieldConfig": {
+                    "defaults": {
+                        "unit": "celsius",
+                        "decimals": 0,
+                        "noValue": "Waiting for node-exporter",
+                        "color": {
+                            "mode": "palette-classic"
+                        },
+                        "custom": {
+                            "drawStyle": "line",
+                            "lineWidth": 3,
+                            "fillOpacity": 28,
+                            "gradientMode": "opacity",
+                            "lineInterpolation": "smooth",
+                            "showPoints": "never",
+                            "spanNulls": true,
+                            "axisSoftMin": 0,
+                            "axisBorderShow": false,
+                            "axisPlacement": "right"
+                        }
+                    },
+                    "overrides": []
+                },
+                "options": {
+                    "legend": {
+                        "displayMode": "list",
+                        "placement": "right",
+                        "showLegend": true,
+                        "calcs": []
+                    },
+                    "tooltip": {
+                        "mode": "multi",
+                        "sort": "desc"
+                    }
+                },
+                "gridPos": {
+                    "x": 0,
+                    "y": 5,
+                    "w": 12,
+                    "h": 4
+                }
+            },
+            {
+                "id": 11,
+                "type": "timeseries",
+                "title": "CPU power, by node",
+                "targets": [
+                    {
+                        "refId": "A",
+                        "expr": "sum by(instance)(rate(node_rapl_package_joules_total{job=\"proxmox-hosts\"}[2m])) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"proxmox-hosts\"})",
+                        "legendFormat": "{{nodename}}",
+                        "range": true
+                    }
+                ],
+                "fieldConfig": {
+                    "defaults": {
+                        "unit": "watt",
+                        "decimals": 0,
+                        "noValue": "Waiting for node-exporter",
+                        "color": {
+                            "mode": "palette-classic"
+                        },
+                        "custom": {
+                            "drawStyle": "line",
+                            "lineWidth": 3,
+                            "fillOpacity": 28,
+                            "gradientMode": "opacity",
+                            "lineInterpolation": "smooth",
+                            "showPoints": "never",
+                            "spanNulls": true,
+                            "axisSoftMin": 0,
+                            "axisBorderShow": false,
+                            "axisPlacement": "right"
+                        }
+                    },
+                    "overrides": []
+                },
+                "options": {
+                    "legend": {
+                        "displayMode": "list",
+                        "placement": "right",
+                        "showLegend": true,
+                        "calcs": []
+                    },
+                    "tooltip": {
+                        "mode": "multi",
+                        "sort": "desc"
+                    }
+                },
+                "gridPos": {
+                    "x": 12,
+                    "y": 5,
+                    "w": 12,
+                    "h": 4
+                }
+            }
+        ],
+        "graphTooltip": 0,
+        "timepicker": {
+            "hidden": true
+        },
+        "editable": false
+    }
