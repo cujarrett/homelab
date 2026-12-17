@@ -186,7 +186,7 @@ data:
           },
           "gridPos": {
             "h": 6,
-            "w": 3,
+            "w": 6,
             "x": 0,
             "y": 0
           },
@@ -215,706 +215,43 @@ data:
           "targets": [
             {
               "editorMode": "code",
-              "expr": "100 - (avg(rate(node_cpu_seconds_total{instance=\"192.168.10.100:9100\",mode=\"idle\"}[2m])) * 100)",
+              "expr": "100 - (avg(rate(node_cpu_seconds_total{mode=\"idle\"}[2m]) * on(instance) group_left() max by(instance)(node_uname_info{nodename=\"$node\"})) * 100)",
               "instant": true,
               "legendFormat": "CPU",
               "refId": "A"
             },
             {
               "editorMode": "code",
-              "expr": "(1 - node_memory_MemAvailable_bytes{instance=\"192.168.10.100:9100\"} / node_memory_MemTotal_bytes{instance=\"192.168.10.100:9100\"}) * 100",
+              "expr": "(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 * on(instance) group_left() max by(instance)(node_uname_info{nodename=\"$node\"})",
               "instant": true,
               "legendFormat": "Mem",
               "refId": "B"
             },
             {
               "editorMode": "code",
-              "expr": "node_hwmon_temp_celsius{instance=\"192.168.10.100:9100\",chip=\"thermal_thermal_zone0\",sensor=\"temp0\"}",
+              "expr": "node_hwmon_temp_celsius{chip=\"thermal_thermal_zone0\",sensor=\"temp0\"} * on(instance) group_left() max by(instance)(node_uname_info{nodename=\"$node\"})",
               "instant": true,
               "legendFormat": "Temp",
               "refId": "D"
             },
             {
-              "expr": "count(kube_pod_info{node=\"ctrl-1\"})",
+              "expr": "count(kube_pod_info{node=\"$node\"})",
               "instant": true,
               "legendFormat": "Pods",
               "refId": "C"
             },
             {
-              "expr": "(time() - node_boot_time_seconds{instance=\"192.168.10.100:9100\"}) * on() sum(kube_node_status_condition{condition=\"Ready\",status=\"true\",node=\"ctrl-1\"})",
+              "expr": "(time() - node_boot_time_seconds * on(instance) group_left() max by(instance)(node_uname_info{nodename=\"$node\"})) * on() sum(kube_node_status_condition{condition=\"Ready\",status=\"true\",node=\"$node\"})",
               "instant": true,
               "legendFormat": "Up",
               "refId": "F"
             }
           ],
-          "title": "ctrl-1",
-          "type": "stat"
-        },
-        {
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "continuous-GrYlRd"
-              },
-              "decimals": 0,
-              "mappings": [
-                {
-                  "options": {
-                    "1": {
-                      "index": 0,
-                      "text": "Online"
-                    }
-                  },
-                  "type": "value"
-                }
-              ],
-              "max": 100,
-              "min": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  },
-                  {
-                    "color": "red",
-                    "value": 80
-                  }
-                ]
-              },
-              "unit": "percent"
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Mem"
-                },
-                "properties": [
-                  {
-                    "id": "min",
-                    "value": 80
-                  },
-                  {
-                    "id": "max",
-                    "value": 100
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Pods"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "short"
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  },
-                  {
-                    "id": "max",
-                    "value": 70
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "continuous-BlPu"
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Temp"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "celsius"
-                  },
-                  {
-                    "id": "min",
-                    "value": 40
-                  },
-                  {
-                    "id": "max",
-                    "value": 85
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Up"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "s"
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "fixedColor": "blue",
-                      "mode": "fixed"
-                    }
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 1
-                  },
-                  {
-                    "id": "noValue",
-                    "value": "Offline"
-                  },
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "options": {
-                          "0": {
-                            "color": "red",
-                            "index": 0,
-                            "text": "Offline"
-                          }
-                        },
-                        "type": "value"
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": " ",
-                  "scope": "series"
-                },
-                "properties": [
-                  {
-                    "id": "displayName",
-                    "value": null
-                  }
-                ]
-              }
-            ]
-          },
-          "gridPos": {
-            "h": 6,
-            "w": 3,
-            "x": 3,
-            "y": 0
-          },
-          "id": 328,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "justifyMode": "auto",
-            "orientation": "horizontal",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "text": {
-              "titleSize": 18
-            },
-            "textMode": "auto",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.3",
-          "targets": [
-            {
-              "editorMode": "code",
-              "expr": "100 - (avg(rate(node_cpu_seconds_total{instance=\"192.168.10.101:9100\",mode=\"idle\"}[2m])) * 100)",
-              "instant": true,
-              "legendFormat": "CPU",
-              "refId": "A"
-            },
-            {
-              "editorMode": "code",
-              "expr": "(1 - node_memory_MemAvailable_bytes{instance=\"192.168.10.101:9100\"} / node_memory_MemTotal_bytes{instance=\"192.168.10.101:9100\"}) * 100",
-              "instant": true,
-              "legendFormat": "Mem",
-              "refId": "B"
-            },
-            {
-              "editorMode": "code",
-              "expr": "node_hwmon_temp_celsius{instance=\"192.168.10.101:9100\",chip=\"thermal_thermal_zone0\",sensor=\"temp0\"}",
-              "instant": true,
-              "legendFormat": "Temp",
-              "refId": "D"
-            },
-            {
-              "editorMode": "code",
-              "expr": "count(kube_pod_info{node=\"work-1\"})",
-              "instant": true,
-              "legendFormat": "Pods",
-              "refId": "C"
-            },
-            {
-              "expr": "(time() - node_boot_time_seconds{instance=\"192.168.10.101:9100\"}) * on() sum(kube_node_status_condition{condition=\"Ready\",status=\"true\",node=\"work-1\"})",
-              "instant": true,
-              "legendFormat": "Up",
-              "refId": "F"
-            }
-          ],
-          "title": "work-1",
-          "type": "stat"
-        },
-        {
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "continuous-GrYlRd"
-              },
-              "decimals": 0,
-              "mappings": [
-                {
-                  "options": {
-                    "1": {
-                      "index": 0,
-                      "text": "Online"
-                    }
-                  },
-                  "type": "value"
-                }
-              ],
-              "max": 100,
-              "min": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  },
-                  {
-                    "color": "red",
-                    "value": 80
-                  }
-                ]
-              },
-              "unit": "percent"
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Mem"
-                },
-                "properties": [
-                  {
-                    "id": "min",
-                    "value": 80
-                  },
-                  {
-                    "id": "max",
-                    "value": 100
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Pods"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "short"
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  },
-                  {
-                    "id": "max",
-                    "value": 70
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "continuous-BlPu"
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Temp"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "celsius"
-                  },
-                  {
-                    "id": "min",
-                    "value": 40
-                  },
-                  {
-                    "id": "max",
-                    "value": 85
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Up"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "s"
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "fixedColor": "blue",
-                      "mode": "fixed"
-                    }
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 1
-                  },
-                  {
-                    "id": "noValue",
-                    "value": "Offline"
-                  },
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "options": {
-                          "0": {
-                            "color": "red",
-                            "index": 0,
-                            "text": "Offline"
-                          }
-                        },
-                        "type": "value"
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": " ",
-                  "scope": "series"
-                },
-                "properties": [
-                  {
-                    "id": "displayName",
-                    "value": null
-                  }
-                ]
-              }
-            ]
-          },
-          "gridPos": {
-            "h": 6,
-            "w": 3,
-            "x": 6,
-            "y": 0
-          },
-          "id": 329,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "justifyMode": "auto",
-            "orientation": "horizontal",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "text": {
-              "titleSize": 18
-            },
-            "textMode": "auto",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.3",
-          "targets": [
-            {
-              "editorMode": "code",
-              "expr": "100 - (avg(rate(node_cpu_seconds_total{instance=\"192.168.10.102:9100\",mode=\"idle\"}[2m])) * 100)",
-              "instant": true,
-              "legendFormat": "CPU",
-              "refId": "A"
-            },
-            {
-              "editorMode": "code",
-              "expr": "(1 - node_memory_MemAvailable_bytes{instance=\"192.168.10.102:9100\"} / node_memory_MemTotal_bytes{instance=\"192.168.10.102:9100\"}) * 100",
-              "instant": true,
-              "legendFormat": "Mem",
-              "refId": "B"
-            },
-            {
-              "editorMode": "code",
-              "expr": "node_hwmon_temp_celsius{instance=\"192.168.10.102:9100\",chip=\"thermal_thermal_zone0\",sensor=\"temp0\"}",
-              "instant": true,
-              "legendFormat": "Temp",
-              "refId": "D"
-            },
-            {
-              "editorMode": "code",
-              "expr": "count(kube_pod_info{node=\"work-2\"})",
-              "instant": true,
-              "legendFormat": "Pods",
-              "refId": "C"
-            },
-            {
-              "expr": "(time() - node_boot_time_seconds{instance=\"192.168.10.102:9100\"}) * on() sum(kube_node_status_condition{condition=\"Ready\",status=\"true\",node=\"work-2\"})",
-              "instant": true,
-              "legendFormat": "Up",
-              "refId": "F"
-            }
-          ],
-          "title": "work-2",
-          "type": "stat"
-        },
-        {
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "continuous-GrYlRd"
-              },
-              "decimals": 0,
-              "mappings": [
-                {
-                  "options": {
-                    "1": {
-                      "index": 0,
-                      "text": "Online"
-                    }
-                  },
-                  "type": "value"
-                }
-              ],
-              "max": 100,
-              "min": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  },
-                  {
-                    "color": "red",
-                    "value": 80
-                  }
-                ]
-              },
-              "unit": "percent"
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Mem"
-                },
-                "properties": [
-                  {
-                    "id": "min",
-                    "value": 80
-                  },
-                  {
-                    "id": "max",
-                    "value": 100
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Pods"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "short"
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  },
-                  {
-                    "id": "max",
-                    "value": 70
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "continuous-BlPu"
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Temp"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "celsius"
-                  },
-                  {
-                    "id": "min",
-                    "value": 40
-                  },
-                  {
-                    "id": "max",
-                    "value": 85
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Up"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "s"
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "fixedColor": "blue",
-                      "mode": "fixed"
-                    }
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 1
-                  },
-                  {
-                    "id": "noValue",
-                    "value": "Offline"
-                  },
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "options": {
-                          "0": {
-                            "color": "red",
-                            "index": 0,
-                            "text": "Offline"
-                          }
-                        },
-                        "type": "value"
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": " ",
-                  "scope": "series"
-                },
-                "properties": [
-                  {
-                    "id": "displayName",
-                    "value": null
-                  }
-                ]
-              }
-            ]
-          },
-          "gridPos": {
-            "h": 6,
-            "w": 3,
-            "x": 9,
-            "y": 0
-          },
-          "id": 330,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "justifyMode": "auto",
-            "orientation": "horizontal",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "text": {
-              "titleSize": 18
-            },
-            "textMode": "auto",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.3",
-          "targets": [
-            {
-              "editorMode": "code",
-              "expr": "100 - (avg(rate(node_cpu_seconds_total{instance=\"192.168.10.103:9100\",mode=\"idle\"}[2m])) * 100)",
-              "instant": true,
-              "legendFormat": "CPU",
-              "refId": "A"
-            },
-            {
-              "editorMode": "code",
-              "expr": "(1 - node_memory_MemAvailable_bytes{instance=\"192.168.10.103:9100\"} / node_memory_MemTotal_bytes{instance=\"192.168.10.103:9100\"}) * 100",
-              "instant": true,
-              "legendFormat": "Mem",
-              "refId": "B"
-            },
-            {
-              "editorMode": "code",
-              "expr": "node_hwmon_temp_celsius{instance=\"192.168.10.103:9100\",chip=\"thermal_thermal_zone0\",sensor=\"temp0\"}",
-              "instant": true,
-              "legendFormat": "Temp",
-              "refId": "D"
-            },
-            {
-              "editorMode": "code",
-              "expr": "count(kube_pod_info{node=\"work-3\"})",
-              "instant": true,
-              "legendFormat": "Pods",
-              "refId": "C"
-            },
-            {
-              "expr": "(time() - node_boot_time_seconds{instance=\"192.168.10.103:9100\"}) * on() sum(kube_node_status_condition{condition=\"Ready\",status=\"true\",node=\"work-3\"})",
-              "instant": true,
-              "legendFormat": "Up",
-              "refId": "F"
-            }
-          ],
-          "title": "work-3",
-          "type": "stat"
+          "title": "$node",
+          "type": "stat",
+          "repeat": "node",
+          "repeatDirection": "h",
+          "maxPerRow": 4
         },
         {
           "fieldConfig": {
@@ -943,7 +280,7 @@ data:
             "h": 3,
             "w": 4,
             "x": 12,
-            "y": 0
+            "y": 6
           },
           "id": 16,
           "options": {
@@ -1014,7 +351,7 @@ data:
             "h": 3,
             "w": 4,
             "x": 16,
-            "y": 0
+            "y": 6
           },
           "id": 4,
           "options": {
@@ -1081,7 +418,7 @@ data:
             "h": 3,
             "w": 4,
             "x": 20,
-            "y": 0
+            "y": 6
           },
           "id": 5,
           "options": {
@@ -1153,7 +490,7 @@ data:
             "h": 3,
             "w": 4,
             "x": 16,
-            "y": 3
+            "y": 9
           },
           "id": 102,
           "options": {
@@ -1218,7 +555,7 @@ data:
             "h": 3,
             "w": 4,
             "x": 20,
-            "y": 3
+            "y": 9
           },
           "id": 3,
           "options": {
@@ -1306,7 +643,7 @@ data:
             "h": 5,
             "w": 12,
             "x": 0,
-            "y": 6
+            "y": 12
           },
           "id": 11,
           "options": {
@@ -1335,24 +672,9 @@ data:
           "pluginVersion": "13.2.3",
           "targets": [
             {
-              "expr": "(1 - avg by(instance)(rate(node_cpu_seconds_total{instance=~\"192.168.10.100:.*\", mode=\"idle\"}[3m]))) * 100",
-              "legendFormat": "ctrl-1",
+              "expr": "((1 - avg by(instance)(rate(node_cpu_seconds_total{mode=\"idle\"}[3m]))) * 100) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
+              "legendFormat": "{{nodename}}",
               "refId": "A"
-            },
-            {
-              "expr": "(1 - avg by(instance)(rate(node_cpu_seconds_total{instance=~\"192.168.10.101:.*\", mode=\"idle\"}[3m]))) * 100",
-              "legendFormat": "work-1",
-              "refId": "B"
-            },
-            {
-              "expr": "(1 - avg by(instance)(rate(node_cpu_seconds_total{instance=~\"192.168.10.102:.*\", mode=\"idle\"}[3m]))) * 100",
-              "legendFormat": "work-2",
-              "refId": "C"
-            },
-            {
-              "expr": "(1 - avg by(instance)(rate(node_cpu_seconds_total{instance=~\"192.168.10.103:.*\", mode=\"idle\"}[3m]))) * 100",
-              "legendFormat": "work-3",
-              "refId": "D"
             }
           ],
           "title": "CPU Usage per Node",
@@ -1414,7 +736,7 @@ data:
             "h": 5,
             "w": 12,
             "x": 12,
-            "y": 6
+            "y": 12
           },
           "id": 12,
           "options": {
@@ -1443,24 +765,9 @@ data:
           "pluginVersion": "13.2.3",
           "targets": [
             {
-              "expr": "(1 - node_memory_MemAvailable_bytes{instance=~\"192.168.10.100:.*\"} / node_memory_MemTotal_bytes{instance=~\"192.168.10.100:.*\"}) * 100",
-              "legendFormat": "ctrl-1",
+              "expr": "((1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
+              "legendFormat": "{{nodename}}",
               "refId": "A"
-            },
-            {
-              "expr": "(1 - node_memory_MemAvailable_bytes{instance=~\"192.168.10.101:.*\"} / node_memory_MemTotal_bytes{instance=~\"192.168.10.101:.*\"}) * 100",
-              "legendFormat": "work-1",
-              "refId": "B"
-            },
-            {
-              "expr": "(1 - node_memory_MemAvailable_bytes{instance=~\"192.168.10.102:.*\"} / node_memory_MemTotal_bytes{instance=~\"192.168.10.102:.*\"}) * 100",
-              "legendFormat": "work-2",
-              "refId": "C"
-            },
-            {
-              "expr": "(1 - node_memory_MemAvailable_bytes{instance=~\"192.168.10.103:.*\"} / node_memory_MemTotal_bytes{instance=~\"192.168.10.103:.*\"}) * 100",
-              "legendFormat": "work-3",
-              "refId": "D"
             }
           ],
           "title": "Memory Usage per Node",
@@ -1522,7 +829,7 @@ data:
             "h": 5,
             "w": 12,
             "x": 0,
-            "y": 11
+            "y": 17
           },
           "id": 324,
           "options": {
@@ -1556,7 +863,7 @@ data:
               "refId": "A"
             }
           ],
-          "title": "CPU % of Limit \u00b7 All Pods",
+          "title": "CPU % of Limit · All Pods",
           "type": "timeseries"
         },
         {
@@ -1615,7 +922,7 @@ data:
             "h": 5,
             "w": 12,
             "x": 12,
-            "y": 11
+            "y": 17
           },
           "id": 325,
           "options": {
@@ -1649,7 +956,7 @@ data:
               "refId": "A"
             }
           ],
-          "title": "Memory % of Limit \u00b7 All Pods",
+          "title": "Memory % of Limit · All Pods",
           "type": "timeseries"
         },
         {
@@ -1708,7 +1015,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 16
+            "y": 22
           },
           "id": 14,
           "options": {
@@ -1737,24 +1044,9 @@ data:
           "pluginVersion": "13.2.3",
           "targets": [
             {
-              "expr": "rate(node_network_receive_bytes_total{instance=~\"192.168.10.100:.*\", device=\"eth0\"}[5m])",
-              "legendFormat": "ctrl-1",
+              "expr": "(rate(node_network_receive_bytes_total{device=\"eth0\"}[5m])) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
+              "legendFormat": "{{nodename}}",
               "refId": "A"
-            },
-            {
-              "expr": "rate(node_network_receive_bytes_total{instance=~\"192.168.10.101:.*\", device=\"eth0\"}[5m])",
-              "legendFormat": "work-1",
-              "refId": "B"
-            },
-            {
-              "expr": "rate(node_network_receive_bytes_total{instance=~\"192.168.10.102:.*\", device=\"eth0\"}[5m])",
-              "legendFormat": "work-2",
-              "refId": "C"
-            },
-            {
-              "expr": "rate(node_network_receive_bytes_total{instance=~\"192.168.10.103:.*\", device=\"eth0\"}[5m])",
-              "legendFormat": "work-3",
-              "refId": "D"
             }
           ],
           "title": "Network Receive per Node",
@@ -1816,7 +1108,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 16
+            "y": 22
           },
           "id": 15,
           "options": {
@@ -1845,24 +1137,9 @@ data:
           "pluginVersion": "13.2.3",
           "targets": [
             {
-              "expr": "rate(node_network_transmit_bytes_total{instance=~\"192.168.10.100:.*\", device=\"eth0\"}[5m])",
-              "legendFormat": "ctrl-1",
+              "expr": "(rate(node_network_transmit_bytes_total{device=\"eth0\"}[5m])) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
+              "legendFormat": "{{nodename}}",
               "refId": "A"
-            },
-            {
-              "expr": "rate(node_network_transmit_bytes_total{instance=~\"192.168.10.101:.*\", device=\"eth0\"}[5m])",
-              "legendFormat": "work-1",
-              "refId": "B"
-            },
-            {
-              "expr": "rate(node_network_transmit_bytes_total{instance=~\"192.168.10.102:.*\", device=\"eth0\"}[5m])",
-              "legendFormat": "work-2",
-              "refId": "C"
-            },
-            {
-              "expr": "rate(node_network_transmit_bytes_total{instance=~\"192.168.10.103:.*\", device=\"eth0\"}[5m])",
-              "legendFormat": "work-3",
-              "refId": "D"
             }
           ],
           "title": "Network Transmit per Node",
@@ -1930,7 +1207,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 16
+            "y": 22
           },
           "id": 937,
           "options": {
@@ -1959,24 +1236,9 @@ data:
           "pluginVersion": "13.2.3",
           "targets": [
             {
-              "expr": "max(label_replace(rate(node_network_receive_bytes_total{instance=~\"192.168.10.100:.*\", device=\"eth0\"}[5m]), \"dir\", \"rx\", \"\", \"\") or label_replace(rate(node_network_transmit_bytes_total{instance=~\"192.168.10.100:.*\", device=\"eth0\"}[5m]), \"dir\", \"tx\", \"\", \"\")) / max(node_network_speed_bytes{instance=~\"192.168.10.100:.*\", device=\"eth0\"})",
-              "legendFormat": "ctrl-1",
+              "expr": "(max by(instance)(label_replace(rate(node_network_receive_bytes_total{device=\"eth0\"}[5m]), \"dir\", \"rx\", \"\", \"\") or label_replace(rate(node_network_transmit_bytes_total{device=\"eth0\"}[5m]), \"dir\", \"tx\", \"\", \"\")) / max by(instance)(node_network_speed_bytes{device=\"eth0\"})) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
+              "legendFormat": "{{nodename}}",
               "refId": "A"
-            },
-            {
-              "expr": "max(label_replace(rate(node_network_receive_bytes_total{instance=~\"192.168.10.101:.*\", device=\"eth0\"}[5m]), \"dir\", \"rx\", \"\", \"\") or label_replace(rate(node_network_transmit_bytes_total{instance=~\"192.168.10.101:.*\", device=\"eth0\"}[5m]), \"dir\", \"tx\", \"\", \"\")) / max(node_network_speed_bytes{instance=~\"192.168.10.101:.*\", device=\"eth0\"})",
-              "legendFormat": "work-1",
-              "refId": "B"
-            },
-            {
-              "expr": "max(label_replace(rate(node_network_receive_bytes_total{instance=~\"192.168.10.102:.*\", device=\"eth0\"}[5m]), \"dir\", \"rx\", \"\", \"\") or label_replace(rate(node_network_transmit_bytes_total{instance=~\"192.168.10.102:.*\", device=\"eth0\"}[5m]), \"dir\", \"tx\", \"\", \"\")) / max(node_network_speed_bytes{instance=~\"192.168.10.102:.*\", device=\"eth0\"})",
-              "legendFormat": "work-2",
-              "refId": "C"
-            },
-            {
-              "expr": "max(label_replace(rate(node_network_receive_bytes_total{instance=~\"192.168.10.103:.*\", device=\"eth0\"}[5m]), \"dir\", \"rx\", \"\", \"\") or label_replace(rate(node_network_transmit_bytes_total{instance=~\"192.168.10.103:.*\", device=\"eth0\"}[5m]), \"dir\", \"tx\", \"\", \"\")) / max(node_network_speed_bytes{instance=~\"192.168.10.103:.*\", device=\"eth0\"})",
-              "legendFormat": "work-3",
-              "refId": "D"
             }
           ],
           "description": "Busier direction of each node's link, as a share of its speed. Above 80% for long stretches means the network slows storage rebuilds and VM moves.",
@@ -2039,7 +1301,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 16
+            "y": 22
           },
           "id": 13,
           "options": {
@@ -2135,7 +1397,7 @@ data:
             "h": 3,
             "w": 6,
             "x": 0,
-            "y": 20
+            "y": 26
           },
           "id": 103,
           "options": {
@@ -2201,7 +1463,7 @@ data:
             "h": 3,
             "w": 6,
             "x": 6,
-            "y": 20
+            "y": 26
           },
           "id": 352,
           "options": {
@@ -2259,7 +1521,7 @@ data:
             "h": 3,
             "w": 6,
             "x": 12,
-            "y": 20
+            "y": 26
           },
           "id": 301,
           "options": {
@@ -2334,7 +1596,7 @@ data:
             "h": 3,
             "w": 6,
             "x": 18,
-            "y": 20
+            "y": 26
           },
           "id": 302,
           "options": {
@@ -2462,7 +1724,7 @@ data:
             "h": 3,
             "w": 6,
             "x": 0,
-            "y": 23
+            "y": 29
           },
           "id": 104,
           "options": {
@@ -2527,7 +1789,7 @@ data:
             "h": 3,
             "w": 6,
             "x": 6,
-            "y": 23
+            "y": 29
           },
           "id": 354,
           "options": {
@@ -2583,7 +1845,7 @@ data:
             "h": 3,
             "w": 6,
             "x": 12,
-            "y": 23
+            "y": 29
           },
           "id": 921,
           "options": {
@@ -2648,7 +1910,7 @@ data:
             "h": 3,
             "w": 6,
             "x": 18,
-            "y": 23
+            "y": 29
           },
           "id": 304,
           "options": {
@@ -2735,7 +1997,7 @@ data:
             "h": 3,
             "w": 6,
             "x": 0,
-            "y": 26
+            "y": 32
           },
           "id": 922,
           "options": {
@@ -2824,7 +2086,7 @@ data:
             "h": 3,
             "w": 6,
             "x": 6,
-            "y": 26
+            "y": 32
           },
           "id": 923,
           "options": {
@@ -2913,7 +2175,7 @@ data:
             "h": 3,
             "w": 6,
             "x": 12,
-            "y": 26
+            "y": 32
           },
           "id": 924,
           "options": {
@@ -3002,7 +2264,7 @@ data:
             "h": 3,
             "w": 6,
             "x": 18,
-            "y": 26
+            "y": 32
           },
           "id": 925,
           "options": {
@@ -3063,7 +2325,7 @@ data:
             "h": 3,
             "w": 6,
             "x": 0,
-            "y": 29
+            "y": 35
           },
           "id": 930,
           "options": {
@@ -3122,7 +2384,7 @@ data:
             "h": 3,
             "w": 6,
             "x": 6,
-            "y": 29
+            "y": 35
           },
           "id": 931,
           "options": {
@@ -3188,7 +2450,7 @@ data:
             "h": 3,
             "w": 3,
             "x": 12,
-            "y": 29
+            "y": 35
           },
           "id": 932,
           "options": {
@@ -3242,7 +2504,7 @@ data:
             "h": 3,
             "w": 3,
             "x": 15,
-            "y": 29
+            "y": 35
           },
           "id": 934,
           "options": {
@@ -3341,7 +2603,7 @@ data:
             "h": 5,
             "w": 8,
             "x": 0,
-            "y": 32
+            "y": 38
           },
           "id": 17,
           "options": {
@@ -3371,25 +2633,10 @@ data:
           "targets": [
             {
               "editorMode": "code",
-              "expr": "(1 - node_filesystem_avail_bytes{instance=~\"192.168.10.100:.*\", mountpoint=\"/\", fstype!~\"tmpfs|rootfs|overlay\"} / node_filesystem_size_bytes{instance=~\"192.168.10.100:.*\", mountpoint=\"/\", fstype!~\"tmpfs|rootfs|overlay\"}) * 100",
-              "legendFormat": "ctrl-1",
+              "expr": "((1 - node_filesystem_avail_bytes{mountpoint=\"/\", fstype!~\"tmpfs|rootfs|overlay\"} / node_filesystem_size_bytes{mountpoint=\"/\", fstype!~\"tmpfs|rootfs|overlay\"}) * 100) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
+              "legendFormat": "{{nodename}}",
               "range": true,
               "refId": "A"
-            },
-            {
-              "expr": "(1 - node_filesystem_avail_bytes{instance=~\"192.168.10.101:.*\", mountpoint=\"/\", fstype!~\"tmpfs|rootfs|overlay\"} / node_filesystem_size_bytes{instance=~\"192.168.10.101:.*\", mountpoint=\"/\", fstype!~\"tmpfs|rootfs|overlay\"}) * 100",
-              "legendFormat": "work-1",
-              "refId": "B"
-            },
-            {
-              "expr": "(1 - node_filesystem_avail_bytes{instance=~\"192.168.10.102:.*\", mountpoint=\"/\", fstype!~\"tmpfs|rootfs|overlay\"} / node_filesystem_size_bytes{instance=~\"192.168.10.102:.*\", mountpoint=\"/\", fstype!~\"tmpfs|rootfs|overlay\"}) * 100",
-              "legendFormat": "work-2",
-              "refId": "C"
-            },
-            {
-              "expr": "(1 - node_filesystem_avail_bytes{instance=~\"192.168.10.103:.*\", mountpoint=\"/\", fstype!~\"tmpfs|rootfs|overlay\"} / node_filesystem_size_bytes{instance=~\"192.168.10.103:.*\", mountpoint=\"/\", fstype!~\"tmpfs|rootfs|overlay\"}) * 100",
-              "legendFormat": "work-3",
-              "refId": "D"
             }
           ],
           "title": "Disk Usage per Node (%)",
@@ -3462,7 +2709,7 @@ data:
             "h": 5,
             "w": 8,
             "x": 8,
-            "y": 32
+            "y": 38
           },
           "id": 331,
           "options": {
@@ -3565,7 +2812,7 @@ data:
             "h": 5,
             "w": 8,
             "x": 16,
-            "y": 32
+            "y": 38
           },
           "id": 353,
           "options": {
@@ -3594,24 +2841,9 @@ data:
           "pluginVersion": "13.2.3",
           "targets": [
             {
-              "expr": "node_thermal_zone_temp{instance=~\"192.168.10.100:.*\", type=\"cpu-thermal\"}",
-              "legendFormat": "ctrl-1",
+              "expr": "(node_thermal_zone_temp{type=\"cpu-thermal\"}) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
+              "legendFormat": "{{nodename}}",
               "refId": "A"
-            },
-            {
-              "expr": "node_thermal_zone_temp{instance=~\"192.168.10.101:.*\", type=\"cpu-thermal\"}",
-              "legendFormat": "work-1",
-              "refId": "B"
-            },
-            {
-              "expr": "node_thermal_zone_temp{instance=~\"192.168.10.102:.*\", type=\"cpu-thermal\"}",
-              "legendFormat": "work-2",
-              "refId": "C"
-            },
-            {
-              "expr": "node_thermal_zone_temp{instance=~\"192.168.10.103:.*\", type=\"cpu-thermal\"}",
-              "legendFormat": "work-3",
-              "refId": "D"
             }
           ],
           "title": "CPU Temperature per Node",
@@ -3674,7 +2906,7 @@ data:
             "h": 6,
             "w": 12,
             "x": 0,
-            "y": 37
+            "y": 43
           },
           "id": 326,
           "options": {
@@ -3708,7 +2940,7 @@ data:
               "refId": "A"
             }
           ],
-          "title": "CPU Usage per Pod \u00b7 All Nodes",
+          "title": "CPU Usage per Pod · All Nodes",
           "type": "timeseries"
         },
         {
@@ -3768,7 +3000,7 @@ data:
             "h": 6,
             "w": 12,
             "x": 12,
-            "y": 37
+            "y": 43
           },
           "id": 327,
           "options": {
@@ -3802,7 +3034,7 @@ data:
               "refId": "A"
             }
           ],
-          "title": "Memory Used per Pod \u00b7 All Nodes",
+          "title": "Memory Used per Pod · All Nodes",
           "type": "timeseries"
         },
         {
@@ -3848,7 +3080,7 @@ data:
             "h": 3,
             "w": 8,
             "x": 0,
-            "y": 43
+            "y": 49
           },
           "id": 305,
           "options": {
@@ -3917,7 +3149,7 @@ data:
             "h": 3,
             "w": 8,
             "x": 8,
-            "y": 43
+            "y": 49
           },
           "id": 350,
           "options": {
@@ -3986,7 +3218,7 @@ data:
             "h": 3,
             "w": 8,
             "x": 16,
-            "y": 43
+            "y": 49
           },
           "id": 351,
           "options": {
@@ -4082,7 +3314,7 @@ data:
             "h": 5,
             "w": 12,
             "x": 12,
-            "y": 46
+            "y": 52
           },
           "id": 361,
           "interval": "1h",
@@ -4187,7 +3419,7 @@ data:
             "h": 9,
             "w": 24,
             "x": 0,
-            "y": 51
+            "y": 57
           },
           "id": 323,
           "options": {
@@ -4209,7 +3441,7 @@ data:
               "refId": "A"
             }
           ],
-          "title": "Memory by Pod \u00b7 All Nodes",
+          "title": "Memory by Pod · All Nodes",
           "type": "marcusolsson-treemap-panel"
         },
         {
@@ -4246,7 +3478,7 @@ data:
             "h": 3,
             "w": 6,
             "x": 18,
-            "y": 29
+            "y": 35
           },
           "id": 933,
           "options": {
@@ -4295,7 +3527,7 @@ data:
             "h": 3,
             "w": 4,
             "x": 12,
-            "y": 3
+            "y": 9
           },
           "id": 935,
           "options": {
@@ -4363,7 +3595,7 @@ data:
             "h": 5,
             "w": 12,
             "x": 0,
-            "y": 46
+            "y": 52
           },
           "id": 936,
           "options": {
@@ -4496,5 +3728,28 @@ data:
       },
       "timezone": "browser",
       "title": "Homelab",
-      "uid": "homelab-mbp"
+      "uid": "homelab-mbp",
+      "templating": {
+        "list": [
+          {
+            "name": "node",
+            "type": "query",
+            "label": "Node",
+            "hide": 2,
+            "includeAll": true,
+            "multi": true,
+            "current": {
+              "text": "All",
+              "value": "$__all"
+            },
+            "query": {
+              "query": "label_values(kube_node_info, node)",
+              "refId": "node"
+            },
+            "definition": "label_values(kube_node_info, node)",
+            "refresh": 2,
+            "sort": 1
+          }
+        ]
+      }
     }

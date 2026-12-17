@@ -39,7 +39,7 @@ spec:
       - ServerSideApply=true
       - RespectIgnoreDifferences=true
 ---
-# istiod: control plane, sidecar mode. Pinned to ctrl-1, next to the apiserver.
+# istiod: control plane, sidecar mode. Pinned to the control-plane node, next to the API server.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -61,7 +61,7 @@ spec:
         # container fails Pod Security Admission.
         cni:
           enabled: true
-        # Two fixed replicas on different nodes. No HPA on a 4-node Pi cluster.
+        # Two fixed replicas on different nodes. No HPA on a 4-node cluster.
         # The injection webhook fails closed, so one replica must survive any single drain
         # or every mesh pod evicted after istiod stays absent until the node is uncordoned.
         autoscaleEnabled: false
@@ -137,14 +137,8 @@ spec:
     helm:
       releaseName: istio-cni
       values: |
-        # k3s keeps CNI config and plugin binaries under /var/lib/rancher, not the
-        # /etc/cni/net.d and /opt/cni/bin the chart defaults to.
-        # data/cni is the only directory k3s searches. data/current/bin holds k3s's own
-        # symlinks and is never searched, so a binary there is invisible and every pod on
-        # the node fails to get a sandbox.
+        # Chained after Cilium, which leaves other CNI configs in place (cni.exclusive: false).
         chained: true
-        cniBinDir: /var/lib/rancher/k3s/data/cni
-        cniConfDir: /var/lib/rancher/k3s/agent/etc/cni/net.d
         # No shell or OS packages in the install-cni image.
         global:
           variant: distroless

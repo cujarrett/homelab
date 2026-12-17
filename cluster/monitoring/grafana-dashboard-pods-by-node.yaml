@@ -498,9 +498,12 @@ data:
           "transparent": true,
           "options": {
             "mode": "markdown",
-            "content": "### ctrl-1"
+            "content": "### $node"
           },
-          "type": "text"
+          "type": "text",
+          "repeat": "node",
+          "repeatDirection": "h",
+          "maxPerRow": 4
         },
         {
           "description": "Pods on this node. Req is the CPU it reserved, CPU is what it is using. A large gap is capacity nothing else can schedule into.",
@@ -594,25 +597,25 @@ data:
           },
           "targets": [
             {
-              "expr": "(kube_pod_info{node=\"ctrl-1\"} * on(namespace,pod,uid) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1))",
+              "expr": "(kube_pod_info{node=\"$node\"} * on(namespace,pod,uid) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1))",
               "instant": true,
               "refId": "A",
               "format": "table"
             },
             {
-              "expr": "sum by (namespace, pod) ((kube_pod_container_resource_requests{node=\"ctrl-1\", resource=\"cpu\"} * on(namespace,pod,uid) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1))) * 1000",
+              "expr": "sum by (namespace, pod) ((kube_pod_container_resource_requests{node=\"$node\", resource=\"cpu\"} * on(namespace,pod,uid) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1))) * 1000",
               "instant": true,
               "refId": "B",
               "format": "table"
             },
             {
-              "expr": "sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{node=\"ctrl-1\", container!=\"\"}[5m])) * 1000",
+              "expr": "sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{node=\"$node\", container!=\"\"}[5m])) * 1000",
               "instant": true,
               "refId": "C",
               "format": "table"
             },
             {
-              "expr": "sum by (namespace, pod) (container_memory_working_set_bytes{node=\"ctrl-1\", container!=\"\"})",
+              "expr": "sum by (namespace, pod) (container_memory_working_set_bytes{node=\"$node\", container!=\"\"})",
               "instant": true,
               "refId": "D",
               "format": "table"
@@ -662,538 +665,10 @@ data:
               }
             }
           ],
-          "type": "table"
-        },
-        {
-          "gridPos": {
-            "h": 2,
-            "w": 6,
-            "x": 6,
-            "y": 10
-          },
-          "id": 104,
-          "transparent": true,
-          "options": {
-            "mode": "markdown",
-            "content": "### work-1"
-          },
-          "type": "text"
-        },
-        {
-          "description": "Pods on this node. Req is the CPU it reserved, CPU is what it is using. A large gap is capacity nothing else can schedule into.",
-          "fieldConfig": {
-            "defaults": {
-              "custom": {
-                "align": "left",
-                "cellOptions": {
-                  "type": "auto"
-                },
-                "filterable": true,
-                "inspect": false
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  }
-                ]
-              }
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Req"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "short"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "CPU"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "short"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Mem"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "bytes"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  }
-                ]
-              }
-            ]
-          },
-          "gridPos": {
-            "h": 22,
-            "w": 6,
-            "x": 6,
-            "y": 23
-          },
-          "id": 105,
-          "options": {
-            "cellHeight": "sm",
-            "showHeader": true,
-            "sortBy": [
-              {
-                "desc": true,
-                "displayName": "Req"
-              }
-            ]
-          },
-          "targets": [
-            {
-              "expr": "(kube_pod_info{node=\"work-1\"} * on(namespace,pod,uid) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1))",
-              "instant": true,
-              "refId": "A",
-              "format": "table"
-            },
-            {
-              "expr": "sum by (namespace, pod) ((kube_pod_container_resource_requests{node=\"work-1\", resource=\"cpu\"} * on(namespace,pod,uid) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1))) * 1000",
-              "instant": true,
-              "refId": "B",
-              "format": "table"
-            },
-            {
-              "expr": "sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{node=\"work-1\", container!=\"\"}[5m])) * 1000",
-              "instant": true,
-              "refId": "C",
-              "format": "table"
-            },
-            {
-              "expr": "sum by (namespace, pod) (container_memory_working_set_bytes{node=\"work-1\", container!=\"\"})",
-              "instant": true,
-              "refId": "D",
-              "format": "table"
-            }
-          ],
-          "title": "Pods",
-          "transformations": [
-            {
-              "id": "filterFieldsByName",
-              "options": {
-                "include": {
-                  "names": [
-                    "namespace",
-                    "pod",
-                    "Value #B",
-                    "Value #C",
-                    "Value #D"
-                  ]
-                }
-              }
-            },
-            {
-              "id": "merge",
-              "options": {}
-            },
-            {
-              "id": "organize",
-              "options": {
-                "renameByName": {
-                  "namespace": "Namespace",
-                  "pod": "Pod",
-                  "Value #B": "Req",
-                  "Value #C": "CPU",
-                  "Value #D": "Mem"
-                }
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "fields": [
-                  {
-                    "desc": true,
-                    "displayName": "Req"
-                  }
-                ]
-              }
-            }
-          ],
-          "type": "table"
-        },
-        {
-          "gridPos": {
-            "h": 2,
-            "w": 6,
-            "x": 12,
-            "y": 10
-          },
-          "id": 106,
-          "transparent": true,
-          "options": {
-            "mode": "markdown",
-            "content": "### work-2"
-          },
-          "type": "text"
-        },
-        {
-          "description": "Pods on this node. Req is the CPU it reserved, CPU is what it is using. A large gap is capacity nothing else can schedule into.",
-          "fieldConfig": {
-            "defaults": {
-              "custom": {
-                "align": "left",
-                "cellOptions": {
-                  "type": "auto"
-                },
-                "filterable": true,
-                "inspect": false
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  }
-                ]
-              }
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Req"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "short"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "CPU"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "short"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Mem"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "bytes"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  }
-                ]
-              }
-            ]
-          },
-          "gridPos": {
-            "h": 22,
-            "w": 6,
-            "x": 12,
-            "y": 23
-          },
-          "id": 107,
-          "options": {
-            "cellHeight": "sm",
-            "showHeader": true,
-            "sortBy": [
-              {
-                "desc": true,
-                "displayName": "Req"
-              }
-            ]
-          },
-          "targets": [
-            {
-              "expr": "(kube_pod_info{node=\"work-2\"} * on(namespace,pod,uid) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1))",
-              "instant": true,
-              "refId": "A",
-              "format": "table"
-            },
-            {
-              "expr": "sum by (namespace, pod) ((kube_pod_container_resource_requests{node=\"work-2\", resource=\"cpu\"} * on(namespace,pod,uid) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1))) * 1000",
-              "instant": true,
-              "refId": "B",
-              "format": "table"
-            },
-            {
-              "expr": "sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{node=\"work-2\", container!=\"\"}[5m])) * 1000",
-              "instant": true,
-              "refId": "C",
-              "format": "table"
-            },
-            {
-              "expr": "sum by (namespace, pod) (container_memory_working_set_bytes{node=\"work-2\", container!=\"\"})",
-              "instant": true,
-              "refId": "D",
-              "format": "table"
-            }
-          ],
-          "title": "Pods",
-          "transformations": [
-            {
-              "id": "filterFieldsByName",
-              "options": {
-                "include": {
-                  "names": [
-                    "namespace",
-                    "pod",
-                    "Value #B",
-                    "Value #C",
-                    "Value #D"
-                  ]
-                }
-              }
-            },
-            {
-              "id": "merge",
-              "options": {}
-            },
-            {
-              "id": "organize",
-              "options": {
-                "renameByName": {
-                  "namespace": "Namespace",
-                  "pod": "Pod",
-                  "Value #B": "Req",
-                  "Value #C": "CPU",
-                  "Value #D": "Mem"
-                }
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "fields": [
-                  {
-                    "desc": true,
-                    "displayName": "Req"
-                  }
-                ]
-              }
-            }
-          ],
-          "type": "table"
-        },
-        {
-          "gridPos": {
-            "h": 2,
-            "w": 6,
-            "x": 18,
-            "y": 10
-          },
-          "id": 108,
-          "transparent": true,
-          "options": {
-            "mode": "markdown",
-            "content": "### work-3"
-          },
-          "type": "text"
-        },
-        {
-          "description": "Pods on this node. Req is the CPU it reserved, CPU is what it is using. A large gap is capacity nothing else can schedule into.",
-          "fieldConfig": {
-            "defaults": {
-              "custom": {
-                "align": "left",
-                "cellOptions": {
-                  "type": "auto"
-                },
-                "filterable": true,
-                "inspect": false
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  }
-                ]
-              }
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Req"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "short"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "CPU"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "short"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Mem"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "bytes"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  }
-                ]
-              }
-            ]
-          },
-          "gridPos": {
-            "h": 22,
-            "w": 6,
-            "x": 18,
-            "y": 23
-          },
-          "id": 109,
-          "options": {
-            "cellHeight": "sm",
-            "showHeader": true,
-            "sortBy": [
-              {
-                "desc": true,
-                "displayName": "Req"
-              }
-            ]
-          },
-          "targets": [
-            {
-              "expr": "(kube_pod_info{node=\"work-3\"} * on(namespace,pod,uid) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1))",
-              "instant": true,
-              "refId": "A",
-              "format": "table"
-            },
-            {
-              "expr": "sum by (namespace, pod) ((kube_pod_container_resource_requests{node=\"work-3\", resource=\"cpu\"} * on(namespace,pod,uid) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1))) * 1000",
-              "instant": true,
-              "refId": "B",
-              "format": "table"
-            },
-            {
-              "expr": "sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{node=\"work-3\", container!=\"\"}[5m])) * 1000",
-              "instant": true,
-              "refId": "C",
-              "format": "table"
-            },
-            {
-              "expr": "sum by (namespace, pod) (container_memory_working_set_bytes{node=\"work-3\", container!=\"\"})",
-              "instant": true,
-              "refId": "D",
-              "format": "table"
-            }
-          ],
-          "title": "Pods",
-          "transformations": [
-            {
-              "id": "filterFieldsByName",
-              "options": {
-                "include": {
-                  "names": [
-                    "namespace",
-                    "pod",
-                    "Value #B",
-                    "Value #C",
-                    "Value #D"
-                  ]
-                }
-              }
-            },
-            {
-              "id": "merge",
-              "options": {}
-            },
-            {
-              "id": "organize",
-              "options": {
-                "renameByName": {
-                  "namespace": "Namespace",
-                  "pod": "Pod",
-                  "Value #B": "Req",
-                  "Value #C": "CPU",
-                  "Value #D": "Mem"
-                }
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "fields": [
-                  {
-                    "desc": true,
-                    "displayName": "Req"
-                  }
-                ]
-              }
-            }
-          ],
-          "type": "table"
+          "type": "table",
+          "repeat": "node",
+          "repeatDirection": "h",
+          "maxPerRow": 4
         },
         {
           "description": "Every persistent volume in the cluster and how full it is.",
@@ -1398,5 +873,28 @@ data:
             }
           ]
         }
-      ]
+      ],
+      "templating": {
+        "list": [
+          {
+            "name": "node",
+            "type": "query",
+            "label": "Node",
+            "hide": 2,
+            "includeAll": true,
+            "multi": true,
+            "current": {
+              "text": "All",
+              "value": "$__all"
+            },
+            "query": {
+              "query": "label_values(kube_node_info, node)",
+              "refId": "node"
+            },
+            "definition": "label_values(kube_node_info, node)",
+            "refresh": 2,
+            "sort": 1
+          }
+        ]
+      }
     }

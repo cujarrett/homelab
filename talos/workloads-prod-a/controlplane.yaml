@@ -1,0 +1,36 @@
+# The control-plane node.
+# The shared address is the cluster endpoint, so a rebuilt node keeps the same API address.
+apiVersion: v1alpha1
+kind: Layer2VIPConfig
+name: 192.168.10.131
+link: net0
+---
+# The control-plane node runs workloads too, so the cluster uses all four VMs.
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+taints:
+  $patch: delete
+---
+# Cilium replaces kube-proxy.
+apiVersion: v1alpha1
+kind: KubeProxyConfig
+enabled: false
+---
+# Namespaces set their own pod-security labels.
+# Talos's cluster-wide baseline default would block Longhorn, Istio CNI and Alloy.
+apiVersion: v1alpha1
+kind: KubeAdmissionControlConfig
+name: PodSecurity
+configuration:
+  apiVersion: pod-security.admission.config.k8s.io/v1alpha1
+  kind: PodSecurityConfiguration
+  defaults:
+    enforce: privileged
+    enforce-version: latest
+    audit: restricted
+    audit-version: latest
+    warn: restricted
+    warn-version: latest
+  exemptions:
+    namespaces:
+      - kube-system
