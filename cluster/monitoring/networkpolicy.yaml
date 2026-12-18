@@ -4,10 +4,8 @@
 # Traefik: the grafana.local.lab and prometheus.local.lab routes.
 # homelab-stats: reads Prometheus and Loki for mattjarrett.dev and jerks.mattjarrett.dev.
 # launchpad-api: reads Loki for the sandbox map on the Launchpad home page.
-# Node addresses: kubelet probes, and the API server reaching the operator webhook.
-#   kube-router matches on address alone, so these are each node's cni0 bridge,
-#   the first address of its pod CIDR. Re-check them if a node is rebuilt.
-#   10.42.0.0 is ctrl-1's flannel address, which the API server uses for pods on other nodes.
+# Control-plane node: the API server reaching the operator webhook.
+# Kubelet probes come from the pod's own node, which Cilium always allows.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -55,12 +53,4 @@ spec:
           port: 3100
     - from:
         - ipBlock:
-            cidr: 10.42.0.0/32
-        - ipBlock:
-            cidr: 10.42.0.1/32
-        - ipBlock:
-            cidr: 10.42.1.1/32
-        - ipBlock:
-            cidr: 10.42.3.1/32
-        - ipBlock:
-            cidr: 10.42.5.1/32
+            cidr: 192.168.10.141/32
