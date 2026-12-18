@@ -1,5 +1,10 @@
 # Every node in workloads-prod-a.
-# secrets.yaml lives in Parameter Store, never in git.
+# secrets.yaml lives in Parameter Store, never in git, one section per parameter under
+# /talos/workloads-prod-a/secrets/. The service-account key alone is over 4 KB.
+# /talos/ sits outside /homelab/, so External Secrets can't read the cluster's root keys.
+#   get() { aws ssm get-parameter --name /talos/workloads-prod-a/secrets/$1 --with-decryption --output json | jq -j .Parameter.Value; }
+#   { get cluster; get secrets; get trustdinfo; echo certs:
+#     for c in etcd k8s k8saggregator k8sserviceaccount os; do get certs-$c; done; } > secrets.yaml
 #   talosctl gen config workloads-prod-a https://192.168.10.131:6443 --with-secrets secrets.yaml \
 #     --config-patch @common.yaml --config-patch-control-plane @controlplane.yaml \
 #     --config-patch-worker @worker.yaml
