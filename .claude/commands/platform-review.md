@@ -45,8 +45,7 @@ Delete a line when the thing it covers leaves the code.
 - Renovate chart bumps automerge unreviewed: the 7-day wait is the defence.
 - Stuck-state alerts wait 15m: the longest normal sync is 5 minutes, and the longest XR start is 3 minutes.
 - A graph router admits any meshed caller that declares it: both graphs already serve the same data on a `local.lab` host.
-- Five AWS provider pods for about 10 AWS objects: guest sandboxes need every provider live, and ctrl-1 has the memory.
-- The k3s `GOMEMLIMIT` on ctrl-1: it saves about 2Gi, and live data sits under half the cap.
+- Five AWS provider pods for about 10 AWS objects: guest sandboxes need every provider live, and the nodes have the memory.
 - A Spa answers 200 with the app shell for an unknown path with no dot: the page holds nothing private, and the `$probe` rule covers the alert's words.
 
 ## Reviewers
