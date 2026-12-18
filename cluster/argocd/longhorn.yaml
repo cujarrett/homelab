@@ -20,9 +20,14 @@ spec:
             # Every worker VM runs on node 1 until node 2 arrives.
             defaultReplicaCount: 1
             storageMinimalAvailablePercentage: 10
+            # The second disk holds only Longhorn, so none of it is set aside.
+            storageReservedPercentageForDefaultDisk: 0
             # At 0, volumes stay on the old engine after a chart upgrade,
             # and each node keeps a second instance manager running for them.
             concurrentAutomaticEngineUpgradePerNodeLimit: 1
+          # The chart's own longhorn class, kept to longhorn-retain's copy count.
+          persistence:
+            defaultClassReplicaCount: 1
           # Measured 190-230Mi steady, 420Mi peak.
           # No limit, because an OOM-killed manager stalls every volume operation on that node.
           longhornManager:
