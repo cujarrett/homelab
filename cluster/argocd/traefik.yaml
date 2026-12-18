@@ -23,7 +23,8 @@ spec:
                 default: true
               protocol: TCP
           service:
-            type: ClusterIP
+            spec:
+              type: ClusterIP
           providers:
             kubernetesGateway:
               enabled: true
@@ -101,6 +102,10 @@ spec:
               addEntryPointsLabels: true
               addRoutersLabels: true
               addServicesLabels: true
+    # Gateway API CRDs. Talos installs none.
+    - repoURL: https://github.com/kubernetes-sigs/gateway-api.git
+      targetRevision: v1.7.0
+      path: config/crd/standard
     - repoURL: https://github.com/cujarrett/homelab.git
       targetRevision: homelab-2
       path: cluster/traefik
@@ -112,3 +117,6 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    # The CRDs are too large for a client-side apply.
+    syncOptions:
+      - ServerSideApply=true
