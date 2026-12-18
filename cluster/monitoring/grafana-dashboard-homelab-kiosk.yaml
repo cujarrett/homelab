@@ -97,26 +97,6 @@ data:
                         {
                             "matcher": {
                                 "id": "byName",
-                                "options": "Temp"
-                            },
-                            "properties": [
-                                {
-                                    "id": "unit",
-                                    "value": "celsius"
-                                },
-                                {
-                                    "id": "min",
-                                    "value": 40
-                                },
-                                {
-                                    "id": "max",
-                                    "value": 85
-                                }
-                            ]
-                        },
-                        {
-                            "matcher": {
-                                "id": "byName",
                                 "options": "Up"
                             },
                             "properties": [
@@ -177,27 +157,26 @@ data:
                     {
                         "instant": true,
                         "expr": "100 - (avg(rate(node_cpu_seconds_total{mode=\"idle\"}[3m]) * on(instance) group_left() max by(instance)(node_uname_info{nodename=\"$node\"})) * 100)",
-                        "legendFormat": "CPU"
+                        "legendFormat": "CPU",
+                        "refId": "A"
                     },
                     {
                         "instant": true,
                         "expr": "(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 * on(instance) group_left() max by(instance)(node_uname_info{nodename=\"$node\"})",
-                        "legendFormat": "Mem"
-                    },
-                    {
-                        "instant": true,
-                        "expr": "node_hwmon_temp_celsius{chip=\"thermal_thermal_zone0\",sensor=\"temp0\"} * on(instance) group_left() max by(instance)(node_uname_info{nodename=\"$node\"})",
-                        "legendFormat": "Temp"
+                        "legendFormat": "Mem",
+                        "refId": "B"
                     },
                     {
                         "instant": true,
                         "expr": "count(kube_pod_info{node=\"$node\"})",
-                        "legendFormat": "Pods"
+                        "legendFormat": "Pods",
+                        "refId": "C"
                     },
                     {
                         "instant": true,
                         "expr": "(time() - node_boot_time_seconds * on(instance) group_left() max by(instance)(node_uname_info{nodename=\"$node\"})) * on() sum(kube_node_status_condition{condition=\"Ready\",status=\"true\",node=\"$node\"})",
-                        "legendFormat": "Up"
+                        "legendFormat": "Up",
+                        "refId": "D"
                     }
                 ],
                 "repeat": "node",

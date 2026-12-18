@@ -110,26 +110,6 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Temp"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "celsius"
-                  },
-                  {
-                    "id": "min",
-                    "value": 40
-                  },
-                  {
-                    "id": "max",
-                    "value": 85
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
                   "options": "Up"
                 },
                 "properties": [
@@ -228,13 +208,6 @@ data:
               "refId": "B"
             },
             {
-              "editorMode": "code",
-              "expr": "node_hwmon_temp_celsius{chip=\"thermal_thermal_zone0\",sensor=\"temp0\"} * on(instance) group_left() max by(instance)(node_uname_info{nodename=\"$node\"})",
-              "instant": true,
-              "legendFormat": "Temp",
-              "refId": "D"
-            },
-            {
               "expr": "count(kube_pod_info{node=\"$node\"})",
               "instant": true,
               "legendFormat": "Pods",
@@ -244,7 +217,7 @@ data:
               "expr": "(time() - node_boot_time_seconds * on(instance) group_left() max by(instance)(node_uname_info{nodename=\"$node\"})) * on() sum(kube_node_status_condition{condition=\"Ready\",status=\"true\",node=\"$node\"})",
               "instant": true,
               "legendFormat": "Up",
-              "refId": "F"
+              "refId": "D"
             }
           ],
           "title": "$node",
@@ -1044,7 +1017,7 @@ data:
           "pluginVersion": "13.2.3",
           "targets": [
             {
-              "expr": "(rate(node_network_receive_bytes_total{device=\"eth0\"}[5m])) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
+              "expr": "(rate(node_network_receive_bytes_total{device=~\"en.+|eth[0-9]+\"}[5m])) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
               "legendFormat": "{{nodename}}",
               "refId": "A"
             }
@@ -1137,7 +1110,7 @@ data:
           "pluginVersion": "13.2.3",
           "targets": [
             {
-              "expr": "(rate(node_network_transmit_bytes_total{device=\"eth0\"}[5m])) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
+              "expr": "(rate(node_network_transmit_bytes_total{device=~\"en.+|eth[0-9]+\"}[5m])) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
               "legendFormat": "{{nodename}}",
               "refId": "A"
             }
@@ -1236,12 +1209,12 @@ data:
           "pluginVersion": "13.2.3",
           "targets": [
             {
-              "expr": "(max by(instance)(label_replace(rate(node_network_receive_bytes_total{device=\"eth0\"}[5m]), \"dir\", \"rx\", \"\", \"\") or label_replace(rate(node_network_transmit_bytes_total{device=\"eth0\"}[5m]), \"dir\", \"tx\", \"\", \"\")) / max by(instance)(node_network_speed_bytes{device=\"eth0\"})) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
+              "expr": "(max by(instance)(label_replace(rate(node_network_receive_bytes_total{device=~\"en.+|eth[0-9]+\"}[5m]), \"dir\", \"rx\", \"\", \"\") or label_replace(rate(node_network_transmit_bytes_total{device=~\"en.+|eth[0-9]+\"}[5m]), \"dir\", \"tx\", \"\", \"\")) / 312500000) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
               "legendFormat": "{{nodename}}",
               "refId": "A"
             }
           ],
-          "description": "Busier direction of each node's link, as a share of its speed. Above 80% for long stretches means the network slows storage rebuilds and VM moves.",
+          "description": "Busier direction of each node's traffic, as a share of the Proxmox node's 2.5 Gb/s link. Above 80% for long stretches means the network slows storage rebuilds and VM moves.",
           "title": "Network Link Used per Node",
           "type": "timeseries"
         },
@@ -2841,12 +2814,12 @@ data:
           "pluginVersion": "13.2.3",
           "targets": [
             {
-              "expr": "(node_thermal_zone_temp{type=\"cpu-thermal\"}) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
+              "expr": "max by(nodename)(node_hwmon_temp_celsius{job=\"proxmox-hosts\",chip=~\".*:18_3\",sensor=\"temp1\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"})",
               "legendFormat": "{{nodename}}",
               "refId": "A"
             }
           ],
-          "title": "CPU Temperature per Node",
+          "title": "CPU Temperature per Proxmox Node",
           "type": "timeseries"
         },
         {

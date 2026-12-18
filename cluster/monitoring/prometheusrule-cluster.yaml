@@ -46,10 +46,11 @@ spec:
             description: >-
               Find the heaviest pods with `k top pods -A --sort-by=memory`.
 
-        # Pi 5 soft-throttles around 80C; 65C leaves headroom while still catching a trend early.
+        # The Proxmox nodes' Ryzen CPUs throttle near 100C.
+        # 85C for 15 minutes catches a failing fan before that.
         - alert: NodeOvertemp
           expr: |
-            node_hwmon_temp_celsius{chip="thermal_thermal_zone0", sensor="temp0"} > 65
+            node_hwmon_temp_celsius{job="proxmox-hosts", chip=~".*:18_3", sensor="temp1"} > 85
           for: 15m
           labels:
             audience: cluster
@@ -58,8 +59,8 @@ spec:
             dashboard_url: "https://grafana.local.lab/d/homelab-mbp/homelab"
             summary: "{{ $labels.instance }} CPU temp is {{ $value | printf \"%.1f\" }}C"
             description: >-
-              Check airflow and case fans on the node. Confirm current temp with
-              `curl -s http://{{ $labels.instance }}/metrics | grep thermal_zone0`.
+              Check airflow and the node's fan. Confirm current temp with
+              `curl -s http://{{ $labels.instance }}/metrics | grep 18_3`.
 
         # A Job whose pod failed and that cannot start a retry (missing ServiceAccount,
         # quota, admission denial) sits "running" with nothing running. KubeJobFailed
