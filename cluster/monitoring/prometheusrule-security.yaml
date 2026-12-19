@@ -126,8 +126,8 @@ spec:
             (homelab:security_open_node_updates:count - homelab:security_overdue_node_updates:count)
             + homelab:security_open_image_cves:count
         # Renovate holds each release 7 days.
-        # A group restarts that wait whenever one of its updates gets a newer release.
-        # 14 days allows two back-to-back releases, so past that the update needs a person.
+        # 9 days leaves 2 days of slack, so past that the update likely needs a person.
+        # A group restarts its wait when one of its updates gets a newer release, so a busy group can pass 9 with nothing stuck.
         # Most often the source publishes no release date, and the update waits for a tick on the Dependency Dashboard.
         # Days held: 6h samples over the last 30 days, divided by 4.
         - alert: RenovateUpdateHeld
@@ -135,7 +135,7 @@ spec:
             (
               count_over_time((max by (repo, update) (github_exporter_renovate_pending))[30d:6h]) / 4
               and on (repo, update) max by (repo, update) (github_exporter_renovate_pending)
-            ) > 14
+            ) > 9
           labels:
             audience: cluster
             severity: warning
