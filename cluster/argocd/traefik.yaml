@@ -13,18 +13,17 @@ spec:
         releaseName: traefik
         values: |
           ports:
-            web:
-              hostPort: 80
-            websecure:
-              hostPort: 443
             metrics:
               port: 9100
               expose:
                 default: true
               protocol: TCP
+          # AdGuard points *.local.lab here.
           service:
+            annotations:
+              lbipam.cilium.io/ips: 192.168.10.210
             spec:
-              type: ClusterIP
+              type: LoadBalancer
           providers:
             kubernetesGateway:
               enabled: true

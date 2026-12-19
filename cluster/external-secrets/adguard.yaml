@@ -1,0 +1,20 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: adguard-config
+  namespace: adguard
+spec:
+  secretStoreRef: {kind: ClusterSecretStore, name: aws-parameter-store}
+  target:
+    name: adguard-config
+    template:
+      engineVersion: v2
+      templateFrom:
+        - configMap:
+            name: adguard-config-template
+            items:
+              - key: AdGuardHome.yaml
+                templateAs: Values
+  data:
+    - secretKey: passwordHash
+      remoteRef: {key: /homelab/adguard/password-hash}
