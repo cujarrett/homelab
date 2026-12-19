@@ -269,7 +269,6 @@ Each dashboard is a ConfigMap named `grafana-dashboard-*.yaml` in [cluster/monit
 | Rule | Detail |
 |---|---|
 | Colors | Follow [Dashboard Colors](../cluster/monitoring/dashboard-colors.md). Green, yellow and red mean health. Everything else uses blues and purples |
-| Pi kiosk | 1424×280. Panels are 5 grid units tall (`"h": 5`). Stat targets use `"instant": true`, because range queries crash the Pi. Its playlist is `adc6g24`, set in the Grafana UI |
 | Node 1 kiosk | 1280×400. Canvas pages in [grafana-dashboards-kiosk.yaml](../cluster/monitoring/grafana-dashboards-kiosk.yaml), each 9 grid units tall. Each page picks its own palette |
 | Node 1 playlist | [grafana-playlist-kiosk.yaml](../cluster/monitoring/grafana-playlist-kiosk.yaml). A sync hook applies it, and overwrites edits made in the Grafana UI |
 
