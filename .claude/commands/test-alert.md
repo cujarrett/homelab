@@ -35,8 +35,8 @@ To see the whole tree: `amtool config routes --alertmanager.url=http://localhost
 Take a baseline first. The counter never resets, so only the change proves delivery.
 
 ```bash
-kubectl exec -n monitoring $POD -c alertmanager -- sh -c \
-  'wget -qO- http://localhost:9093/metrics' | grep '^alertmanager_notifications_total{integration="discord"}'
+kubectl get --raw /api/v1/namespaces/monitoring/services/monitoring-kube-prometheus-alertmanager:9093/proxy/metrics \
+  | grep '^alertmanager_notifications_total{integration="discord"}'
 ```
 
 Send one per channel. Always set `--end`, or the alert stays active until silenced.
