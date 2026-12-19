@@ -1,0 +1,87 @@
+# The rack display's Grafana playlist, kept in git.
+# Grafana has no file provisioning for playlists, so a sync hook applies it through Grafana's API.
+# Edits made in the Grafana UI are overwritten on the next sync.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-playlist-kiosk
+  namespace: monitoring
+data:
+  playlist.json: |-
+    {
+      "apiVersion": "playlist.grafana.app/v1",
+      "kind": "Playlist",
+      "metadata": {"name": "kiosk"},
+      "spec": {
+        "title": "Kiosk",
+        "interval": "30s",
+        "items": [
+          {"type": "dashboard_by_uid", "value": "kiosk-rack"},
+          {"type": "dashboard_by_uid", "value": "kiosk-cluster"},
+          {"type": "dashboard_by_uid", "value": "kiosk-pods"},
+          {"type": "dashboard_by_uid", "value": "kiosk-health"},
+          {"type": "dashboard_by_uid", "value": "kiosk-capacity"},
+          {"type": "dashboard_by_uid", "value": "kiosk-network"},
+          {"type": "dashboard_by_uid", "value": "kiosk-activity"},
+          {"type": "dashboard_by_uid", "value": "kiosk-stars"}
+        ]
+      }
+    }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: grafana-playlist-kiosk
+  namespace: monitoring
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    # Deleted once it succeeds, so Trivy stops reporting CVEs in an image nothing runs.
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: apply
+          image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+          command: [sh, -ec]
+          # Grafana rejects an update without the stored resourceVersion, so it is read first.
+          args:
+            - |
+              url=http://monitoring-grafana.monitoring.svc/apis/playlist.grafana.app/v1/namespaces/default/playlists
+              auth="$GF_USER:$GF_PASSWORD"
+              rv=$(curl -sS --retry 10 --retry-all-errors --retry-delay 6 -u "$auth" "$url/kiosk" \
+                | sed -n 's/.*"resourceVersion": *"\([^"]*\)".*/\1/p' | head -1)
+              if [ -z "$rv" ]; then
+                curl -sSf -u "$auth" -H 'content-type: application/json' -X POST "$url" -d @/playlist/playlist.json
+              else
+                sed "s/\"metadata\": {\"name\": \"kiosk\"}/\"metadata\": {\"name\": \"kiosk\", \"resourceVersion\": \"$rv\"}/" \
+                  /playlist/playlist.json > /tmp/playlist.json
+                curl -sSf -u "$auth" -H 'content-type: application/json' -X PUT "$url/kiosk" -d @/tmp/playlist.json
+              fi
+          env:
+            - name: GF_USER
+              valueFrom: {secretKeyRef: {name: grafana-admin-secret, key: admin-user}}
+            - name: GF_PASSWORD
+              valueFrom: {secretKeyRef: {name: grafana-admin-secret, key: admin-password}}
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 32Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: playlist, mountPath: /playlist, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: playlist
+          configMap: {name: grafana-playlist-kiosk}
+        - name: tmp
+          emptyDir: {}

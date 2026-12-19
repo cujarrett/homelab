@@ -4,12 +4,13 @@ Green, yellow and red mean health, and nothing else uses them. That way a wall o
 
 ## The rule
 
-Health colors answer "is something wrong?". Every other panel answers "how much?" and gets a cool color.
+Health colors answer "is something wrong?". Every other panel answers "how much?" or "which one?" and gets cyan, blue, magenta or white.
 
 | Case | Rule |
 |---|---|
 | Health ramp | Green, yellow, orange, red. Only on panels that say something is fine, degrading or broken. |
-| Magnitude | The blue and purple family. For counts, rates, durations, bytes, money and uptime. |
+| Magnitude | Blue. For counts, rates, durations, bytes, money and uptime. |
+| Identity | Cyan, blue, magenta and white. For telling things apart, such as sites, nodes or series. Four at most on one page. |
 | Never green | A number that is never "bad". A green pod count trains the eye to ignore green. |
 
 ## The palette
@@ -19,9 +20,14 @@ The health family never overlaps the others.
 | Family | Colors | Used for |
 |---|---|---|
 | Health | `green` → `yellow` → `orange` → `red` | Up/down, ready/not ready, saturation, error rate and capacity remaining. |
-| Magnitude | `blue`, `purple`, `light-blue`, `dark-blue`, `light-purple`, `super-light-blue`, `continuous-BlPu`, `continuous-purples` | Plain values, and per-site or per-series identity colors. |
+| Magnitude | `blue`, `continuous-blues` | Plain values. A gradient stays inside one color. |
+| Identity | cyan `#38e1ff`, blue `#3d6bff`, magenta `#ff4fd8`, white `#f1f5fb` | Per-site, per-node or per-series colors. Gray `#5b6678` for "other" or "free". |
 | Neutral | `text` | A value with no scale. A name, an ID, or a state that is neither good nor bad. |
 | Commit type | `feat` blue `#3778f5`, `fix` pink `#e64887`, `docs` purple `#983dbc`, `perf` cyan `#1cb0c2`, any other type slate `#4a4f57` | Which kind of work a change was. Never a scale and never health. Every pair stays apart for colorblind readers, so stacked bars group other types as "other". |
+
+Purple is out of the identity colors. Next to blue it reads as the same color, and colorblind readers see no difference at all.
+These three and white are the only non-health colors that stay apart from each other and from green, yellow and red.
+A fifth thing shares a color with its kind, such as three workers in cyan with a gap between them and a label on each.
 
 Multi-series time series on `palette-classic` are exempt. That palette says "which series", not "how healthy". The exemption ends once a series color is set by hand. A hand-set `fixedColor` follows the rule, unless the series is a status (2xx/3xx/4xx/5xx, mTLS vs plaintext).
 
@@ -40,7 +46,7 @@ Health, so the ramp applies:
 | Capacity against a hard limit | Guest workspaces against the five fixed slots. |
 | Latency against a target | p99 over a threshold. |
 
-Not health, so blue and purple apply:
+Not health, so blue or an identity color applies:
 
 | Kind | Examples |
 |---|---|
@@ -58,9 +64,10 @@ The panel type sets the mechanism. The rule above sets the family.
 | Panel | Health | Magnitude |
 |---|---|---|
 | `stat` | `thresholds` mode with green/yellow/red steps | `color: { mode: fixed, fixedColor: blue }`, no thresholds |
-| `bargauge`, `gauge` | `thresholds` mode with green/yellow/red steps | `continuous-BlPu` |
-| Table cell background | threshold steps on the field override | `continuous-BlPu` on the field override |
-| `timeseries` | explicit `fixedColor` per status series | `palette-classic`, or explicit blue/purple per series |
+| `bargauge`, `gauge` | `thresholds` mode with green/yellow/red steps | `continuous-blues`, or one fixed color |
+| Table cell background | threshold steps on the field override | `continuous-blues` on the field override |
+| `timeseries` | explicit `fixedColor` per status series | `palette-classic`, or an identity color per series |
+| Kiosk tile | the number takes the health color | a white number, with the page's one accent color on the tile's bar |
 
 Stat panels with `colorMode: background` color the whole tile, so they matter most. A solid green tile is the strongest "all fine" signal on the wall.
 

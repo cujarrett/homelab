@@ -268,10 +268,9 @@ Each dashboard is a ConfigMap named `grafana-dashboard-*.yaml` in [cluster/monit
 
 | Rule | Detail |
 |---|---|
-| Colors | Follow [Dashboard Colors](../cluster/monitoring/dashboard-colors.md). Green, yellow and red mean health. Everything else uses blues and purples |
-| Kiosk panel height | Exactly 5 grid units (`"h": 5`) to fit the 1U display |
-| Kiosk stat targets | `"instant": true`. Range queries crash the Pi |
-| Kiosk playlist | Add the dashboard to `adc6g24` in the Grafana UI. Git does not provision the playlist |
+| Colors | Follow [Dashboard Colors](../cluster/monitoring/dashboard-colors.md). Green, yellow and red mean health. Everything else uses cyan, blue, magenta or white |
+| Node 1 kiosk | 1280×400. Canvas pages in [grafana-dashboards-kiosk.yaml](../cluster/monitoring/grafana-dashboards-kiosk.yaml), each 10 grid units tall, which fills the screen. Each page picks its own palette. The kiosk URL ends `?kiosk&hideLogo=true` to hide Grafana's badge |
+| Node 1 playlist | [grafana-playlist-kiosk.yaml](../cluster/monitoring/grafana-playlist-kiosk.yaml). A sync hook applies it, and overwrites edits made in the Grafana UI |
 
 ### Traefik Prometheus label quirk
 
