@@ -15,8 +15,6 @@ spec:
           ports:
             metrics:
               port: 9100
-              expose:
-                default: true
               protocol: TCP
           # AdGuard points *.local.lab here.
           service:
@@ -24,6 +22,8 @@ spec:
               lbipam.cilium.io/ips: 192.168.10.210
             spec:
               type: LoadBalancer
+              # Keeps each visitor's own IP. Every worker runs a Traefik pod, so any can answer.
+              externalTrafficPolicy: Local
           providers:
             kubernetesGateway:
               enabled: true
@@ -98,6 +98,9 @@ spec:
           metrics:
             prometheus:
               entryPoint: metrics
+              # Its own ClusterIP Service, so metrics stay off the LAN address.
+              service:
+                enabled: true
               addEntryPointsLabels: true
               addRoutersLabels: true
               addServicesLabels: true
