@@ -3,13 +3,13 @@ kind: Namespace
 metadata:
   name: adguard
 ---
-# AdGuard's whole config. External Secrets fills in the password hash
-# and writes the finished file to the adguard-config Secret.
+# AdGuard's whole config. Reloader restarts AdGuard when it changes.
+# The init container fills in the password hash at start.
 # Settings changed in the UI last until the next restart.
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: adguard-config-template
+  name: adguard-config
   namespace: adguard
 data:
   AdGuardHome.yaml: |
@@ -28,7 +28,7 @@ data:
       session_ttl: 30d
     users:
       - name: admin
-        password: "{{ .passwordHash }}"
+        password: "PASSWORD_HASH"
     auth_attempts: 5
     block_auth_min: 15
     http_proxy: ""
@@ -260,7 +260,16 @@ spec:
       initContainers:
         - name: copy-config
           image: adguard/adguardhome:v1.0.2@sha256:bf07bd1fcdc47c4b5878897442d77ff8ed103de9cbe65c6b1d868829bf86d152
-          command: [cp, /config/AdGuardHome.yaml, /opt/adguardhome/conf/AdGuardHome.yaml]
+          command:
+            - sh
+            - -c
+            - sed "s|PASSWORD_HASH|$PASSWORD_HASH|" /config/AdGuardHome.yaml > /opt/adguardhome/conf/AdGuardHome.yaml
+          env:
+            - name: PASSWORD_HASH
+              valueFrom:
+                secretKeyRef:
+                  name: adguard-password-hash
+                  key: passwordHash
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -308,8 +317,8 @@ spec:
               mountPath: /opt/adguardhome/conf
       volumes:
         - name: config
-          secret:
-            secretName: adguard-config
+          configMap:
+            name: adguard-config
         - name: conf
           emptyDir: {}
         - name: work
