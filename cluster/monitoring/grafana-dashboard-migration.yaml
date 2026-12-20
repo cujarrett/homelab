@@ -1,0 +1,83 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-migration
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  migration.json: |-
+    {
+      "title": "Homelab 1 to 2 Move",
+      "uid": "migration",
+      "editable": true,
+      "graphTooltip": 0,
+      "time": { "from": "now-6h", "to": "now" },
+      "refresh": "30s",
+      "schemaVersion": 38,
+      "panels": [
+        {
+          "id": 1, "type": "stat", "title": "",
+          "gridPos": {"x": 0, "y": 0, "w": 6, "h": 5},
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "none", "textMode": "value_and_name", "justifyMode": "center", "text": {"titleSize": 16, "valueSize": 64}},
+          "fieldConfig": {"defaults": {"displayName": "Cloud resources not ready", "unit": "short", "decimals": 0, "noValue": "0", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}},
+          "targets": [{"expr": "count(platform_managed_ready == 0) or vector(0)", "legendFormat": "not ready", "refId": "A", "instant": true}]
+        },
+        {
+          "id": 2, "type": "stat", "title": "",
+          "gridPos": {"x": 6, "y": 0, "w": 6, "h": 5},
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "none", "textMode": "value_and_name", "justifyMode": "center", "text": {"titleSize": 16, "valueSize": 64}},
+          "fieldConfig": {"defaults": {"displayName": "Apps not synced yet", "unit": "short", "decimals": 0, "noValue": "0", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 1}]}}},
+          "targets": [{"expr": "count(argocd_app_info{sync_status!=\"Synced\"}) or vector(0)", "legendFormat": "out of sync", "refId": "A", "instant": true}]
+        },
+        {
+          "id": 3, "type": "stat", "title": "",
+          "gridPos": {"x": 12, "y": 0, "w": 6, "h": 5},
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "none", "textMode": "value_and_name", "justifyMode": "center", "text": {"titleSize": 16, "valueSize": 64}},
+          "fieldConfig": {"defaults": {"displayName": "Apps not healthy", "unit": "short", "decimals": 0, "noValue": "0", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}},
+          "targets": [{"expr": "count(argocd_app_info{health_status!~\"Healthy|Missing\"}) or vector(0)", "legendFormat": "not healthy", "refId": "A", "instant": true}]
+        },
+        {
+          "id": 4, "type": "stat", "title": "",
+          "gridPos": {"x": 18, "y": 0, "w": 6, "h": 5},
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "none", "textMode": "value_and_name", "justifyMode": "center", "text": {"titleSize": 16, "valueSize": 64}},
+          "fieldConfig": {"defaults": {"displayName": "Pods not ready", "unit": "short", "decimals": 0, "noValue": "0", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}},
+          "targets": [{"expr": "count(kube_pod_status_ready{condition=\"true\"} == 0 unless on (namespace, pod) kube_pod_status_phase{phase=\"Succeeded\"} == 1) or vector(0)", "legendFormat": "not ready", "refId": "A", "instant": true}]
+        },
+        {
+          "id": 5, "type": "table", "title": "Apps still to move or fix",
+          "gridPos": {"x": 0, "y": 5, "w": 8, "h": 14},
+          "targets": [{"expr": "argocd_app_info{sync_status!=\"Synced\"} or argocd_app_info{health_status!=\"Healthy\"}", "format": "table", "refId": "A", "instant": true}],
+          "transformations": [{"id": "filterFieldsByName", "options": {"include": {"names": ["name", "sync_status", "health_status"]}}}],
+          "fieldConfig": {"defaults": {}, "overrides": [
+            {"matcher": {"id": "byName", "options": "name"}, "properties": [{"id": "displayName", "value": "App"}]},
+            {"matcher": {"id": "byName", "options": "sync_status"}, "properties": [{"id": "displayName", "value": "Sync"}]},
+            {"matcher": {"id": "byName", "options": "health_status"}, "properties": [{"id": "displayName", "value": "Health"}]}
+          ]},
+          "options": {"showHeader": true, "sortBy": [{"displayName": "App", "desc": false}]}
+        },
+        {
+          "id": 6, "type": "table", "title": "Cloud resources not ready",
+          "gridPos": {"x": 8, "y": 5, "w": 8, "h": 14},
+          "targets": [{"expr": "platform_managed_ready == 0", "format": "table", "refId": "A", "instant": true}],
+          "transformations": [{"id": "filterFieldsByName", "options": {"include": {"names": ["exported_namespace", "kind", "name"]}}}],
+          "fieldConfig": {"defaults": {}, "overrides": [
+            {"matcher": {"id": "byName", "options": "exported_namespace"}, "properties": [{"id": "displayName", "value": "Namespace"}]},
+            {"matcher": {"id": "byName", "options": "kind"}, "properties": [{"id": "displayName", "value": "Kind"}]},
+            {"matcher": {"id": "byName", "options": "name"}, "properties": [{"id": "displayName", "value": "Name"}]}
+          ]},
+          "options": {"showHeader": true}
+        },
+        {
+          "id": 7, "type": "table", "title": "Pods not ready",
+          "gridPos": {"x": 16, "y": 5, "w": 8, "h": 14},
+          "targets": [{"expr": "kube_pod_status_ready{condition=\"true\"} == 0 unless on (namespace, pod) kube_pod_status_phase{phase=\"Succeeded\"} == 1", "format": "table", "refId": "A", "instant": true}],
+          "transformations": [{"id": "filterFieldsByName", "options": {"include": {"names": ["namespace", "pod"]}}}],
+          "fieldConfig": {"defaults": {}, "overrides": [
+            {"matcher": {"id": "byName", "options": "namespace"}, "properties": [{"id": "displayName", "value": "Namespace"}]},
+            {"matcher": {"id": "byName", "options": "pod"}, "properties": [{"id": "displayName", "value": "Pod"}]}
+          ]},
+          "options": {"showHeader": true, "sortBy": [{"displayName": "Namespace", "desc": false}]}
+        }
+      ]
+    }
