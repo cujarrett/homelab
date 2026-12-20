@@ -350,7 +350,7 @@ data:
           "pluginVersion": "13.2.3",
           "targets": [
             {
-              "expr": "(1 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m]))) * 100",
+              "expr": "(1 - avg(rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[5m]))) * 100",
               "instant": true,
               "legendFormat": "",
               "refId": "A"
@@ -417,7 +417,7 @@ data:
           "pluginVersion": "13.2.3",
           "targets": [
             {
-              "expr": "(1 - sum(node_memory_MemAvailable_bytes) / sum(node_memory_MemTotal_bytes)) * 100",
+              "expr": "(1 - sum(node_memory_MemAvailable_bytes{job=\"node-exporter\"}) / sum(node_memory_MemTotal_bytes{job=\"node-exporter\"})) * 100",
               "instant": true,
               "legendFormat": "",
               "refId": "A"
@@ -645,7 +645,7 @@ data:
           "pluginVersion": "13.2.3",
           "targets": [
             {
-              "expr": "((1 - avg by(instance)(rate(node_cpu_seconds_total{mode=\"idle\"}[3m]))) * 100) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
+              "expr": "((1 - avg by(instance)(rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[3m]))) * 100) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
               "legendFormat": "{{nodename}}",
               "refId": "A"
             }
@@ -738,7 +738,7 @@ data:
           "pluginVersion": "13.2.3",
           "targets": [
             {
-              "expr": "((1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
+              "expr": "((1 - node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"}) * 100) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
               "legendFormat": "{{nodename}}",
               "refId": "A"
             }
@@ -2606,7 +2606,7 @@ data:
           "targets": [
             {
               "editorMode": "code",
-              "expr": "((1 - node_filesystem_avail_bytes{mountpoint=\"/\", fstype!~\"tmpfs|rootfs|overlay\"} / node_filesystem_size_bytes{mountpoint=\"/\", fstype!~\"tmpfs|rootfs|overlay\"}) * 100) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
+              "expr": "((1 - node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=\"/var\", fstype!~\"tmpfs|rootfs|overlay\"} / node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=\"/var\", fstype!~\"tmpfs|rootfs|overlay\"}) * 100) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info)",
               "legendFormat": "{{nodename}}",
               "range": true,
               "refId": "A"
@@ -3672,6 +3672,321 @@ data:
             }
           ],
           "type": "barchart"
+        },
+        {
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "max": 100,
+              "min": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": 0
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 70
+                  },
+                  {
+                    "color": "red",
+                    "value": 90
+                  }
+                ]
+              },
+              "unit": "percent"
+            }
+          },
+          "gridPos": {
+            "h": 3,
+            "w": 4,
+            "x": 0,
+            "y": 6
+          },
+          "id": 938,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showPercentChange": false,
+            "text": {
+              "valueSize": 40
+            },
+            "textMode": "auto",
+            "wideLayout": true
+          },
+          "pluginVersion": "13.2.3",
+          "targets": [
+            {
+              "expr": "100 * (1 - avg by(nodename)(rate(node_cpu_seconds_total{job=\"proxmox-hosts\",mode=\"idle\"}[5m]) * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"}))",
+              "instant": true,
+              "legendFormat": "{{nodename}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Hardware CPU",
+          "type": "stat"
+        },
+        {
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "max": 100,
+              "min": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": 0
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 80
+                  },
+                  {
+                    "color": "red",
+                    "value": 90
+                  }
+                ]
+              },
+              "unit": "percent"
+            }
+          },
+          "gridPos": {
+            "h": 3,
+            "w": 4,
+            "x": 4,
+            "y": 6
+          },
+          "id": 939,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showPercentChange": false,
+            "text": {
+              "valueSize": 40
+            },
+            "textMode": "auto",
+            "wideLayout": true
+          },
+          "pluginVersion": "13.2.3",
+          "targets": [
+            {
+              "expr": "100 * (1 - max by(nodename)(node_memory_MemAvailable_bytes{job=\"proxmox-hosts\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"}) / max by(nodename)(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"}))",
+              "instant": true,
+              "legendFormat": "{{nodename}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Hardware Memory",
+          "type": "stat"
+        },
+        {
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": 0
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 75
+                  },
+                  {
+                    "color": "red",
+                    "value": 85
+                  }
+                ]
+              },
+              "unit": "celsius"
+            }
+          },
+          "gridPos": {
+            "h": 3,
+            "w": 4,
+            "x": 8,
+            "y": 6
+          },
+          "id": 940,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showPercentChange": false,
+            "text": {
+              "valueSize": 40
+            },
+            "textMode": "auto",
+            "wideLayout": true
+          },
+          "pluginVersion": "13.2.3",
+          "targets": [
+            {
+              "expr": "max by(nodename)(node_hwmon_temp_celsius{job=\"proxmox-hosts\",chip=~\".*:18_3\",sensor=\"temp1\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"})",
+              "instant": true,
+              "legendFormat": "{{nodename}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Hardware Temperature",
+          "type": "stat"
+        },
+        {
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": 0
+                  }
+                ]
+              },
+              "unit": "Bps"
+            }
+          },
+          "gridPos": {
+            "h": 3,
+            "w": 6,
+            "x": 0,
+            "y": 9
+          },
+          "id": 942,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showPercentChange": false,
+            "text": {
+              "valueSize": 40
+            },
+            "textMode": "auto",
+            "wideLayout": true
+          },
+          "pluginVersion": "13.2.3",
+          "targets": [
+            {
+              "expr": "sum by(nodename)(rate(node_network_receive_bytes_total{job=\"proxmox-hosts\",device=\"vmbr0\"}[5m]) * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"})",
+              "instant": true,
+              "legendFormat": "{{nodename}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Hardware Network In",
+          "type": "stat"
+        },
+        {
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": 0
+                  }
+                ]
+              },
+              "unit": "Bps"
+            }
+          },
+          "gridPos": {
+            "h": 3,
+            "w": 6,
+            "x": 6,
+            "y": 9
+          },
+          "id": 943,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showPercentChange": false,
+            "text": {
+              "valueSize": 40
+            },
+            "textMode": "auto",
+            "wideLayout": true
+          },
+          "pluginVersion": "13.2.3",
+          "targets": [
+            {
+              "expr": "sum by(nodename)(rate(node_network_transmit_bytes_total{job=\"proxmox-hosts\",device=\"vmbr0\"}[5m]) * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"})",
+              "instant": true,
+              "legendFormat": "{{nodename}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Hardware Network Out",
+          "type": "stat"
         }
       ],
       "preload": false,
