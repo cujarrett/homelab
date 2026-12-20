@@ -4,5 +4,3 @@
 
 - `/` goes to `mattjarrett.dev/blog`.
 - Every other path keeps its slug, so `/automerge/` goes to `mattjarrett.dev/automerge/`.
-
-Old posts are archived in [cujarrett/blog-backups](https://github.com/cujarrett/blog-backups).

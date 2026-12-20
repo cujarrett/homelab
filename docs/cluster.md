@@ -63,7 +63,7 @@ SSH: `ssh pi@192.168.10.10x`.
 - GraphQL
   - Two installs, `apollo-operator-test` and `apollo-operator-prod`. Each has its own key and watches only its own lane.
   - Chart: `registry-1.docker.io/apollograph`.
-  - Router image: `ghcr.io/cujarrett/apollo-router-arm64`. It is built from source, because the official image aborts on a 16K-page kernel.
+  - Router image: `ghcr.io/apollographql/router`.
 - Secrets
   - The `ClusterSecretStore` `aws-parameter-store` signs in as the IAM user `eso-reader`, which reads only `/homelab/`.
   - `aws-eso-creds` is the only hand-created Secret.
