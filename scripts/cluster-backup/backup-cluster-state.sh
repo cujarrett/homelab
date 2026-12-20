@@ -89,18 +89,6 @@ ADGUARD_POD=$(kubectl get pod -n adguard -l app=adguard-home -o jsonpath='{.item
 kubectl exec -n adguard "$ADGUARD_POD" -- cat /opt/adguardhome/conf/AdGuardHome.yaml > "$OUT/adguard-config.yaml" \
   && ok "adguard-config.yaml" || fail "adguard-config.yaml"
 
-# ── Ghost ─────────────────────────────────────────────────────────────────────
-# Use kubectl cp for the SQLite DB (single file, reliable over slow links).
-# Tar images/files/settings separately, skipping logs (large, not needed for restore).
-echo "==> Ghost content"
-GHOST_POD=$(kubectl get pod -n blog -l app=ghost -o jsonpath='{.items[0].metadata.name}')
-
-kubectl cp "blog/${GHOST_POD}:/var/lib/ghost/content/data/ghost.db" "$OUT/ghost.db" \
-  && ok "ghost.db" || fail "ghost.db"
-
-kubectl exec -n blog deploy/ghost -- sh -c 'cd /var/lib/ghost/content && tar czf - --exclude=logs --exclude=lost+found --exclude=public images files settings themes' > "$OUT/ghost-media.tar.gz" \
-  && ok "ghost-media.tar.gz" || fail "ghost-media.tar.gz"
-
 # ── WordPress ─────────────────────────────────────────────────────────────────
 # Every Wordpress XR, in the layout restore-wordpress.sh reads.
 while read -r ns name; do

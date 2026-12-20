@@ -38,7 +38,7 @@ Delete a line when the thing it covers leaves the code.
 - No quota or replica caps: launchpad-api fixes guest sizes, and slots cap the count.
 - DB passwords from the XR UID: the mesh lets only the bound app reach the database.
 - xrs ApplicationSet can cascade-delete: only WordPress holds data, its volumes are retain, and a revert restores the rest.
-- No Longhorn snapshots: 3 replicas cover a dead disk, and WordPress, Ghost and Grafana have backups or live in git.
+- No Longhorn snapshots: 3 replicas cover a dead disk, and WordPress and Grafana have backups or live in git.
 - Ready stays hard-coded on Topic, Subscription, FederatedGraph and the held Api Deployment: kept small on purpose.
 - Public-cloud Sql and Cache: the owner keeps the public cloud flavors. Their IAM scope is still fair game.
 - Spa userAuth and entraApp: unused, kept as a proof of concept for Launchpad.
