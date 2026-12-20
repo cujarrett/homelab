@@ -144,7 +144,7 @@ Workspaces are below. Capitalised names such as Spa and Api are platform XR type
 | `mattjarrett-dev` | Angular SPA (Spa) | `mattjarrett.dev` |
 | `jerks` | Angular SPA (Spa) | `jerks.mattjarrett.dev` |
 | `homelab-stats` | Api, ManagedSecret | Live homelab numbers for `mattjarrett.dev` and `jerks.mattjarrett.dev`. Each site's nginx proxies `/api/stats/` here |
-| `blog` | Ghost (Deployment) | `blog.mattjarrett.dev`. 2Gi content PVC |
+| `blog` | Ghost (Deployment), HTTPRoute | `blog.mattjarrett.dev` redirects to `mattjarrett.dev`. Ghost's 2Gi content PVC |
 | `my-vinyl` | Spa, Api, Cache, ManagedSecret | `myvinyl.mattjarrett.dev` |
 | `js-pollock` | Spa | `jspollock.mattjarrett.dev` |
 | `sump-pump` | Api ×2, Topic, Subscription | IoT sump pump bridge and consumer |
@@ -201,7 +201,7 @@ All of these route through Cloudflare Tunnel. Add one with the `/add-cloudflare-
 | `kentjarrett.com` | WordPress |
 | `mattjarrett.dev` | Static site |
 | `jerks.mattjarrett.dev` | Live map of scanner requests, with `/api/stats/` proxied to `homelab-stats` |
-| `blog.mattjarrett.dev` | Ghost blog |
+| `blog.mattjarrett.dev` | Redirects to the same path on `mattjarrett.dev` |
 | `myvinyl.mattjarrett.dev` | my-vinyl SPA |
 | `jspollock.mattjarrett.dev` | js-pollock SPA |
 | `launchpad.mattjarrett.dev` | Launchpad UI, with `/api/` proxied to the internal BFF |

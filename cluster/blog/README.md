@@ -1,10 +1,11 @@
 # blog
 
-The Ghost blog at `blog.mattjarrett.dev`, served through Cloudflare Tunnel.
+`blog.mattjarrett.dev` redirects to [mattjarrett.dev](https://mattjarrett.dev/blog), where the posts live under the same slugs.
 
 | File | Holds |
 |---|---|
-| `ghost.yaml` | Namespace, PVC, Deployment, Service, HTTPRoute |
+| `ghost.yaml` | Namespace, PVC, Deployment, Service |
+| `redirect.yaml` | HTTPRoute that sends every old blog link to the same path on `mattjarrett.dev` |
 | `ghost-backup.yaml` | CronJob that runs `ghost-backup.py` daily at 02:00 |
 | `ghost-backup.py` | Fetches published posts from the Ghost Content API and commits them to GitHub |
 | `kustomization.yaml` | Puts `ghost-backup.py` into the `ghost-backup-script` ConfigMap |

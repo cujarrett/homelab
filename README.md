@@ -8,7 +8,7 @@ Homelab 2.0 is four Minisforum MS-A2 nodes in a 6U maple rack, running Proxmox V
 
 Node 1 runs now, and one more node arrives about every two weeks. The Raspberry Pi cluster from Homelab 1.0 runs the apps until node 1 takes over. [The plan](https://github.com/cujarrett/homelab/issues/135) has the design, and [the setup checklist](https://github.com/cujarrett/homelab/issues/148) has the progress.
 
-[How I built it (you can too)](https://blog.mattjarrett.dev/homelab/) · [What runs on it](https://github.com/cujarrett/homelab-workspaces) · [Blog about it](https://blog.mattjarrett.dev) · [Nothing here is Novel](./docs/nothing-novel.md)
+[How I built it (you can too)](https://mattjarrett.dev/homelab/) · [What runs on it](https://github.com/cujarrett/homelab-workspaces) · [Blog about it](https://mattjarrett.dev/blog) · [Nothing here is Novel](./docs/nothing-novel.md)
 
 ## Platform Stack
 

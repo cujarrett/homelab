@@ -1,0 +1,30 @@
+# The blog moved to mattjarrett.dev, under the same slugs.
+# /: goes to mattjarrett.dev/blog, the home page opened at its list of posts.
+# Anything else: the same path, so /automerge/ goes to mattjarrett.dev/automerge/.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: blog-redirect
+  namespace: blog
+spec:
+  parentRefs:
+    - {name: traefik-gateway, namespace: kube-system}
+  hostnames: [blog.mattjarrett.dev]
+  rules:
+    - matches:
+        - path: {type: Exact, value: /}
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            hostname: mattjarrett.dev
+            statusCode: 301
+            path: {type: ReplaceFullPath, replaceFullPath: /blog}
+    - matches:
+        - path: {type: PathPrefix, value: /}
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            hostname: mattjarrett.dev
+            statusCode: 301
