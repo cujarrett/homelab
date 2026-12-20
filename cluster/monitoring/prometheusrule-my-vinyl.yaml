@@ -1,0 +1,28 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: my-vinyl
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: my-vinyl
+      interval: 1m
+      rules:
+        # Discogs allows 60 requests a minute per token and answers 429 past that.
+        # Requests per minute, to compare with that limit:
+        #   sum(increase(discogs_requests_total{namespace="my-vinyl"}[2m])) / 2
+        - alert: DiscogsRateLimited
+          expr: |
+            sum(increase(discogs_requests_total{namespace="my-vinyl", status_code="429"}[10m])) > 0
+          # The collection belongs to the app, so its owner gets the alert.
+          labels:
+            audience: workload
+            severity: warning
+          annotations:
+            dashboard_url: "https://grafana.local.lab/d/homelab-namespace-overview/namespace-overview?from=now-1h&to=now&timezone=America%2FChicago&var-namespace=my-vinyl&refresh=30s"
+            summary: "Discogs rate limited my-vinyl-api {{ $value | printf \"%.0f\" }} times in 10 minutes"
+            description: >-
+              Traffic asked Discogs for more than its limit of 60 requests a minute.
+              Visitors saw "Failed to load collection" for those pages.
