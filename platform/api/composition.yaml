@@ -453,16 +453,16 @@ spec:
                         limits:
                           cpu: {{ get $sizeResources "cpuLim" }}
                           memory: {{ get $sizeResources "memLim" }}
-                      # Checks every 2s while starting, so the pod turns Ready within
-                      # seconds of the app being able to serve.
-                      # Readiness then takes over at 10s, since a check can do real work.
+                      # Checks every second while starting, so the pod turns Ready as
+                      # soon as the app can serve.
+                      # Readiness then takes over at 3s, since a check can do real work.
                       # The hour-long limit restarts only an app that never comes up.
                       startupProbe:
                         httpGet:
                           path: {{ $healthCheckPath }}
                           port: {{ $xr.spec.parameters.port | default 8080 }}
-                        periodSeconds: 2
-                        failureThreshold: 1800
+                        periodSeconds: 1
+                        failureThreshold: 3600
                       readinessProbe:
                         httpGet:
                           path: {{ $healthCheckPath }}
