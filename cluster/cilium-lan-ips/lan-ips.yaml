@@ -1,0 +1,23 @@
+# LAN addresses Cilium hands to LoadBalancer Services on workloads-prod-a.
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: lan
+spec:
+  blocks:
+    - cidr: 192.168.10.53/32
+    - start: 192.168.10.210
+      stop: 192.168.10.219
+---
+# Workers answer ARP for those addresses, so the LAN can reach them.
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: lan
+spec:
+  loadBalancerIPs: true
+  interfaces: ["^eth0$"]
+  nodeSelector:
+    matchExpressions:
+      - key: node-role.kubernetes.io/control-plane
+        operator: DoesNotExist

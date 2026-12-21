@@ -38,15 +38,14 @@ Delete a line when the thing it covers leaves the code.
 - No quota or replica caps: launchpad-api fixes guest sizes, and slots cap the count.
 - DB passwords from the XR UID: the mesh lets only the bound app reach the database.
 - xrs ApplicationSet can cascade-delete: only WordPress holds data, its volumes are retain, and a revert restores the rest.
-- No Longhorn snapshots: 3 replicas cover a dead disk, and WordPress, Ghost and Grafana have backups or live in git.
+- No Longhorn snapshots: 3 replicas cover a dead disk, and WordPress and Grafana have backups or live in git.
 - Ready stays hard-coded on Topic, Subscription, FederatedGraph and the held Api Deployment: kept small on purpose.
 - Public-cloud Sql and Cache: the owner keeps the public cloud flavors. Their IAM scope is still fair game.
 - Spa userAuth and entraApp: unused, kept as a proof of concept for Launchpad.
 - Renovate chart bumps automerge unreviewed: the 7-day wait is the defence.
 - Stuck-state alerts wait 15m: the longest normal sync is 5 minutes, and the longest XR start is 3 minutes.
 - A graph router admits any meshed caller that declares it: both graphs already serve the same data on a `local.lab` host.
-- Five AWS provider pods for about 10 AWS objects: guest sandboxes need every provider live, and ctrl-1 has the memory.
-- The k3s `GOMEMLIMIT` on ctrl-1: it saves about 2Gi, and live data sits under half the cap.
+- Five AWS provider pods for about 10 AWS objects: guest sandboxes need every provider live, and the nodes have the memory.
 - A Spa answers 200 with the app shell for an unknown path with no dot: the page holds nothing private, and the `$probe` rule covers the alert's words.
 
 ## Reviewers

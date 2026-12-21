@@ -7,7 +7,7 @@ One paste block per cluster credential. Run each from the homelab repo root. The
 | Input | Comes from a pipe, or a prompt with echo off. The value never reaches shell history or the process list |
 | `/homelab/...` | Parameter Store. The script waits until every Secret built from it holds the new value |
 | `platform/...` | Secrets Manager. Pods read it within 15 minutes, or at once when the block restarts them |
-| Last argument, such as `blog/deployment/ghost` | Restarts that workload after the write |
+| Last argument, such as `cloudflare/deployment/cloudflared` | Restarts that workload after the write |
 | GitHub Actions secrets and App keys | See [GitHub Tokens](../../docs/github-tokens.md) |
 | Launchpad token | Has its own checked script, [GitHub Token Rotate](../github-token-rotate/) |
 
@@ -17,9 +17,6 @@ Regenerate the value on the page named. Then run its line and paste the value at
 
 | Credential | Regenerate at |
 |---|---|
-| Blog backup PAT (`blog-backups`) | [GitHub fine-grained tokens](https://github.com/settings/personal-access-tokens) |
-| Ghost Content API key | Ghost admin, Settings → Integrations → the backup integration |
-| Ghost SMTP password | [Google app passwords](https://myaccount.google.com/apppasswords) for cujarrett@gmail.com |
 | cert-manager Cloudflare token | [Cloudflare API tokens](https://dash.cloudflare.com/profile/api-tokens), Roll |
 | Cloudflare tunnel token | Cloudflare dashboard, Networking → Tunnels → the tunnel → Overview → Refresh token |
 | Alertmanager Discord webhook | Discord channel settings, Integrations → Webhooks |
@@ -30,9 +27,6 @@ Regenerate the value on the page named. Then run its line and paste the value at
 | Discogs token | [Discogs developer settings](https://www.discogs.com/settings/developers) |
 
 ```bash
-scripts/rotate-secret/rotate-secret.sh /homelab/blog/backup-github-token
-scripts/rotate-secret/rotate-secret.sh /homelab/blog/content-api-key
-scripts/rotate-secret/rotate-secret.sh /homelab/blog/smtp-password blog/deployment/ghost
 scripts/rotate-secret/rotate-secret.sh /homelab/cert-manager/cloudflare-api-token
 scripts/rotate-secret/rotate-secret.sh /homelab/cloudflare/tunnel-token cloudflare/deployment/cloudflared
 scripts/rotate-secret/rotate-secret.sh /homelab/monitoring/discord-webhook-url
@@ -43,15 +37,6 @@ scripts/rotate-secret/rotate-secret.sh /homelab/temporal-cloud/api-key temporal-
 scripts/rotate-secret/rotate-secret.sh /homelab/monitoring/temporal-cloud-metrics-api-key
 scripts/rotate-secret/rotate-secret.sh platform/github-exporter/github-exporter-token github-exporter/deployment/github-exporter
 scripts/rotate-secret/rotate-secret.sh platform/my-vinyl/discogs-credentials my-vinyl/deployment/my-vinyl-api
-```
-
-To test the blog backup token right away:
-
-```bash
-JOB=ghost-backup-manual-$(date +%s)
-kubectl create job --from=cronjob/ghost-backup $JOB -n blog
-kubectl wait --for=condition=Ready pod -l job-name=$JOB -n blog --timeout=60s
-kubectl logs -n blog -l job-name=$JOB -f
 ```
 
 ## Basic auth passwords
@@ -145,8 +130,8 @@ aws iam create-access-key --user-name eso-reader --query 'AccessKey.[AccessKeyId
       --from-file=access-key-id=<(printf %s "$id") --from-file=secret-access-key=<(printf %s "$key") \
       --dry-run=client -o yaml | kubectl apply -f -; } \
   && sleep 15 \
-  && kubectl annotate externalsecret ghost-smtp -n blog force-sync=$(date +%s) --overwrite \
-  && sleep 10 && kubectl wait --for=condition=Ready externalsecret/ghost-smtp -n blog --timeout=30s \
+  && kubectl annotate externalsecret alertmanager-discord -n monitoring force-sync=$(date +%s) --overwrite \
+  && sleep 10 && kubectl wait --for=condition=Ready externalsecret/alertmanager-discord -n monitoring --timeout=30s \
   && aws iam delete-access-key --user-name eso-reader --access-key-id "$OLD"
 ```
 

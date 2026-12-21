@@ -99,6 +99,8 @@ spec:
 
                     root /usr/share/nginx/html;
                     index index.html;
+                    # Relative Location headers. Absolute ones name the pod's port 8080.
+                    absolute_redirect off;
 
                     # Block known vulnerability scanners - return 403 and close cheaply.
                     # curl/python-requests/Go-http-client catch raw non-browser UAs; the named
@@ -153,7 +155,8 @@ spec:
                     # no-cache: browser always refetches the entry point
                     # All security headers repeated - nginx drops server-level add_header
                     # directives for any location that defines its own add_header.
-                    location = /index.html {
+                    # Also each page the build prerenders, such as /blog/index.html.
+                    location ~ ^/([^.]+/)?index\.html$ {
                         add_header Cache-Control                "no-cache"                                  always;
                         {{- include "security-headers" $params }}
                         # Angular's media="print" onload="..." render trick is an inline event

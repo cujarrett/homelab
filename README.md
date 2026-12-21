@@ -2,11 +2,11 @@
 
 ![Homelab 2.0 rack, front](./docs/homelab-2/rack-front.png)
 
-<sub>[Side](./docs/homelab-2/rack-side.png) · [Back](./docs/homelab-2/rack-back.png) · [3D](https://claude.ai/artifact/Wx5mfRXJwyE7CzTCT55yYQ) · [Homelab 1.0](./docs/homelab.jpg)</sub>
+<sub>[Side](./docs/homelab-2/rack-side.png) · [Back](./docs/homelab-2/rack-back.png) · [3D](https://claude.ai/artifact/Wx5mfRXJwyE7CzTCT55yYQ) · [Homelab 1.0](https://github.com/cujarrett/homelab/tree/9099327)</sub>
 
 Homelab 2.0 is four Minisforum MS-A2 nodes in a 6U maple rack, running Proxmox VE with Talos Linux VMs. It is built around platform engineering and GitOps. The goal is to use Kubernetes as a control plane for infrastructure, not only a place to run containers.
 
-Node 1 runs now, and one more node arrives about every two weeks. The Raspberry Pi cluster from Homelab 1.0 runs the apps until node 1 takes over. [The plan](https://github.com/cujarrett/homelab/issues/135) has the design, and [the setup checklist](https://github.com/cujarrett/homelab/issues/148) has the progress.
+Node 1 runs every app now, and one more node arrives about every two weeks. [The plan](https://github.com/cujarrett/homelab/issues/135) has the design, and [the setup checklist](https://github.com/cujarrett/homelab/issues/148) has the progress.
 
 [How I built it (you can too)](https://mattjarrett.dev/homelab/) · [What runs on it](https://github.com/cujarrett/homelab-workspaces) · [Blog about it](https://mattjarrett.dev/blog) · [Nothing here is Novel](./docs/nothing-novel.md)
 

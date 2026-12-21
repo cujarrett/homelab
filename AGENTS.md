@@ -55,11 +55,11 @@ Applies to every `.md` file in this repo.
 - **Never link to a doc under `local-only/`.** It is gitignored.
 
 ## Overview
-A 4-node k3s homelab, managed through GitOps with ArgoCD.
+A Talos Kubernetes homelab on Proxmox VE, managed through GitOps with ArgoCD.
 Every workload is a manifest under `cluster/` or `platform/` in this repo, or in the `homelab-workspaces` repo.
 GitHub repo: `https://github.com/cujarrett/homelab.git` (branch `main`).
 
-Nodes, IPs and SSH are in [Cluster → Hardware](./docs/cluster.md#hardware). Always use ARM64 images.
+Nodes, IPs and SSH are in [Cluster → Hardware](./docs/cluster.md#hardware). Images must support `linux/amd64`.
 
 ## Reference
 
@@ -72,7 +72,7 @@ Nodes, IPs and SSH are in [Cluster → Hardware](./docs/cluster.md#hardware). Al
 | Edit a Grafana dashboard, a Prometheus or Loki setting, or a Traefik metric query | [Cluster → Monitoring](./docs/cluster.md#monitoring) and [Dashboard Colors](./cluster/monitoring/dashboard-colors.md) |
 | Resize a StatefulSet PVC | [Cluster → Resizing a StatefulSet PVC](./docs/cluster.md#resizing-a-statefulset-pvc) |
 | Add an ArgoCD Application or a Helm chart source | [Cluster → AppProjects](./docs/cluster.md#appprojects) |
-| Change the 1U display on `ctrl-1` | [Kiosk](./docs/kiosk/README.md) |
+| Change the rack display | [Kiosk](./docs/kiosk/README.md) |
 | Change a Renovate wait, or decide whether a CVE fix skips it | [Security → Dependency updates](./SECURITY.md#dependency-updates) |
 | Change a TLS version, a key exchange or a curve list on Traefik, istiod, SSH or a Go service | [Post-Quantum](./docs/post-quantum.md) |
 

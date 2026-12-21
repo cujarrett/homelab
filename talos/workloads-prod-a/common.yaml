@@ -1,0 +1,42 @@
+# Every node in workloads-prod-a.
+# secrets.yaml lives in Parameter Store, never in git, one section per parameter under
+# /talos/workloads-prod-a/secrets/. The service-account key alone is over 4 KB.
+# /talos/ sits outside /homelab/, so External Secrets can't read the cluster's root keys.
+#   get() { aws ssm get-parameter --name /talos/workloads-prod-a/secrets/$1 --with-decryption --output json | jq -j .Parameter.Value; }
+#   { get cluster; get secrets; get trustdinfo; echo certs:
+#     for c in etcd k8s k8saggregator k8sserviceaccount os; do get certs-$c; done; } > secrets.yaml
+#   talosctl gen config workloads-prod-a https://192.168.10.131:6443 --with-secrets secrets.yaml \
+#     --config-patch @common.yaml --config-patch-control-plane @controlplane.yaml \
+#     --config-patch-worker @worker.yaml
+#   talosctl machineconfig patch controlplane.yaml --patch @workloads-prod-a-control-plane-1.yaml -o control-plane-1.out.yaml
+# Image Factory schematic: gvisor, iscsi-tools, qemu-guest-agent, util-linux-tools.
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+installer:
+  image: factory.talos.dev/metal-installer/ef09a4d6ce57412e55365762a283324ee00077f11109045009056031d6b8f810:v1.14.8
+---
+# Each VM has one virtio NIC.
+# The alias keeps the node files free of guessed interface names.
+apiVersion: v1alpha1
+kind: LinkAliasConfig
+name: net0
+selector:
+  match: link.driver == "virtio_net"
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: 192.168.10.1
+---
+# Cilium is the CNI.
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete
+---
+# Alloy and the controllers watch many files.
+# The kernel defaults run out of inotify instances.
+apiVersion: v1alpha1
+kind: SysctlConfig
+params:
+  fs.inotify.max_user_instances: "8192"
+  fs.inotify.max_user_watches: "524288"

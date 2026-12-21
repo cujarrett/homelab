@@ -129,8 +129,6 @@ spec:
                     platform.local.lab/supergraph-config: {{ sha256sum $supergraphYaml | trunc 16 }}
                 spec:
                   serviceAccountName: {{ $service }}
-                  nodeSelector:
-                    node-role.kubernetes.io/worker: worker
                   securityContext:
                     runAsNonRoot: true
                     seccompProfile:
@@ -159,8 +157,7 @@ spec:
                         {{- end }}
                   containers:
                     - name: router
-                      # Apollo's image crashes on the Pi's 16K-page kernel. This is the same code, rebuilt.
-                      image: ghcr.io/cujarrett/apollo-router-arm64:2.18.0@sha256:608ab4c366168b39a40f0bb795135fceb4509dc73ae6c1cf713bce35684bdbb9
+                      image: ghcr.io/apollographql/router:v2.18.0@sha256:5b02af03e8f0268b8fcf85132c9e54ea36a1029b0823b00bb9151f698a991215
                       args: [--config, /config/router.yaml, --supergraph, /supergraph/schema.graphql]
                       ports:
                         - {name: http, containerPort: 4000}

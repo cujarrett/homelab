@@ -3,15 +3,235 @@ kind: Namespace
 metadata:
   name: adguard
 ---
+# AdGuard's whole config. Reloader restarts AdGuard when it changes.
+# The init container fills in the password hash at start.
+# Settings changed in the UI last until the next restart.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: adguard-config
+  namespace: adguard
+data:
+  AdGuardHome.yaml: |
+    http:
+      doh:
+        routes:
+          - GET /dns-query
+          - POST /dns-query
+          - GET /dns-query/{ClientID}
+          - POST /dns-query/{ClientID}
+        insecure_enabled: false
+      pprof:
+        port: 6060
+        enabled: false
+      address: 0.0.0.0:8080
+      session_ttl: 30d
+    users:
+      - name: admin
+        password: "PASSWORD_HASH"
+    auth_attempts: 5
+    block_auth_min: 15
+    http_proxy: ""
+    language: ""
+    theme: auto
+    dns:
+      edns_client_subnet:
+        custom_ip: ""
+        enabled: false
+        use_custom: false
+      pending_requests:
+        enabled: true
+      ipset_file: ""
+      upstream_dns_file: ""
+      upstream_mode: load_balance
+      bind_hosts:
+        - 0.0.0.0
+      ratelimit_whitelist: []
+      dns64_prefixes: []
+      private_networks: []
+      # Pod addresses, so AdGuard reads the login's real IP from Traefik's headers.
+      trusted_proxies:
+        - 127.0.0.0/8
+        - ::1/128
+        - 10.244.0.0/16
+      allowed_clients: []
+      blocked_hosts:
+        - version.bind
+        - id.server
+        - hostname.bind
+      bogus_nxdomain: []
+      bootstrap_dns:
+        - 9.9.9.10
+        - 149.112.112.10
+        - 2620:fe::10
+        - 2620:fe::fe:10
+      disallowed_clients: []
+      fallback_dns: []
+      ipset: []
+      local_ptr_upstreams: []
+      upstream_dns:
+        - https://dns10.quad9.net/dns-query
+      cache_optimistic_answer_ttl: 30s
+      cache_optimistic_max_age: 12h
+      fastest_timeout: 1s
+      upstream_timeout: 10s
+      max_goroutines: 300
+      ratelimit_subnet_len_ipv4: 24
+      ratelimit_subnet_len_ipv6: 56
+      cache_ttl_max: 0
+      cache_ttl_min: 0
+      cache_size: 4194304
+      ratelimit: 20
+      port: 5353
+      aaaa_disabled: false
+      anonymize_client_ip: false
+      bootstrap_prefer_ipv6: false
+      cache_enabled: true
+      cache_optimistic: false
+      enable_dnssec: false
+      handle_ddr: true
+      hostsfile_enabled: true
+      refuse_any: true
+      serve_http3: false
+      serve_plain_dns: true
+      use_dns64: false
+      use_http3_upstreams: false
+      use_private_ptr_resolvers: true
+    tls:
+      enabled: false
+      server_name: ""
+      force_https: false
+      port_https: 443
+      port_dns_over_tls: 853
+      port_dns_over_quic: 853
+      port_dnscrypt: 0
+      dnscrypt_config_file: ""
+      certificate_chain: ""
+      private_key: ""
+      certificate_path: ""
+      private_key_path: ""
+      strict_sni_check: false
+    querylog:
+      dir_path: ""
+      ignored: []
+      interval: 7d
+      size_memory: 1000
+      enabled: true
+      file_enabled: true
+      ignored_enabled: false
+    statistics:
+      dir_path: ""
+      ignored: []
+      interval: 1d
+      enabled: true
+      ignored_enabled: false
+    filters:
+      - enabled: false
+        url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt
+        name: AdGuard DNS filter
+        id: 1
+      - enabled: false
+        url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_2.txt
+        name: AdAway Default Blocklist
+        id: 2
+    whitelist_filters: []
+    user_rules: []
+    dhcp:
+      dhcpv4:
+        gateway_ip: ""
+        range_start: ""
+        range_end: ""
+        subnet_mask: ""
+        options: []
+        icmp_timeout_msec: 1000
+        lease_duration: 86400
+      dhcpv6:
+        range_start: ""
+        lease_duration: 86400
+        ra_slaac_only: false
+        ra_allow_slaac: false
+      interface_name: ""
+      local_domain_name: lan
+      enabled: false
+    filtering:
+      blocking_ipv4: ""
+      blocking_ipv6: ""
+      blocked_services:
+        schedule:
+          time_zone: UTC
+        ids: []
+      protection_disabled_until: null
+      safe_search:
+        enabled: false
+        bing: true
+        duckduckgo: true
+        ecosia: true
+        google: true
+        pixabay: true
+        yandex: true
+        youtube: true
+      blocking_mode: default
+      parental_block_host: family-block.dns.adguard.com
+      safebrowsing_block_host: standard-block.dns.adguard.com
+      rewrites:
+        - domain: '*.local.lab'
+          answer: 192.168.10.210
+          enabled: true
+        # Proxmox UI on port 8006. It answers outside Kubernetes, so it works when a cluster is down.
+        - domain: node-1.local.lab
+          answer: 192.168.10.120
+          enabled: true
+      safe_fs_patterns:
+        - /opt/adguardhome/work/userfilters/*
+      max_http_size: 256MB
+      safebrowsing_cache_size: 1048576
+      safesearch_cache_size: 1048576
+      parental_cache_size: 1048576
+      cache_time: 30
+      filters_update_interval: 24
+      blocked_response_ttl: 10
+      filtering_enabled: true
+      rewrites_enabled: true
+      parental_enabled: false
+      safebrowsing_enabled: false
+      protection_enabled: true
+    clients:
+      runtime_sources:
+        arp: true
+        dhcp: true
+        hosts: true
+        rdns: true
+        whois: true
+      persistent: []
+    log:
+      file: ""
+      max_age: 3
+      max_backups: 0
+      max_size: 100
+      compress: false
+      enabled: true
+      local_time: false
+      verbose: false
+    os:
+      group: ""
+      user: ""
+      rlimit_nofile: 0
+    schema_version: 35
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: adguard-home
   namespace: adguard
+  annotations:
+    reloader.stakater.com/auto: "true"
 spec:
-  replicas: 1
+  replicas: 2
   strategy:
-    type: Recreate
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels:
       app: adguard-home
@@ -20,25 +240,69 @@ spec:
       labels:
         app: adguard-home
     spec:
-      nodeSelector:
-        kubernetes.io/hostname: ctrl-1   # hostPort 53 must be on a known IP
-      hostNetwork: false
+      # High ports inside the pod, so AdGuard needs no root and no capabilities.
+      # The Services map 53 and 80 onto them.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: adguard-home
+      # AdGuard rewrites its config file on start, so it needs a writable copy.
+      initContainers:
+        - name: copy-config
+          image: adguard/adguardhome:v1.0.2@sha256:bf07bd1fcdc47c4b5878897442d77ff8ed103de9cbe65c6b1d868829bf86d152
+          command:
+            - sh
+            - -c
+            - sed "s|PASSWORD_HASH|$PASSWORD_HASH|" /config/AdGuardHome.yaml > /opt/adguardhome/conf/AdGuardHome.yaml
+          env:
+            - name: PASSWORD_HASH
+              valueFrom:
+                secretKeyRef:
+                  name: adguard-password-hash
+                  key: passwordHash
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: conf
+              mountPath: /opt/adguardhome/conf
       containers:
         - name: adguard-home
           image: adguard/adguardhome:v1.0.2@sha256:bf07bd1fcdc47c4b5878897442d77ff8ed103de9cbe65c6b1d868829bf86d152
           ports:
-            - containerPort: 53
-              hostPort: 53
+            - containerPort: 5353
               protocol: UDP
               name: dns-udp
-            - containerPort: 53
-              hostPort: 53
+            - containerPort: 5353
               protocol: TCP
               name: dns-tcp
-            - containerPort: 3000
-              name: setup
-            - containerPort: 80
+            - containerPort: 8080
               name: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+              # The image's binary carries this file capability, so exec fails without it.
+              add: [NET_BIND_SERVICE]
+          readinessProbe:
+            tcpSocket:
+              port: 5353
+            periodSeconds: 5
           resources:
             requests:
               cpu: 50m
@@ -52,36 +316,48 @@ spec:
             - name: conf
               mountPath: /opt/adguardhome/conf
       volumes:
-        - name: work
-          persistentVolumeClaim:
-            claimName: adguard-work
+        - name: config
+          configMap:
+            name: adguard-config
         - name: conf
-          persistentVolumeClaim:
-            claimName: adguard-conf
+          emptyDir: {}
+        - name: work
+          emptyDir: {}
 ---
-apiVersion: v1
-kind: PersistentVolumeClaim
+apiVersion: policy/v1
+kind: PodDisruptionBudget
 metadata:
-  name: adguard-work
+  name: adguard-home
   namespace: adguard
 spec:
-  accessModes: [ReadWriteOnce]
-  storageClassName: longhorn
-  resources:
-    requests:
-      storage: 1Gi
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: adguard-home
 ---
 apiVersion: v1
-kind: PersistentVolumeClaim
+kind: Service
 metadata:
-  name: adguard-conf
+  name: adguard-dns
   namespace: adguard
+  annotations:
+    lbipam.cilium.io/ips: 192.168.10.53
 spec:
-  accessModes: [ReadWriteOnce]
-  storageClassName: longhorn
-  resources:
-    requests:
-      storage: 128Mi
+  type: LoadBalancer
+  # Keeps each device's own IP, so AdGuard's log shows who asked.
+  # Only a node running a copy answers for .53.
+  externalTrafficPolicy: Local
+  selector:
+    app: adguard-home
+  ports:
+    - port: 53
+      targetPort: 5353
+      protocol: UDP
+      name: dns-udp
+    - port: 53
+      targetPort: 5353
+      protocol: TCP
+      name: dns-tcp
 ---
 apiVersion: v1
 kind: Service
@@ -93,11 +369,8 @@ spec:
     app: adguard-home
   ports:
     - port: 80
-      targetPort: 80
+      targetPort: 8080
       name: http
-    - port: 3000
-      targetPort: 3000
-      name: setup
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute

@@ -15,9 +15,8 @@ spec:
       values: |
         global:
           networkPolicy:
-            # The chart's policies allow ingress only from named ArgoCD pods, so under
-            # k3s's kube-router the kubelet probe matches no rule and the pod never goes Ready.
-            # They exist to separate tenants. This cluster has one tenant.
+            # The chart's policies separate tenants. This cluster has one tenant.
+            # argocd-callers below guards the namespace instead.
             create: false
         dex:
           enabled: false
@@ -198,8 +197,7 @@ spec:
         # argocd namespace: the components call each other.
         # kube-system Traefik: the UI and the GitHub webhooks.
         # monitoring: Prometheus, for metrics.
-        # Node cni0 addresses: kubelet probes. kube-router matches on address alone, so these are each
-        #   node's cni0 bridge, the first address of its pod CIDR. Re-check them if a node is rebuilt.
+        # Kubelet probes come from the pod's own node, which Cilium always allows.
         extraObjects:
           - apiVersion: networking.k8s.io/v1
             kind: NetworkPolicy
@@ -223,15 +221,6 @@ spec:
                     - namespaceSelector:
                         matchLabels:
                           kubernetes.io/metadata.name: monitoring
-                - from:
-                    - ipBlock:
-                        cidr: 10.42.0.1/32
-                    - ipBlock:
-                        cidr: 10.42.1.1/32
-                    - ipBlock:
-                        cidr: 10.42.3.1/32
-                    - ipBlock:
-                        cidr: 10.42.5.1/32
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

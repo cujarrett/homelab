@@ -14,9 +14,8 @@ spec:
       values: |
         kubeApiServer:
           enabled: false
-        # kube-proxy, scheduler, and controller-manager aren't separately reachable on k3s -
-        # all three are embedded in the k3s binary. Left enabled these ServiceMonitors scrape
-        # nothing and fire *Down alerts permanently.
+        # Talos binds the scheduler and controller-manager to localhost, and Cilium replaces kube-proxy.
+        # Left enabled, these ServiceMonitors scrape nothing and fire *Down alerts permanently.
         kubeProxy:
           enabled: false
         kubeScheduler:
@@ -136,13 +135,6 @@ spec:
                 resources: [freights, stages]
                 verbs: [list, watch]
         prometheusOperator:
-          # The chart's v0.95.1 images are amd64-only, so the arm64 nodes can't pull them.
-          # Drop both pins once the chart's appVersion is past v0.95.1.
-          image:
-            tag: v0.95.2
-          prometheusConfigReloader:
-            image:
-              tag: v0.95.2
           serviceMonitor:
             selfMonitor: false
           admissionWebhooks:
@@ -282,8 +274,9 @@ spec:
                     - matchExpressions:
                         - key: node-role.kubernetes.io/control-plane
                           operator: DoesNotExist
-            retention: 30d
-            retentionSize: 32GB
+            # 30 days used 10.6 GB, so a year is about 125 GB. The size cap leaves room for more series.
+            retention: 365d
+            retentionSize: 200GB
             scrapeInterval: "60s"
             evaluationInterval: "60s"
             # Request: steady-state usage is ~1.6Gi with 30d of series.
@@ -298,7 +291,7 @@ spec:
                 spec:
                   resources:
                     requests:
-                      storage: 35Gi
+                      storage: 220Gi
           ingress:
             enabled: false
   destination:

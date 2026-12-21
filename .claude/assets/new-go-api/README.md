@@ -24,4 +24,4 @@ One sentence description of what the app does.
 
 ## Deployment
 
-Runs on the homelab cluster via the `Api` Crossplane composition. Image: `ghcr.io/cujarrett/APP_NAME`. ARM64.
+Runs on the homelab cluster via the `Api` Crossplane composition. Image: `ghcr.io/cujarrett/APP_NAME`.

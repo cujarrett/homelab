@@ -19,7 +19,7 @@ spec:
       values: |
         operator:
           # Security reviews read image CVEs, config audits and secrets baked into images.
-          # Config audits read manifests only, so they cost the Pis little.
+          # Config audits read manifests only, so they cost little.
           # Secret scanning rides along in each image scan job.
           # The other scanners add load and nothing reads them.
           configAuditScannerEnabled: true
@@ -49,17 +49,6 @@ spec:
           ignoreFileName: .trivyignore.yaml
           ignoreFile:
             vulnerabilities:
-              - id: CVE-2026-137199
-                purls:
-                  - pkg:npm/cross-spawn
-                paths:
-                  - usr/local/lib/ghost-cli/**
-                  - usr/local/lib/node_modules/npm/**
-                statement: >-
-                  Ghost image. cross-spawn ships only inside ghost-cli and npm.
-                  The Ghost server never loads either one.
-                # Helm quotes the value, and Trivy reads a quoted date only in full RFC 3339 form.
-                expired_at: "2027-03-01T00:00:00Z"
               - id: GHSA-hq85-5cpj-mr62
                 purls:
                   - pkg:pypi/uv
@@ -89,11 +78,7 @@ spec:
 
             ignore if input.PkgName == "linux-libc-dev"
           ignorePolicy.mattjarrett-com: *wordpress-headers
-          # Trivy pulls linux/amd64 unless told otherwise.
-          # That fails on the arm64-only ghcr images and scans the wrong variant of multi-arch ones.
           configFile:
-            image:
-              platform: linux/arm64
             # gosu drops root at container start, then exits.
             # Its maintainer keeps an old Go on purpose, so Trivy flags Go CVEs in code gosu never calls.
             # A real gosu fix still arrives as an upstream image update.
