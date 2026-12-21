@@ -96,10 +96,11 @@ spec:
         # image CVE: never overdue. A fixed package often ships in no upstream image yet, so nobody can act.
         # Renovate PR: blocked for 2 days means a fix is stuck behind a failing check
         # node rules: max by node first, so a node-updates pod rollout does not leave the old pod's last value in the window
+        # node rules: the offset skips a node with less history than the window
         - record: homelab:security_overdue_node_updates:count
-          expr: count(min_over_time(max by (node) (node_security_updates_pending)[3d:5m]) > 0) or vector(0)
+          expr: count(min_over_time(max by (node) (node_security_updates_pending)[3d:5m]) > 0 and on (node) node_security_updates_pending offset 3d) or vector(0)
         - record: homelab:security_overdue_node_reboot:count
-          expr: count(min_over_time(max by (node) (node_reboot_required)[7d:5m]) > 0) or vector(0)
+          expr: count(min_over_time(max by (node) (node_reboot_required)[7d:5m]) > 0 and on (node) node_reboot_required offset 7d) or vector(0)
         - record: homelab:security_overdue_renovate_blocked:count
           # The last clause keeps a series from a replaced github-exporter pod from counting for 2 more days.
           expr: count(min_over_time(github_exporter_pr_open_blocked[2d]) > 0 and on(repo) github_exporter_pr_open_blocked > 0) or vector(0)
@@ -129,18 +130,17 @@ spec:
         # 9 days leaves 2 days of slack, so past that the update likely needs a person.
         # A group restarts its wait when one of its updates gets a newer release, so a busy group can pass 9 with nothing stuck.
         # Most often the source publishes no release date, and the update waits for a tick on the Dependency Dashboard.
-        # Days held: 6h samples over the last 30 days, divided by 4.
+        # 34: 9 days hold 36 samples, 6h apart. One may be missing.
+        # Batches reuse titles, so a longer window would add up separate holds.
         - alert: RenovateUpdateHeld
           expr: |
-            (
-              count_over_time((max by (repo, update) (github_exporter_renovate_pending))[30d:6h]) / 4
-              and on (repo, update) max by (repo, update) (github_exporter_renovate_pending)
-            ) > 9
+            count_over_time((max by (repo, update) (github_exporter_renovate_pending))[9d:6h]) > 34
+            and on (repo, update) max by (repo, update) (github_exporter_renovate_pending)
           labels:
             audience: cluster
             severity: warning
           annotations:
-            summary: "Renovate has held {{ $labels.repo }} update for {{ $value | humanize }} days"
+            summary: "Renovate has held {{ $labels.repo }} update for 9 days or more"
             description: >-
               {{ $labels.update }}. Tick its box on the repo's Dependency Dashboard issue
               to release it. A tick takes the newest release, so read its date first.
@@ -161,6 +161,7 @@ spec:
         # Query: the Security dashboard's Running but Not Scanned table, counted per image.
         # 3h: normal rescans leave gaps of up to 2.5 hours.
         # istio-proxy: matched on the tag that istio-proxy-scan.yaml scans.
+        # Control plane pods: owned by their node, but Trivy reports them by pod name.
         # Same join as homelab:security_open_kev:count, one alert per image and CVE.
         - alert: ExploitedCVERunning
           expr: |
@@ -214,7 +215,7 @@ spec:
             count by (image_spec) (
               count by (namespace, owner_name, container, image_spec) (
                 (kube_pod_container_info or kube_pod_init_container_info{container!~"istio-proxy|istio-validation"})
-                * on (namespace, pod) group_left (owner_name) kube_pod_owner{owner_kind!="Job"}
+                * on (namespace, pod) group_left (owner_name) (kube_pod_owner{owner_kind!~"Job|Node"} or label_replace(kube_pod_owner{owner_kind="Node"}, "owner_name", "$1", "pod", "(.*)"))
                 unless on (namespace, owner_name, container)
                 label_replace(label_replace(trivy_image_vulnerabilities, "owner_name", "$1", "resource_name", "(.*)"), "container", "$1", "container_name", "(.*)")
               )
