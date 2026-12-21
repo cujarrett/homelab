@@ -5,10 +5,9 @@ CI pushes image tag bumps as a GitHub App, so GitHub credits and signs each depl
 | App | Grants | Installed on | Key lives as |
 |---|---|---|---|
 | [`homelab-workspaces-deployer`](https://github.com/settings/apps/homelab-workspaces-deployer) | Contents and Pull requests, read and write | `homelab-workspaces` | `HOMELAB_WORKSPACES_APP_KEY` Actions secret in each workload repo that deploys, and `/homelab/kargo/homelab-workspaces-app-key` in Parameter Store for Kargo |
-| [`cujarrett-homelab-deployer`](https://github.com/settings/apps/cujarrett-homelab-deployer) | Contents, read and write | `homelab` | `HOMELAB_APP_KEY` Actions secret in `platform-exporter` and `temporal-controller` |
 
-- Two Apps: repos that only touch `homelab-workspaces` can't rewrite cluster manifests.
-- Client IDs: written into the workflows, because they are not secret.
+- Images `homelab` runs from this account, such as `platform-exporter`: Renovate opens a PR with each new digest, so their CI needs no key.
+- Client ID: written into the workflows, because it is not secret.
 
 ## New repo
 

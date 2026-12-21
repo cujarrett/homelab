@@ -95,7 +95,6 @@ Each row stops one thing that writes to a repo. Suspend an App at [Installed Git
 |---|---|---|
 | Renovate merging updates | Run [Automerge Stop](../../scripts/automerge-stop/) | Unsuspend Renovate on the same page |
 | Image tag bumps and Kargo promotions reaching `homelab-workspaces` | Suspend `homelab-workspaces-deployer` | Unsuspend it on the same page |
-| CI commits reaching `homelab` | Suspend `cujarrett-homelab-deployer` | Unsuspend it on the same page |
 | Launchpad writing guest sandbox directories | Regenerate `homelab-workspaces-launchpad` at [GitHub fine-grained tokens](https://github.com/settings/personal-access-tokens) and close the page | Run [GitHub Token Rotate](../../scripts/github-token-rotate/) |
 
 A leaked App key needs deleting too. Follow [GitHub Tokens → Revoking a key](../github-tokens.md#revoking-a-key).
