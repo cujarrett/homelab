@@ -1,6 +1,7 @@
-# Third-party egress is declared, not approved. Anyone may reach a new host by saying so.
-# A host listed here is refused everywhere, so a takedown is one pull request.
-# Kyverno runs only at admission, so adding a host stops new declarations and later updates.
+# Third-party egress is declared, not approved. Anyone may reach a new public host by saying so.
+# A host in denied is refused everywhere, so a takedown is one pull request.
+# A target inside the cluster or on the homelab network is refused unless internalAllowed names it.
+# Kyverno runs only at admission, so a change here stops new declarations and later updates.
 # A running workload keeps its access until its XR next changes.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
@@ -11,8 +12,8 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
     policies.kyverno.io/title: Platform egress denials
     policies.kyverno.io/description: >-
-      Hosts no workload may declare. Empty by design; add one only to shut a
-      destination off across the whole platform.
+      Hosts no workload may declare, and internal targets only a named workload
+      may declare.
 spec:
   validationActions: [Deny]
   evaluation:
@@ -28,10 +29,53 @@ spec:
     # Add a host here to shut it off platform-wide.
     - name: denied
       expression: "[]"
+    # One line per grant, as namespace/name then the host or address.
+    # Each in-cluster host also needs an ingress rule in that namespace's NetworkPolicy.
+    - name: internalAllowed
+      expression: >-
+        [
+          'homelab-stats/homelab-stats monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local',
+          'homelab-stats/homelab-stats prometheus-cluster-availability.monitoring.svc.cluster.local',
+          'homelab-stats/homelab-stats loki.monitoring.svc.cluster.local',
+          'launchpad/launchpad-api loki.monitoring.svc.cluster.local',
+          'sump-pump/sump-pump-bridge 192.168.10.188',
+        ]
+    # Private, loopback, link-local, carrier NAT and multicast ranges.
+    # The Api composition's NetworkPolicy drops the same ranges for hosts that resolve into them.
+    - name: internalRanges
+      expression: >-
+        [
+          '0.0.0.0/8',
+          '10.0.0.0/8',
+          '100.64.0.0/10',
+          '127.0.0.0/8',
+          '169.254.0.0/16',
+          '172.16.0.0/12',
+          '192.168.0.0/16',
+          '224.0.0.0/3',
+        ]
+    - name: key
+      expression: "object.metadata.namespace + '/' + object.metadata.name + ' '"
+    - name: consumes
+      expression: "object.spec.?parameters.?consumes.orValue([])"
     - name: declared
-      expression: "object.spec.?parameters.?consumes.orValue([]).filter(c, has(c.host)).map(c, c.host)"
+      expression: >-
+        variables.consumes.filter(c, has(c.host)).map(c, c.host) +
+        variables.consumes.filter(c, has(c.entraApp)).map(c, c.entraApp.host)
     - name: hits
       expression: "variables.declared.filter(h, h in variables.denied)"
+    # .svc and .local cover every Service name. .lab covers local.lab.
+    - name: internalHosts
+      expression: >-
+        variables.declared.filter(h,
+          (h.endsWith('.svc') || h.endsWith('.local') || h.endsWith('.lab') ||
+           h.endsWith('.internal') || h.endsWith('.localhost'))
+          && !((variables.key + h) in variables.internalAllowed))
+    - name: internalAddresses
+      expression: >-
+        variables.consumes.filter(c, has(c.address)).map(c, c.address).filter(a,
+          variables.internalRanges.exists(r, cidr(r).containsIP(a))
+          && !((variables.key + a) in variables.internalAllowed))
   validations:
     - expression: "size(variables.hits) == 0"
       messageExpression: "'Host ' + string(variables.hits[0]) + ' is on the platform egress denial list. Remove the declaration, or open a pull request against cluster/kyverno/egress-denials.yaml if the block is wrong.'"
@@ -39,3 +83,14 @@ spec:
         A host declared in consumes is on the platform egress denial
         list. Remove the declaration, or open a pull request against
         cluster/kyverno/egress-denials.yaml if the block is wrong.
+    - expression: "size(variables.internalHosts) == 0"
+      messageExpression: "'consumes names ' + string(variables.internalHosts[0]) + ', which is inside the cluster or on the homelab network. Name an Api with app and namespace instead, or ask the platform team to allow it in cluster/kyverno/egress-denials.yaml.'"
+      message: >-
+        consumes names a host inside the cluster or on the homelab network.
+        Name an Api with app and namespace instead, or ask the platform team
+        to allow it in cluster/kyverno/egress-denials.yaml.
+    - expression: "size(variables.internalAddresses) == 0"
+      messageExpression: "'consumes names ' + string(variables.internalAddresses[0]) + ', which is a private address. Ask the platform team to allow it in cluster/kyverno/egress-denials.yaml.'"
+      message: >-
+        consumes names a private address. Ask the platform team to allow it
+        in cluster/kyverno/egress-denials.yaml.

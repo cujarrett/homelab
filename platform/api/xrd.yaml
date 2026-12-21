@@ -118,7 +118,7 @@ spec:
                       type: string
                       pattern: "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
                       maxLength: 253
-                      description: "Hostname clients call, under local.lab for the homelab network or mattjarrett.dev for the internet. If omitted, the API is reachable only inside the cluster."
+                      description: "Hostname clients call, under local.lab for the homelab network or mattjarrett.dev for the internet. If omitted, the API is reachable only inside the cluster. A host makes every route public on that network. allowedCallers does not limit requests that arrive through it, so the app checks a token when callers must be limited."
                     configFrom:
                       type: array
                       maxItems: 10
@@ -209,7 +209,7 @@ spec:
                             description: "What a caller must prove to use this interface. mesh means its workload identity is enough, no token is involved, and no Entra object is created. workload means it must also carry an Entra app role, checked through the roles claim. user means it must carry a delegated scope, checked through scp, which is what on-behalf-of produces."
                           allowedCallers:
                             type: array
-                            description: "Workloads granted this interface. Everything else is denied."
+                            description: "Workloads granted this interface. Every other workload is denied. Requests that arrive through host are not workloads, so this list does not limit them."
                             items:
                               type: object
                               required: [namespace, app]
@@ -240,20 +240,25 @@ spec:
                         properties:
                           host:
                             type: string
-                            pattern: "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
+                            # The last label starts with a letter, so this is never an address.
+                            # address is the field for one, and it has its own checks.
+                            pattern: "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?\\.[a-z]([-a-z0-9]*[a-z0-9])?$"
                             maxLength: 253
-                            description: "Hostname of a destination outside the mesh. Usually off-platform (e.g. api.discogs.com). An in-cluster service with no sidecar is named by its full service name with port and protocol HTTP (e.g. foo.bar.svc.cluster.local). Anything not listed is blocked at this workload's own sidecar."
+                            description: "Hostname of a destination outside the mesh. Usually off-platform (e.g. api.discogs.com). An in-cluster service with no sidecar is named by its full service name with port and protocol HTTP (e.g. foo.bar.svc.cluster.local), and needs the platform team to allow it first. A name that resolves to a private address reaches nothing. Anything not listed is blocked at this workload's own sidecar."
                           port:
                             type: integer
-                            description: "Port for host. Defaults to 443 when omitted."
+                            minimum: 1
+                            maximum: 65535
+                            description: "Port for host or address. Defaults to 443 when omitted."
                           protocol:
                             type: string
                             enum: [TLS, HTTP]
                             description: "Wire protocol for host. TLS for any https:// destination - the app terminates its own TLS. HTTP only for plaintext destinations. Defaults to TLS when omitted."
                           address:
                             type: string
-                            pattern: "^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$"
-                            description: "Bare IPv4 address of an off-platform destination that has no DNS name, such as a device on the LAN. Renders a ServiceEntry with static resolution rather than a DNS lookup. Use with port."
+                            # No leading zeros. Some parsers read 010 as octal, and each layer must see the same address.
+                            pattern: "^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])$"
+                            description: "Bare IPv4 address of an off-platform destination that has no DNS name, such as a device on the LAN. A private address needs the platform team to allow it first. Use with port."
                           app:
                             type: string
                             pattern: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
@@ -281,7 +286,7 @@ spec:
                                 description: "App role to request on that registration."
                               host:
                                 type: string
-                                pattern: "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
+                                pattern: "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?\\.[a-z]([-a-z0-9]*[a-z0-9])?$"
                                 maxLength: 253
                                 description: "Hostname the request actually goes to. Separate from appIdUri, which names the token audience rather than an address."
                   required: [image]

@@ -221,6 +221,27 @@ spec:
               mtls:
                 mode: STRICT
             ---
+            # Any mesh identity may call the router.
+            # An ALLOW policy closes every port it does not name, which leaves only 4000.
+            apiVersion: security.istio.io/v1
+            kind: AuthorizationPolicy
+            metadata:
+              name: {{ $service }}
+              namespace: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: connection-authz
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              selector:
+                matchLabels: {{ $labels | toJson }}
+              action: ALLOW
+              rules:
+                - from:
+                    - source:
+                        principals: ["*"]
+                  to:
+                    - operation: { ports: ["4000"] }
+            ---
             # Outbound calls reach these three places only.
             # istio-system: the control plane.
             # ./*: the PR's own subgraphs.

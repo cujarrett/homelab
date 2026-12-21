@@ -15,7 +15,7 @@ The platform team writes one per environment. It lists no subgraphs. A team join
 
 The connection policy works like this.
 
-- **Inbound:** any workload with a mesh identity may call the router, since it is the graph's front door. Ingress traffic also reaches it when `host` is set.
+- **Inbound:** any workload with a mesh identity may call the router's GraphQL port, since it is the graph's front door. Ingress traffic also reaches it when `host` is set. Every other port is closed.
 - **Subgraphs:** accept calls only from the router.
 - **Outbound:** only the subgraphs in this namespace and the schema registry.
 

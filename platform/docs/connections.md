@@ -100,9 +100,10 @@ The mesh controls calls between workloads. It does not control raw packets below
 |---|---|
 | Governance, not containment | Istio enforces with iptables rules inside the pod. Code in that pod sits on the same side as the rules |
 | UID 1337 bypasses Envoy | Istio skips that UID, because Envoy runs as it. Any process running as 1337 sends packets Envoy never sees |
-| No node-level layer | Stopping that needs a CNI that enforces by identity and hostname. The cluster runs flannel, which does neither. This is not planned, because a compromised pod is outside the threat model |
+| An `Api` has a second layer, by address | Its `NetworkPolicy` repeats the same outbound list. A declared name that resolves to a private address reaches nothing. A `Spa` and a graph router rely on the sidecar alone |
+| Internal targets need a grant | `consumes` may name a private address or an in-cluster service only when [egress-denials](../../cluster/kyverno/egress-denials.yaml) lists that app |
 | `NetworkPolicy` still works for coarse rules | The WordPress composition uses one to keep a site off the LAN. It names CIDRs, not hostnames |
-| A `host` opens the app to unmeshed callers | Traefik has no mesh identity, so the routed port admits it. Meshed callers still need a grant. A `mattjarrett.dev` host reaches the internet. A `local.lab` host reaches the homelab network |
+| A `host` opens the app to unmeshed callers | Traefik has no mesh identity, so the routed port admits any caller without one. `allowedCallers` limits meshed callers only. A `mattjarrett.dev` host reaches the internet. A `local.lab` host reaches the homelab network |
 | Nothing tests that an app reaches its backend | Rendering is checked, behaviour is not. A workload can show `2/2`, sync green, and still fail every call to its API. This has caused one outage. Closing it is the most valuable work left |
 | Long-lived apiserver watches break | The proxy cuts streaming watch connections |
 | `Api` and `Spa` label pods differently | `app.kubernetes.io/instance` versus `instance`. A selector copied between them matches nothing. The policy renders, ArgoCD shows Synced, and nothing is enforced |

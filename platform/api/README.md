@@ -50,7 +50,7 @@ The connection policy works like this.
 | `workflowSpaceRef.backend` | no | `private-cloud` | Must match the `WorkflowSpace` backend. `public-cloud` injects `TEMPORAL_TLS_CERT` and `TEMPORAL_TLS_KEY` instead of `TEMPORAL_TOKEN_SCOPE`. See [WorkflowSpace → public-cloud](../workflow-space/README.md#public-cloud). |
 | `provides` | no | - | Interfaces this API exposes and who may call each. Without it, no call gets in. Each entry needs `name`, `auth` and `allowedCallers`. Each caller needs `namespace` and `app`. |
 | `provides[].auth` | yes | - | What a caller must prove. `mesh`: workload identity alone, no token. `workload`: an Entra app role in the `roles` claim. `user`: a delegated scope in `scp`, as on-behalf-of produces. |
-| `consumes` | no | - | Every destination this API calls, including its own namespace. Its own `Cache` is allowed automatically. Each entry sets exactly one of `host` (off-platform DNS name), `address` (bare IPv4, such as a LAN device), `app` plus `namespace` (on-platform), or `entraApp` (an outside registration, with `appIdUri`, `role` and `host`). `port` and `protocol` apply to `host` and `address`. |
+| `consumes` | no | - | Every destination this API calls, including its own namespace. Its own `Cache` is allowed automatically. Each entry sets exactly one of `host` (off-platform DNS name), `address` (bare IPv4, such as a LAN device), `app` plus `namespace` (on-platform), or `entraApp` (an outside registration, with `appIdUri`, `role` and `host`). `port` and `protocol` apply to `host` and `address`. A private `address` or an in-cluster service `host` needs the platform team to allow it first. A `host` that resolves to a private address reaches nothing. |
 
 ## Example
 

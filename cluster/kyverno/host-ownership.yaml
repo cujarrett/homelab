@@ -42,6 +42,13 @@ spec:
     - expression: "size(variables.otherOwners) == 0"
       messageExpression: "'host ' + variables.host + ' is already used by another namespace. Pick a different host.'"
       message: The host is already used by another namespace. Pick a different host.
+    # launchpad-api gives each sandbox one of five fixed public names.
+    # Its token can commit any file, so a sandbox is held to those names here too.
+    - expression: >-
+        !object.metadata.namespace.startsWith('guest-') ||
+        variables.host.matches('^demo[1-5](-api)?[.]mattjarrett[.]dev$')
+      messageExpression: "'host ' + variables.host + ' is not a sandbox host. A guest workspace serves only its demo slot.'"
+      message: The host is not a sandbox host. A guest workspace serves only its demo slot.
 ---
 # The chart binds each Kyverno controller to "view", which holds no Gateway API kinds.
 # Without this read the lookup above fails and every XR with a host is denied.

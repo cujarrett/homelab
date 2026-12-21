@@ -1276,6 +1276,96 @@ spec:
                   name: {{ $se.protocol | lower }}
                   protocol: {{ $se.protocol }}
             {{- end }}
+            ---
+            # The sidecar sends a declared host to whatever address its name resolves to.
+            # This is the Sidecar's list again, by address.
+            # A name that points at the LAN, a node or an undeclared namespace reaches nothing.
+            apiVersion: networking.k8s.io/v1
+            kind: NetworkPolicy
+            metadata:
+              name: {{ $name }}
+              namespace: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: connection-egress
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              podSelector:
+                matchLabels: { app.kubernetes.io/instance: {{ $name }} }
+              # Egress only. Who may call in is the AuthorizationPolicy's job.
+              policyTypes: ["Egress"]
+              egress:
+                - to:
+                    - namespaceSelector:
+                        matchLabels: { kubernetes.io/metadata.name: kube-system }
+                      podSelector:
+                        matchLabels: { k8s-app: kube-dns }
+                  ports:
+                    - { protocol: UDP, port: 53 }
+                    - { protocol: TCP, port: 53 }
+                # istiod: the sidecar fetches its config and certificate there.
+                - to:
+                    - namespaceSelector:
+                        matchLabels: { kubernetes.io/metadata.name: istio-system }
+                      podSelector:
+                        matchLabels: { app: istiod }
+                  ports:
+                    - { protocol: TCP, port: 15012 }
+                # Own namespace: the cache and database this XR bound, and sibling apps.
+                # The mesh decides which of those calls pass.
+                - to:
+                    - podSelector: {}
+                {{- if or $topicRefName $subscriptionRefName }}
+                - to:
+                    - namespaceSelector:
+                        matchLabels: { kubernetes.io/metadata.name: nats }
+                  ports:
+                    - { protocol: TCP, port: 4222 }
+                {{- end }}
+                {{- if $workflowPrivate }}
+                - to:
+                    - namespaceSelector:
+                        matchLabels: { kubernetes.io/metadata.name: temporal }
+                  ports:
+                    - { protocol: TCP, port: 7233 }
+                {{- end }}
+                {{- /* Other namespaces this Api declared, each listed once.                            */ -}}
+                {{- /* An in-cluster service named by host is <service>.<namespace>.svc.cluster.local. */ -}}
+                {{- /* Kyverno's platform-egress-denials decides who may declare one.                   */ -}}
+                {{- $declaredNamespaces := list }}
+                {{- range $c := $consumes }}
+                {{- if and $c.app $c.namespace }}{{- $declaredNamespaces = append $declaredNamespaces $c.namespace }}{{- end }}
+                {{- if and $c.host (hasSuffix ".svc.cluster.local" $c.host) }}{{- $declaredNamespaces = append $declaredNamespaces (index (splitList "." $c.host) 1) }}{{- end }}
+                {{- end }}
+                {{- range $n := without ($declaredNamespaces | uniq) $ns }}
+                - to:
+                    - namespaceSelector:
+                        matchLabels: { kubernetes.io/metadata.name: {{ $n | quote }} }
+                {{- end }}
+                {{- range $c := $consumes }}
+                {{- if $c.address }}
+                - to:
+                    - ipBlock: { cidr: {{ printf "%s/32" $c.address | quote }} }
+                  ports:
+                    - { protocol: TCP, port: {{ $c.port | default 443 }} }
+                {{- end }}
+                {{- end }}
+                {{- if $xr.spec.parameters.callsClusterApi }}
+                # The Kubernetes API runs on a node, which no pod selector matches.
+                # The rule names only its port for that reason.
+                # Kyverno's platform-cluster-api-access limits the flag to approved namespaces.
+                - ports:
+                    - { protocol: TCP, port: 6443 }
+                {{- end }}
+                # The internet, minus private and link-local ranges.
+                - to:
+                    - ipBlock:
+                        cidr: 0.0.0.0/0
+                        except:
+                          - 10.0.0.0/8
+                          - 172.16.0.0/12
+                          - 192.168.0.0/16
+                          - 169.254.0.0/16
+                          - 100.64.0.0/10
             {{- /* Derived values written back so kubectl get api <name> -o yaml answers   */ -}}
             {{- /* what an app expects, without opening a composition or the Azure web UI.  */ -}}
             {{- $scopeRows := list }}
