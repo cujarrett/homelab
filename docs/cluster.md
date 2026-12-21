@@ -1,41 +1,40 @@
 # Cluster
 
-Four Raspberry Pi 5 nodes run k3s. All state lives in this repo, and ArgoCD makes the cluster match it.
+Node 1 runs Proxmox VE. Four Talos Linux VMs on it form `workloads-prod-a`. All state lives in this repo, and ArgoCD makes the cluster match it.
 
 ## Hardware
 
-The nodes sit in one small rack on VLAN 10 (`192.168.10.0/24`). Each boots from NVMe, runs on PoE+ and is ARM64, so every image must support ARM64.
+Everything sits on VLAN 10 (`192.168.10.0/24`). Node 1 is a Minisforum MS-A2 with 96 GB of memory and a 2 TB NVMe drive. The full parts list is in [#135](https://github.com/cujarrett/homelab/issues/135).
 
-| Node | IP | Role |
+| Machine | IP | Role |
 |---|---|---|
-| `ctrl-1` | `192.168.10.100` | k3s server. It also runs workloads, with 6Gi reserved for the system |
-| `work-1` | `192.168.10.101` | k3s agent |
-| `work-2` | `192.168.10.102` | k3s agent |
-| `work-3` | `192.168.10.103` | k3s agent |
+| Node 1 | `192.168.10.120` | Proxmox host. Runs the kiosk display and the Tailscale subnet router |
+| `workloads-prod-a-control-plane-1` | `192.168.10.141` | Control plane. Its taint keeps workloads off it |
+| `workloads-prod-a-worker-1` to `-3` | `192.168.10.142` to `.144` | Workers. Each has a 300 GB disk for Longhorn |
 
-SSH: `ssh pi@192.168.10.10x`.
+- Node 1: `ssh root@192.168.10.120`.
+- Talos VMs have no SSH. Use `talosctl` with the talosconfig in Parameter Store under `/talos/workloads-prod-a/`.
 
 | Part | Model | Notes |
 |---|---|---|
 | Gateway | Ubiquiti UDR7 | `192.168.1.1` |
-| Rack | GeeekPi DeskPi RackMate T0 Plus 10" 4U | |
-| Display | 1424x280 1U LCD | `ctrl-1` drives it. See [Kiosk](./kiosk/README.md) |
+| Switch | Ubiquiti Flex 2.5G | |
+| Display | 7.84" touch display, 1280x400 | Node 1 drives it. See [Kiosk](./kiosk/README.md) |
 
 ## Stack
 
 | Layer | Tool | Notes |
 |---|---|---|
-| Kubernetes | k3s | |
+| Kubernetes | Talos Linux | VMs on Proxmox |
 | GitOps | ArgoCD | See [GitOps](#gitops) |
-| Ingress | Traefik | A DaemonSet set up through a k3s HelmChartConfig. Binds hostPorts 80 and 443 |
+| Ingress | Traefik | A DaemonSet behind the LoadBalancer IP `192.168.10.210` |
 | TLS | cert-manager | Issues the two Gateway certs |
 | Storage | Longhorn | StorageClasses listed below |
-| DNS | AdGuard Home | Pinned to `ctrl-1` by nodeSelector, on hostPort 53 UDP |
+| DNS | AdGuard Home | Two copies behind the LoadBalancer IP `192.168.10.53` |
 | Public access | Cloudflare Tunnel | Two `cloudflared` replicas. The token is in the Secret `cloudflare-tunnel-token` |
 | Platform | Crossplane | Thirteen XR types. See [Platform → Offerings](../platform/README.md#offerings) |
-| CNI | flannel | k3s's bundled CNI at its defaults. No CNI install flags and no `/etc/rancher/k3s/config.yaml` |
-| NetworkPolicy | kube-router | Bundled with k3s, at its defaults |
-| Service mesh | Istio | Sidecars chained onto flannel, for workload mTLS |
+| CNI | Cilium | Pod networking, Services and NetworkPolicy. Replaces kube-proxy, and hands out LAN IPs to LoadBalancer Services |
+| Service mesh | Istio | Sidecars chained onto Cilium, for workload mTLS |
 | Metrics | kube-prometheus-stack | Prometheus, Grafana, Alertmanager. See [Monitoring](#monitoring) |
 | Logs | Loki | Fed by an Alloy DaemonSet |
 | Messaging | NATS JetStream | Three replicas. NACK manages Stream and Consumer CRDs |
@@ -44,7 +43,7 @@ SSH: `ssh pi@192.168.10.10x`.
 | Workload identity | SPIRE | Chart from `spiffe.github.io/helm-charts-hardened`. See [SPIRE OIDC Federation](./spire-oidc-federation.md) |
 | Promotion | Kargo | Official chart, signed in with the admin account |
 | Workflows | Temporal | Official chart. One Postgres StatefulSet holds both its databases |
-| Vulnerability scanning | Trivy operator | Scans every workload image as `linux/arm64` for the Security dashboard |
+| Vulnerability scanning | Trivy operator | Scans every workload image for the Security dashboard |
 
 - Ingress
   - Every route is a Gateway API `HTTPRoute` on the shared `traefik-gateway` in `kube-system`.
@@ -125,16 +124,6 @@ More on some namespaces:
   - It watches only workloads annotated `reloader.stakater.com/auto`. The Api composition sets that when `configFrom` is used.
   - It ignores Secrets, because they reach apps as files that kubelet refreshes in place.
 
-The `node-sysctls` namespace runs these DaemonSets.
-
-| DaemonSet | Does |
-|---|---|
-| `node-sysctls` | Applies sysctls on every node |
-| `apt-origins` | Sets the archives unattended-upgrades installs from |
-| `journald` | Keeps each node's journal on disk |
-| `kubelet-shutdown` | Gives pods 90 seconds to stop cleanly when a node reboots. Takes effect at the next k3s start |
-| `k3s-env` | Writes a `GOMEMLIMIT` drop-in to ctrl-1's `/etc/systemd/system/k3s.service.d/`, and a 6Gi kubelet memory reservation to `/etc/rancher/k3s/config.yaml.d/`. Both take effect on the next daemon-reload and k3s restart |
-
 Workspaces are below. Capitalised names such as Spa and Api are platform XR types.
 
 | Namespace | Runs | Notes |
@@ -165,9 +154,9 @@ Public traffic comes in through Cloudflare Tunnel. Traefik terminates TLS and ro
 | Traffic | Path |
 |---|---|
 | Public | Internet → Cloudflare → `cloudflared` → Traefik, a DaemonSet on every node → pod, in plain text on the app port (PERMISSIVE) |
-| Internal | AdGuard's wildcard DNS entry sends `*.local.lab` to Traefik on `192.168.10.100` |
-| Off network | A Tailscale subnet router on `ctrl-1` exposes `192.168.10.0/24`. Split DNS in the Tailscale admin console resolves `*.local.lab` through AdGuard |
-| Pod to pod | flannel VXLAN across the shared VLAN, unencrypted. Istio adds mTLS in meshed namespaces |
+| Internal | AdGuard's wildcard DNS entry sends `*.local.lab` to Traefik on `192.168.10.210` |
+| Off network | A Tailscale subnet router on node 1 exposes `192.168.10.0/24`. Split DNS in the Tailscale admin console resolves `*.local.lab` through AdGuard |
+| Pod to pod | Cilium across the VMs, unencrypted. Istio adds mTLS in meshed namespaces |
 
 ## Hostnames
 
@@ -175,21 +164,17 @@ Internal names end in `.local.lab` and resolve over Tailscale. Public names rout
 
 ### Internal
 
-Each uses `local-lab-ca-issuer` (a self-signed CA), with TLS on Traefik's `websecure` entrypoint. AdGuard Home holds the wildcard rewrite `*.local.lab → 192.168.10.100`.
+Each uses `local-lab-ca-issuer` (a self-signed CA), with TLS on Traefik's `websecure` entrypoint. AdGuard Home holds the wildcard rewrite `*.local.lab → 192.168.10.210`.
 
 `adguard`, `argocd`, `grafana`, `prometheus`, `longhorn`, `graph-test`, `graph-prod`, `my-vinyl-api`, `sump-pump-bridge`, `temporal` and `kargo`, each followed by `.local.lab`.
 
 ### How clients resolve
 
-**Clients on VLAN 10 ask the UDR7 at `192.168.10.1` for DNS, never AdGuard directly.** Check with `scutil --dns` on a Mac.
+DHCP on both VLANs hands out AdGuard at `192.168.10.53`, so AdGuard filters and logs every client. Check with `scutil --dns` on a Mac.
 
-| Effect | What happens |
-|---|---|
-| Filtering | AdGuard filters and logs nothing for these clients. `*.local.lab` still works, because Tailscale split DNS points `local.lab` at AdGuard |
-| Second resolver | A client asks it only when the first gives no answer. A wrong answer or a cached `NXDOMAIN` still counts as an answer, so listing AdGuard second never helps |
-| Negative cache | The UDR7 caches "no such name" for the full SOA TTL (30 minutes on Cloudflare zones). A public hostname looked up before its record existed stays unreachable on the LAN until then. Flushing needs **Settings → System → Advanced → Device SSH Authentication** on |
-
-To get filtering back, point the UDR7's own upstream resolver at AdGuard. Leave what DHCP hands out unchanged, so devices don't depend on AdGuard.
+- Default network: `1.1.1.1` is the backup, so the internet still works when AdGuard is down.
+- Off network: Tailscale split DNS sends `local.lab` to AdGuard.
+- Talos VMs: they ask the UDR7, so a cluster never depends on its own AdGuard to pull images.
 
 ### Public
 
