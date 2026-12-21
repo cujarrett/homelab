@@ -33,3 +33,28 @@ spec:
     # Strip the Authorization header once Traefik has checked it. Without this
     # Traefik forwards the credential on to a backend that has no use for it.
     removeHeader: true
+---
+# The UI proxies every request to the manager API with no login of its own.
+# Only Traefik reaches it, so the basicAuth above is the one way in.
+# Nothing else calls the UI. Longhorn's own pods talk to the manager on 9500.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: longhorn-ui
+  namespace: longhorn-system
+spec:
+  podSelector:
+    matchLabels:
+      app: longhorn-ui
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - protocol: TCP
+          port: 8000

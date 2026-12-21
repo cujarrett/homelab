@@ -2,9 +2,9 @@
 # Any pod in the cluster could otherwise read or publish every subject and delete streams.
 #
 # nats namespace: the servers route to each other, and NACK manages streams.
-# Pods labelled platform.local.lab/uses-nats in any namespace: clients on 4222.
+# Pods labelled platform.local.lab/uses-nats in a workload namespace: clients on 4222.
 #   The Api composition sets that label from topicRef or subscriptionRef.
-#   Any namespace, so the e2e suite's unlabelled namespace still reaches it.
+#   Workload namespaces only. Kyverno denies a pod with no owner there.
 # monitoring: Prometheus, for the exporter on 7777.
 # Kubelet probes come from the pod's own node, which Cilium always allows.
 apiVersion: networking.k8s.io/v1
@@ -19,7 +19,9 @@ spec:
     - from:
         - podSelector: {}
     - from:
-        - namespaceSelector: {}
+        - namespaceSelector:
+            matchLabels:
+              platform.local.lab/workloads: "true"
           podSelector:
             matchLabels:
               platform.local.lab/uses-nats: "true"
