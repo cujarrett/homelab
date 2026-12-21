@@ -1,5 +1,6 @@
 # The blog moved to mattjarrett.dev, under the same slugs.
 # /: goes to mattjarrett.dev/blog, the home page opened at its list of posts.
+# /rss: the old feed address, saved by feed readers, goes to mattjarrett.dev/rss.xml.
 # Anything else: the same path, so /automerge/ goes to mattjarrett.dev/automerge/.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -21,27 +22,6 @@ spec:
             statusCode: 301
             path: {type: ReplaceFullPath, replaceFullPath: /blog}
     - matches:
-        - path: {type: PathPrefix, value: /}
-      filters:
-        - type: RequestRedirect
-          requestRedirect:
-            scheme: https
-            hostname: mattjarrett.dev
-            statusCode: 301
----
-# Feed readers saved the old blog's feed address, /rss/.
-# The redirect above keeps that path, so this one catches it on mattjarrett.dev.
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: rss-redirect
-  namespace: blog
-spec:
-  parentRefs:
-    - {name: traefik-gateway, namespace: kube-system}
-  hostnames: [mattjarrett.dev]
-  rules:
-    - matches:
         - path: {type: PathPrefix, value: /rss}
       filters:
         - type: RequestRedirect
@@ -50,3 +30,11 @@ spec:
             hostname: mattjarrett.dev
             statusCode: 301
             path: {type: ReplaceFullPath, replaceFullPath: /rss.xml}
+    - matches:
+        - path: {type: PathPrefix, value: /}
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            hostname: mattjarrett.dev
+            statusCode: 301
