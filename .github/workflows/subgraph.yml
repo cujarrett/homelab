@@ -18,6 +18,9 @@ on:
         description: A GraphOS key that can run schema checks
         required: true
 
+# Each job names the rights it needs.
+permissions: {}
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -45,7 +48,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: apollographql/rover-actions/install-rover-cli@e92ac8924d93ce89232b2d618625131479c499c2 # v1.4.0
-      - run: rover subgraph check ${{ inputs.graph-ref }} --name ${{ inputs.name }} --schema schema.graphql
+      # Inputs reach the shell as env values, so a caller's text is never run as script.
+      - run: rover subgraph check "$GRAPH_REF" --name "$NAME" --schema schema.graphql
+        env:
+          GRAPH_REF: ${{ inputs.graph-ref }}
+          NAME: ${{ inputs.name }}
 
   # Main: sha-<commit>, which Kargo promotes.
   # PRs: pr-<number>-<head commit>, which only the PR environment runs. Kargo ignores the tag.

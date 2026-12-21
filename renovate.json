@@ -31,6 +31,16 @@
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) extractVersion=(?<extractVersion>\\S+)\\nARG \\w+=(?<currentValue>\\S+)"
       ]
+    },
+    {
+      "customType": "regex",
+      "description": "The Talos version, read from the installer image tag.",
+      "managerFilePatterns": ["/^talos/.+/common\\.yaml$/"],
+      "matchStrings": [
+        "factory\\.talos\\.dev/metal-installer/[0-9a-f]+:(?<currentValue>v[\\d.]+)"
+      ],
+      "depNameTemplate": "siderolabs/talos",
+      "datasourceTemplate": "github-releases"
     }
   ],
   "packageRules": [
@@ -175,6 +185,46 @@
       "prBodyNotes": [
         "⚠️ Check the router in `platform/federated-graph/composition-pr.yaml` supports this federation version: https://www.apollographql.com/docs/graphos/reference/federation/versions"
       ]
+    },
+    {
+      "description": [
+        "A person merges these.",
+        "Each one holds cluster-wide rights, so a bad minor can change every workload.",
+        "Patches still merge on their own after the 7-day wait.",
+        "base, cni, istiod and proxyv2 are the istio group."
+      ],
+      "matchPackageNames": [
+        "argo-cd",
+        "base",
+        "cert-manager",
+        "cilium",
+        "cni",
+        "crossplane",
+        "docker.io/istio/proxyv2",
+        "external-secrets",
+        "ghcr.io/akuity/kargo-charts/kargo",
+        "istiod",
+        "kube-prometheus-stack",
+        "kyverno",
+        "longhorn",
+        "reloader",
+        "traefik",
+        "trivy-operator",
+        "xpkg.upbound.io/**",
+        "xpkg.crossplane.io/**"
+      ],
+      "matchUpdateTypes": ["minor"],
+      "automerge": false,
+      "labels": []
+    },
+    {
+      "description": [
+        "Nodes upgrade by hand with talosctl, so merging changes no node.",
+        "The PR is the signal that a Talos release shipped."
+      ],
+      "matchPackageNames": ["siderolabs/talos"],
+      "automerge": false,
+      "labels": []
     },
     {
       "description": "Each rover image is a Renovate bump that already waited 7 days, so a second wait only delays it.",
