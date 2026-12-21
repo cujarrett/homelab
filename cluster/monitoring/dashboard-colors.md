@@ -1,35 +1,58 @@
 # Dashboard Colors
 
-Green, yellow and red mean health, and nothing else uses them. That way a wall of dashboards reads from across the room.
+Lime, amber and red mean health, and nothing else uses them. They are this palette's green, yellow and red. That way a wall of dashboards reads from across the room.
 
 ## The rule
 
-Health colors answer "is something wrong?". Every other panel answers "how much?" or "which one?" and gets cyan, blue, magenta or white.
+Health colors answer "is something wrong?". Every other panel answers "how much?" or "which one?" and gets cyan, blue, magenta or paper white.
 
 | Case | Rule |
 |---|---|
-| Health ramp | Green, yellow, orange, red. Only on panels that say something is fine, degrading or broken. |
+| Health ramp | Lime, amber, red. Only on panels that say something is fine, degrading or broken. |
 | Magnitude | Blue. For counts, rates, durations, bytes, money and uptime. |
-| Identity | Cyan, blue, magenta and white. For telling things apart, such as sites, nodes or series. Four at most on one page. |
-| Never green | A number that is never "bad". A green pod count trains the eye to ignore green. |
+| Identity | Cyan, blue, magenta and paper white. For telling things apart, such as sites, nodes or series. Four at most on one page. |
+| Never lime | A number that is never "bad". A lime pod count trains the eye to ignore lime. |
 
 ## The palette
 
-The health family never overlaps the others.
+Loud, flat color on near black, to match [mattjarrett.dev](https://mattjarrett.dev). The health family never overlaps the others.
+
+The dashboards use these exact values. The kiosk pages use their own close shades, set for the small screens.
 
 | Family | Colors | Used for |
 |---|---|---|
-| Health | `green` → `yellow` → `orange` → `red` | Up/down, ready/not ready, saturation, error rate and capacity remaining. |
-| Magnitude | `blue`, `continuous-blues` | Plain values. A gradient stays inside one color. |
-| Identity | cyan `#38e1ff`, blue `#3d6bff`, magenta `#ff4fd8`, white `#f1f5fb` | Per-site, per-node or per-series colors. Gray `#5b6678` for "other" or "free". |
-| Neutral | `text` | A value with no scale. A name, an ID, or a state that is neither good nor bad. |
+| Health | lime `#7dff2e` → amber `#ffb300` → red `#ff3b4a` | Up/down, ready/not ready, saturation, error rate and capacity remaining. |
+| Magnitude | blue `#4a82ff` | Plain values. A gradient stays inside one color. |
+| Identity | cyan `#19e0e6`, blue `#4a82ff`, magenta `#ff4fd8`, paper white `#f2f2ec` | Per-site, per-node or per-series colors. Gray `#5b6678` for "other" or "free". |
+| No reading | gray `#5b6678` | A health check with no data. Never lime, so a broken check can't look healthy. |
+| Neutral | paper white `#f2f2ec`, `text` | A value with no scale. A name, an ID, or a state that is neither good nor bad. |
 | Commit type | `feat` blue `#3778f5`, `fix` pink `#e64887`, `docs` purple `#983dbc`, `perf` cyan `#1cb0c2`, any other type slate `#4a4f57` | Which kind of work a change was. Never a scale and never health. Every pair stays apart for colorblind readers, so stacked bars group other types as "other". |
 
 Purple is out of the identity colors. Next to blue it reads as the same color, and colorblind readers see no difference at all.
-These three and white are the only non-health colors that stay apart from each other and from green, yellow and red.
+These three and white are the only non-health colors that stay apart from each other and from lime, amber and red.
 A fifth thing shares a color with its kind, such as three workers in cyan with a gap between them and a label on each.
 
-Multi-series time series on `palette-classic` are exempt. That palette says "which series", not "how healthy". The exemption ends once a series color is set by hand. A hand-set `fixedColor` follows the rule, unless the series is a status (2xx/3xx/4xx/5xx, mTLS vs plaintext).
+Avoid `palette-classic`, because it hands out greens, yellows and reds. Show a top-N list as a table with one row and one small trend line each, because many lines on one chart can't be told apart. A status series (2xx/3xx/4xx/5xx) can use lime, amber and red.
+
+## Website
+
+[mattjarrett.dev](https://mattjarrett.dev) uses loud, flat colors. No pastels.
+The health rule above is for dashboards. The site can use any bold color, including green, yellow, orange and red.
+
+| Color | Hex |
+|---|---|
+| Lime | `#c8ff2e` |
+| Cyan | `#19e0e6` |
+| Blue | `#4a82ff` |
+| Violet | `#7b2fff` |
+| Magenta | `#ff2ec4` |
+| Red | `#ff3b4a` |
+| Orange | `#ff9d0a` |
+| Yellow | `#ffd500` |
+
+- **Backgrounds:** near black `#0c0d0f` panels on a `#262c36` page.
+- **Posts:** each has its own title color and second chart color, set in `posts.ts`.
+- **Live cluster charts:** the home page section is a small dashboard, so green `#1fdb5c`, yellow `#ffd500` and red `#ff3b4a` mean health there.
 
 ## What counts as health
 
@@ -63,19 +86,28 @@ The panel type sets the mechanism. The rule above sets the family.
 
 | Panel | Health | Magnitude |
 |---|---|---|
-| `stat` | `thresholds` mode with green/yellow/red steps | `color: { mode: fixed, fixedColor: blue }`, no thresholds |
-| `bargauge`, `gauge` | `thresholds` mode with green/yellow/red steps | `continuous-blues`, or one fixed color |
-| Table cell background | threshold steps on the field override | `continuous-blues` on the field override |
-| `timeseries` | explicit `fixedColor` per status series | `palette-classic`, or an identity color per series |
+| `stat` | `thresholds` mode with lime/amber/red steps | `color: { mode: fixed, fixedColor: '#4a82ff' }`, no thresholds |
+| `bargauge`, `gauge` | `thresholds` mode with lime/amber/red steps | one fixed color |
+| Table cell background | threshold steps on the field override | one fixed color on the field override |
+| `timeseries`, one series | `thresholds` mode with `gradientMode: scheme` | one fixed color |
+| `state-timeline` | dark gray `#2b2f36` when healthy, so only failures show color | an identity color |
+| `timeseries`, a few named series | identity color per series, with dashed amber and red limit lines. No colored background zones | an identity color per series |
 | Kiosk tile | the number takes the health color | a white number, with the page's one accent color on the tile's bar |
 
-Stat panels with `colorMode: background` color the whole tile, so they matter most. A solid green tile is the strongest "all fine" signal on the wall.
+Stat panels with `colorMode: background` color the whole tile, so they matter most. A solid lime tile is the strongest "all fine" signal on the wall.
 
 ## The default that bites
 
 A stat panel with no `color` block gets Grafana's default thresholds: base `green`, `red` at 80. A new count panel then shows a meaningless solid green tile, and turns red at 80.
 
 Always set `color` on a magnitude panel. Delete the inherited `thresholds` block too, so the intent is clear in the JSON.
+
+## Tables
+
+A table never gets its own scroll bar, because it catches the page scroll. Pick one:
+
+- **Short list:** a `limit` transformation, with the panel tall enough for every row.
+- **Long list:** `enablePagination: true` in the table options, which shows pages.
 
 ## Auditing
 
@@ -99,4 +131,4 @@ for f in sorted(glob.glob('grafana-dashboard-*.yaml')):
 EOF
 ```
 
-Look for two things: a magnitude panel with `green`, and a health panel that drifted to blue.
+Look for two things: a magnitude panel in lime or `green`, and a health panel that drifted to blue.

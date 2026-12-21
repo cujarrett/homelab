@@ -42,16 +42,8 @@ data:
           "fieldConfig": {
             "defaults": {
               "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "blue",
-                    "value": 0
-                  }
-                ]
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
               },
               "unit": "short"
             }
@@ -64,7 +56,7 @@ data:
           },
           "id": 1,
           "options": {
-            "colorMode": "background",
+            "colorMode": "value",
             "graphMode": "none",
             "justifyMode": "center",
             "orientation": "auto",
@@ -94,16 +86,8 @@ data:
           "fieldConfig": {
             "defaults": {
               "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "purple",
-                    "value": 0
-                  }
-                ]
+                "mode": "fixed",
+                "fixedColor": "#ff4fd8"
               },
               "unit": "short"
             }
@@ -116,7 +100,7 @@ data:
           },
           "id": 2,
           "options": {
-            "colorMode": "background",
+            "colorMode": "value",
             "graphMode": "none",
             "justifyMode": "center",
             "orientation": "auto",
@@ -146,16 +130,8 @@ data:
           "fieldConfig": {
             "defaults": {
               "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "blue",
-                    "value": 0
-                  }
-                ]
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
               },
               "unit": "short"
             }
@@ -168,7 +144,7 @@ data:
           },
           "id": 3,
           "options": {
-            "colorMode": "background",
+            "colorMode": "value",
             "graphMode": "none",
             "justifyMode": "center",
             "orientation": "auto",
@@ -204,16 +180,21 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "green",
-                    "value": 0
+                    "value": null,
+                    "color": "#5b6678"
                   },
                   {
-                    "color": "yellow",
+                    "value": 0,
+                    "color": "#7dff2e"
+                  },
+                  {
+                    "color": "#ffb300",
                     "value": 1
                   }
                 ]
               },
-              "unit": "short"
+              "unit": "short",
+              "noValue": "No reading"
             }
           },
           "gridPos": {
@@ -224,7 +205,7 @@ data:
           },
           "id": 4,
           "options": {
-            "colorMode": "background",
+            "colorMode": "background_solid",
             "graphMode": "none",
             "justifyMode": "center",
             "orientation": "auto",
@@ -254,8 +235,8 @@ data:
           "fieldConfig": {
             "defaults": {
               "color": {
-                "fixedColor": "blue",
-                "mode": "fixed"
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
               },
               "min": 0,
               "unit": "short"
@@ -283,17 +264,18 @@ data:
             "minVizHeight": 16,
             "minVizWidth": 8,
             "namePlacement": "left",
-            "sizing": "auto"
+            "sizing": "manual",
+            "maxVizHeight": 26
           },
           "targets": [
             {
-              "expr": "sort_desc(count by (namespace) (count by (namespace, image_repository, vuln_id) (trivy_vulnerability_id{namespace=~\"$namespace\", severity=~\"$severity\", resource_kind!=\"Job\"})))",
+              "expr": "topk(8, count by (namespace) (count by (namespace, image_repository, vuln_id) (trivy_vulnerability_id{namespace=~\"$namespace\", severity=~\"$severity\", resource_kind!=\"Job\"})))",
               "instant": true,
               "legendFormat": "{{namespace}}",
               "refId": "A"
             }
           ],
-          "title": "Image CVEs by Namespace",
+          "title": "Namespaces with the most image CVEs",
           "type": "bargauge"
         },
         {
@@ -301,8 +283,8 @@ data:
           "fieldConfig": {
             "defaults": {
               "color": {
-                "fixedColor": "purple",
-                "mode": "fixed"
+                "mode": "fixed",
+                "fixedColor": "#19e0e6"
               },
               "min": 0,
               "unit": "short"
@@ -330,17 +312,18 @@ data:
             "minVizHeight": 16,
             "minVizWidth": 8,
             "namePlacement": "left",
-            "sizing": "auto"
+            "sizing": "manual",
+            "maxVizHeight": 26
           },
           "targets": [
             {
-              "expr": "sort_desc(count by (repo) (count by (repo, id, package) (github_exporter_dependency_alert{repo=~\"$repo\", severity=~\"$severity\"})))",
+              "expr": "topk(8, count by (repo) (count by (repo, id, package) (github_exporter_dependency_alert{repo=~\"$repo\", severity=~\"$severity\"})))",
               "instant": true,
               "legendFormat": "{{repo}}",
               "refId": "A"
             }
           ],
-          "title": "Dependency CVEs by Repo",
+          "title": "Repos with the most dependency CVEs",
           "type": "bargauge"
         },
         {
@@ -377,7 +360,7 @@ data:
                           "result": {
                             "index": 0,
                             "text": "$1",
-                            "color": "red"
+                            "color": "#ff3b4a"
                           }
                         }
                       },
@@ -388,7 +371,7 @@ data:
                           "result": {
                             "index": 1,
                             "text": "$1",
-                            "color": "yellow"
+                            "color": "#ffb300"
                           }
                         }
                       },
@@ -399,7 +382,7 @@ data:
                           "result": {
                             "index": 2,
                             "text": "$1",
-                            "color": "blue"
+                            "color": "#4a82ff"
                           }
                         }
                       },
@@ -410,7 +393,7 @@ data:
                           "result": {
                             "index": 3,
                             "text": "$1",
-                            "color": "light-blue"
+                            "color": "#19e0e6"
                           }
                         }
                       },
@@ -421,7 +404,7 @@ data:
                           "result": {
                             "index": 4,
                             "text": "$1",
-                            "color": "purple"
+                            "color": "#ff4fd8"
                           }
                         }
                       }
@@ -514,7 +497,8 @@ data:
                 "desc": false,
                 "displayName": "CVE"
               }
-            ]
+            ],
+            "enablePagination": true
           },
           "targets": [
             {
@@ -598,7 +582,7 @@ data:
                           "result": {
                             "index": 0,
                             "text": "$1",
-                            "color": "red"
+                            "color": "#ff3b4a"
                           }
                         }
                       },
@@ -609,7 +593,7 @@ data:
                           "result": {
                             "index": 1,
                             "text": "$1",
-                            "color": "yellow"
+                            "color": "#ffb300"
                           }
                         }
                       },
@@ -620,7 +604,7 @@ data:
                           "result": {
                             "index": 2,
                             "text": "$1",
-                            "color": "blue"
+                            "color": "#4a82ff"
                           }
                         }
                       },
@@ -631,7 +615,7 @@ data:
                           "result": {
                             "index": 3,
                             "text": "$1",
-                            "color": "light-blue"
+                            "color": "#19e0e6"
                           }
                         }
                       },
@@ -642,7 +626,7 @@ data:
                           "result": {
                             "index": 4,
                             "text": "$1",
-                            "color": "purple"
+                            "color": "#ff4fd8"
                           }
                         }
                       }
@@ -795,7 +779,7 @@ data:
             ]
           },
           "gridPos": {
-            "h": 14,
+            "h": 8,
             "w": 24,
             "x": 0,
             "y": 26
@@ -809,7 +793,8 @@ data:
                 "desc": false,
                 "displayName": "CVE"
               }
-            ]
+            ],
+            "enablePagination": true
           },
           "targets": [
             {

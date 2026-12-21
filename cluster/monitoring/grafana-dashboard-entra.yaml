@@ -32,7 +32,7 @@ data:
         {
           "type": "stat",
           "title": "Entra Identities",
-          "description": "Apis holding an Entra app registration. Identity only - it grants nothing on its own.",
+          "description": "Apis holding an Entra app registration. Identity only, it grants nothing on its own.",
           "gridPos": {
             "h": 4,
             "w": 6,
@@ -44,16 +44,8 @@ data:
               "unit": "short",
               "mappings": [],
               "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "blue",
-                    "value": null
-                  }
-                ]
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
               }
             },
             "overrides": []
@@ -65,7 +57,8 @@ data:
               ],
               "fields": ""
             },
-            "graphMode": "none"
+            "graphMode": "none",
+            "colorMode": "value"
           },
           "targets": [
             {
@@ -93,16 +86,8 @@ data:
               "unit": "short",
               "mappings": [],
               "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "blue",
-                    "value": null
-                  }
-                ]
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
               }
             },
             "overrides": []
@@ -114,7 +99,8 @@ data:
               ],
               "fields": ""
             },
-            "graphMode": "none"
+            "graphMode": "none",
+            "colorMode": "value"
           },
           "targets": [
             {
@@ -142,16 +128,8 @@ data:
               "unit": "short",
               "mappings": [],
               "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "blue",
-                    "value": null
-                  }
-                ]
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
               }
             },
             "overrides": []
@@ -163,7 +141,8 @@ data:
               ],
               "fields": ""
             },
-            "graphMode": "none"
+            "graphMode": "none",
+            "colorMode": "value"
           },
           "targets": [
             {
@@ -179,7 +158,7 @@ data:
         {
           "type": "stat",
           "title": "Entra Objects Not Ready",
-          "description": "Anything Entra that is not Ready. A grant is red for its first ~30s by design while the role replicates to its service principal - sustained red is real.",
+          "description": "Anything Entra that is not Ready. A grant is red for its first ~30s by design while the role replicates to its service principal, sustained red is real.",
           "gridPos": {
             "h": 4,
             "w": 6,
@@ -197,15 +176,20 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "green",
-                    "value": null
+                    "value": null,
+                    "color": "#5b6678"
                   },
                   {
-                    "color": "red",
+                    "value": 0,
+                    "color": "#7dff2e"
+                  },
+                  {
+                    "color": "#ff3b4a",
                     "value": 1
                   }
                 ]
-              }
+              },
+              "noValue": "No reading"
             },
             "overrides": []
           },
@@ -216,7 +200,8 @@ data:
               ],
               "fields": ""
             },
-            "graphMode": "none"
+            "graphMode": "none",
+            "colorMode": "background_solid"
           },
           "targets": [
             {
@@ -230,9 +215,9 @@ data:
           "id": 4
         },
         {
-          "type": "timeseries",
-          "title": "Entra Object Readiness",
-          "description": "Ready state per Entra object. Dips at creation are the replication lag; a flat zero is a real failure.",
+          "type": "state-timeline",
+          "title": "When all Entra objects were ready",
+          "description": "One row per namespace. Dark means every Entra object in it was ready. Red means at least one was not. A short red start is the normal copy delay.",
           "gridPos": {
             "h": 8,
             "w": 12,
@@ -241,51 +226,66 @@ data:
           },
           "fieldConfig": {
             "defaults": {
-              "unit": "short",
-              "min": 0,
-              "max": 1,
-              "color": {
-                "mode": "palette-classic"
-              },
               "custom": {
-                "drawStyle": "line",
-                "lineWidth": 2,
-                "fillOpacity": 10,
-                "showPoints": "never",
-                "stepAfter": true
-              }
+                "fillOpacity": 95,
+                "lineWidth": 0
+              },
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#5b6678"
+              },
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "1": {
+                      "text": "ready",
+                      "color": "#2b2f36",
+                      "index": 0
+                    },
+                    "0": {
+                      "text": "not ready",
+                      "color": "#ff3b4a",
+                      "index": 1
+                    }
+                  }
+                }
+              ]
             },
             "overrides": []
           },
           "options": {
+            "showValue": "never",
+            "rowHeight": 0.7,
+            "mergeValues": true,
+            "alignValue": "left",
             "legend": {
-              "displayMode": "table",
-              "placement": "right",
-              "calcs": [
-                "lastNotNull"
-              ],
-              "showLegend": true
+              "showLegend": false,
+              "displayMode": "list",
+              "placement": "bottom"
             },
             "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
+              "mode": "single",
+              "sort": "none"
             }
           },
           "targets": [
             {
-              "editorMode": "code",
-              "expr": "platform_managed_ready{kind=~\"EntraApplication|EntraServicePrincipal|EntraFederatedCredential|EntraAppRole|EntraRoleAssignment\"}",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "refId": "A",
-              "range": true,
-              "instant": false,
-              "legendFormat": "{{kind}} \u00b7 {{name}}"
+              "expr": "min by (exported_namespace) (platform_managed_ready{kind=~\"EntraApplication|EntraServicePrincipal|EntraFederatedCredential|EntraAppRole|EntraRoleAssignment\"})",
+              "legendFormat": "{{exported_namespace}}"
             }
           ],
-          "id": 5
+          "id": 5,
+          "maxDataPoints": 300
         },
         {
           "type": "timeseries",
-          "title": "Time To Ready",
+          "title": "Time each new object took to be ready",
           "description": "How long each Entra object took to become Ready. RoleAssignment is expected to be the slow one.",
           "gridPos": {
             "h": 8,
@@ -297,7 +297,8 @@ data:
             "defaults": {
               "unit": "s",
               "color": {
-                "mode": "palette-classic"
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
               },
               "custom": {
                 "drawStyle": "points",
@@ -305,7 +306,8 @@ data:
                 "lineWidth": 0,
                 "fillOpacity": 0,
                 "showPoints": "always"
-              }
+              },
+              "noValue": "Nothing was created in this time range"
             },
             "overrides": []
           },
@@ -327,7 +329,7 @@ data:
               "refId": "A",
               "range": true,
               "instant": false,
-              "legendFormat": "{{kind}} \u00b7 {{name}}"
+              "legendFormat": "{{kind}} · {{name}}"
             }
           ],
           "id": 6
@@ -335,9 +337,9 @@ data:
         {
           "type": "timeseries",
           "title": "Role Checks By Outcome",
-          "description": "Decisions made by app code reading the roles claim, not by the mesh. Refused is not an error - it is a caller that holds a valid identity and not this role.",
+          "description": "Decisions made by app code reading the roles claim, not by the mesh. Refused is not an error, it is a caller that holds a valid identity and not this role.",
           "gridPos": {
-            "h": 8,
+            "h": 6,
             "w": 24,
             "x": 0,
             "y": 12
@@ -346,7 +348,8 @@ data:
             "defaults": {
               "unit": "reqps",
               "color": {
-                "mode": "palette-classic"
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
               },
               "custom": {
                 "drawStyle": "line",
@@ -366,7 +369,7 @@ data:
                     "id": "color",
                     "value": {
                       "mode": "fixed",
-                      "fixedColor": "blue"
+                      "fixedColor": "#4a82ff"
                     }
                   }
                 ]
@@ -381,7 +384,7 @@ data:
                     "id": "color",
                     "value": {
                       "mode": "fixed",
-                      "fixedColor": "purple"
+                      "fixedColor": "#ff4fd8"
                     }
                   }
                 ]

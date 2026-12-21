@@ -42,7 +42,7 @@ data:
             "overrides": []
           },
           "options": {
-            "colorMode": "none",
+            "colorMode": "value",
             "graphMode": "none",
             "justifyMode": "center",
             "orientation": "auto",
@@ -98,7 +98,7 @@ data:
             "overrides": []
           },
           "options": {
-            "colorMode": "none",
+            "colorMode": "value",
             "graphMode": "none",
             "justifyMode": "center",
             "orientation": "auto",
@@ -154,7 +154,7 @@ data:
             "overrides": []
           },
           "options": {
-            "colorMode": "none",
+            "colorMode": "value",
             "graphMode": "none",
             "justifyMode": "center",
             "orientation": "auto",
@@ -210,7 +210,7 @@ data:
             "overrides": []
           },
           "options": {
-            "colorMode": "none",
+            "colorMode": "value",
             "graphMode": "none",
             "justifyMode": "center",
             "orientation": "auto",
@@ -373,7 +373,7 @@ data:
                 "uid": "cluster-availability-archive"
               },
               "editorMode": "code",
-              "expr": "label_replace(sum by (known) (label_replace(label_replace(clamp_min(max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"}) - max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"} offset $__interval), 0) or (max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"}) unless max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"} offset $__interval)), \"known\", \"$1\", \"type\", \"(feat|fix|docs|perf)\"), \"known\", \"other\", \"known\", \"\")), \"type\", \"$1\", \"known\", \"(.*)\")",
+              "expr": "sum by (type) (clamp_min(max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"}) - max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"} offset $__interval), 0) or (max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"}) unless max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\"} offset $__interval)))",
               "legendFormat": "{{type}}",
               "range": true,
               "refId": "A"
@@ -394,8 +394,7 @@ data:
                   "feat": 1,
                   "fix": 2,
                   "docs": 3,
-                  "perf": 4,
-                  "other": 5
+                  "perf": 4
                 }
               }
             }
@@ -535,7 +534,7 @@ data:
                 "uid": "cluster-availability-archive"
               },
               "editorMode": "code",
-              "expr": "label_replace(sum by (month, known) (label_replace(label_replace(max by (repo, type, model, month) (max_over_time(github_exporter_token_value_usd{repo=~\"$repo\"}[1825d])), \"known\", \"$1\", \"type\", \"(feat|fix|docs|perf)\"), \"known\", \"other\", \"known\", \"\")), \"type\", \"$1\", \"known\", \"(.*)\")",
+              "expr": "sum by (month, type) (max by (repo, type, model, month) (max_over_time(github_exporter_token_value_usd{repo=~\"$repo\"}[1825d])))",
               "format": "table",
               "instant": true,
               "refId": "A"
@@ -559,8 +558,7 @@ data:
                   "feat": 1,
                   "fix": 2,
                   "docs": 3,
-                  "perf": 4,
-                  "other": 5
+                  "perf": 4
                 },
                 "renameByName": {
                   "month\\type": "month"
@@ -983,10 +981,6 @@ data:
                 },
                 "properties": [
                   {
-                    "id": "custom.width",
-                    "value": 80
-                  },
-                  {
                     "id": "mappings",
                     "value": [
                       {
@@ -1017,6 +1011,17 @@ data:
                     "value": {
                       "type": "color-text"
                     }
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#8b929e"
+                    }
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 90
                   }
                 ]
               }
@@ -1025,19 +1030,13 @@ data:
           "options": {
             "cellHeight": "sm",
             "showHeader": true,
-            "footer": {
-              "show": false,
-              "reducer": [
-                "sum"
-              ],
-              "fields": ""
-            },
             "sortBy": [
               {
                 "displayName": "Token value",
                 "desc": true
               }
-            ]
+            ],
+            "enablePagination": true
           },
           "targets": [
             {

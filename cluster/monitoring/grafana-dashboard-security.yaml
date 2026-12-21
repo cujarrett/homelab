@@ -39,28 +39,44 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "green",
-                    "value": 0
+                    "value": null,
+                    "color": "#5b6678"
                   },
                   {
-                    "color": "red",
+                    "value": 0,
+                    "color": "#7dff2e"
+                  },
+                  {
+                    "color": "#ff3b4a",
                     "value": 1
                   }
                 ]
               },
-              "unit": "short"
+              "unit": "suffix: to do",
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "0": {
+                      "text": "All clear",
+                      "index": 0
+                    }
+                  }
+                }
+              ],
+              "noValue": "No reading"
             }
           },
           "description": "Items only a person can clear: a node waiting on a reboot, auto-updates that stopped, a Renovate PR stuck on a failing check, a running CVE that CISA lists as exploited, or anything automation has failed to fix in its window. 0 means nothing needs you.",
           "gridPos": {
-            "h": 5,
-            "w": 12,
+            "h": 4,
+            "w": 5,
             "x": 0,
             "y": 0
           },
           "id": 1,
           "options": {
-            "colorMode": "background",
+            "colorMode": "background_solid",
             "graphMode": "none",
             "justifyMode": "center",
             "orientation": "auto",
@@ -73,7 +89,7 @@ data:
               "values": false
             },
             "showPercentChange": false,
-            "textMode": "auto",
+            "textMode": "value",
             "wideLayout": true
           },
           "pluginVersion": "13.2.4",
@@ -85,754 +101,8 @@ data:
               "refId": "A"
             }
           ],
-          "title": "Needs You",
+          "title": "",
           "type": "stat"
-        },
-        {
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "blue",
-                    "value": 0
-                  }
-                ]
-              },
-              "unit": "short"
-            }
-          },
-          "description": "Items that clear without anyone acting: node updates that apply each morning, and fixable CVEs waiting on Renovate's 7-day hold or an upstream image rebuild. The tables below list each one.",
-          "gridPos": {
-            "h": 5,
-            "w": 6,
-            "x": 12,
-            "y": 0
-          },
-          "id": 10,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "justifyMode": "center",
-            "orientation": "auto",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "auto",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.4",
-          "targets": [
-            {
-              "expr": "homelab:security_waiting:count",
-              "instant": true,
-              "legendFormat": "",
-              "refId": "A"
-            }
-          ],
-          "title": "Waiting on Others",
-          "type": "stat"
-        },
-        {
-          "description": "Critical, high and unrated CVEs, counted per image, that ran at some point in the last 7 days and are gone now.",
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "fixedColor": "blue",
-                "mode": "fixed"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "blue",
-                    "value": 0
-                  }
-                ]
-              },
-              "unit": "short"
-            }
-          },
-          "gridPos": {
-            "h": 5,
-            "w": 6,
-            "x": 18,
-            "y": 0
-          },
-          "id": 13,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "justifyMode": "center",
-            "orientation": "auto",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "auto",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.4",
-          "targets": [
-            {
-              "expr": "count(count by (image_repository, vuln_id) (max_over_time(trivy_vulnerability_id{severity=~\"Critical|High|Unknown\", fixed_version!=\"\", resource_kind!=\"Job\"}[7d])) unless count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=~\"Critical|High|Unknown\", fixed_version!=\"\", resource_kind!=\"Job\"})) or vector(0)",
-              "instant": true,
-              "legendFormat": "",
-              "refId": "A"
-            }
-          ],
-          "title": "Cleared This Week",
-          "type": "stat"
-        },
-        {
-          "description": "CVEs on images that serve a public host.\nExploited: CISA lists it as exploited in the wild.\nCritical: scored 9 or higher, with a fix.\nBoth alert on Discord.",
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  },
-                  {
-                    "color": "red",
-                    "value": 1
-                  }
-                ]
-              },
-              "unit": "short"
-            }
-          },
-          "gridPos": {
-            "h": 4,
-            "w": 6,
-            "x": 0,
-            "y": 5
-          },
-          "id": 22,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "justifyMode": "center",
-            "orientation": "auto",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "value_and_name",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.4",
-          "targets": [
-            {
-              "expr": "homelab:security_open_kev:count",
-              "instant": true,
-              "legendFormat": "Exploited",
-              "refId": "A"
-            },
-            {
-              "expr": "count(count by (image_repository, vuln_id) (homelab:public_vulnerability:info{fixed_version!=\"\", vuln_score=~\"9.*|10.*\"} or homelab:public_vulnerability:info{fixed_version!=\"\", vuln_score=\"\", severity=\"Critical\"})) or vector(0)",
-              "instant": true,
-              "legendFormat": "Critical",
-              "refId": "B"
-            }
-          ],
-          "title": "CVEs on Public Sites",
-          "type": "stat"
-        },
-        {
-          "description": "Share of running containers whose packages Trivy can read.\nThe rest cannot be checked for CVEs or found by Package Search.\nThe official busybox image carries no package list.",
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "decimals": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "yellow",
-                    "value": 0
-                  },
-                  {
-                    "color": "green",
-                    "value": 100
-                  }
-                ]
-              },
-              "unit": "percent"
-            }
-          },
-          "gridPos": {
-            "h": 4,
-            "w": 6,
-            "x": 6,
-            "y": 5
-          },
-          "id": 23,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "justifyMode": "center",
-            "orientation": "auto",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "auto",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.4",
-          "targets": [
-            {
-              "expr": "100 * (1 - (count(count by (namespace, owner_name, container) (label_replace((kube_pod_container_info or kube_pod_init_container_info) * on (namespace, pod) group_left (owner_name) kube_pod_owner{owner_kind!=\"Job\"}, \"image_digest\", \"$1\", \"image_id\", \".*@(sha256:[0-9a-f]+)\") unless on (image_digest) platform_image_package_info)) or vector(0)) / count(count by (namespace, owner_name, container) ((kube_pod_container_info or kube_pod_init_container_info) * on (namespace, pod) group_left (owner_name) kube_pod_owner{owner_kind!=\"Job\"})))",
-              "instant": true,
-              "legendFormat": "",
-              "refId": "A"
-            }
-          ],
-          "title": "Containers Checked for CVEs",
-          "type": "stat"
-        },
-        {
-          "description": "Days the oldest critical CVE with a fix has been running.\nPrometheus keeps 30 days, so 30+ means at least that long.\nThe Package Fixed table shows what it waits on.",
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "fixedColor": "blue",
-                "mode": "fixed"
-              },
-              "decimals": 0,
-              "mappings": [
-                {
-                  "options": {
-                    "from": 30,
-                    "result": {
-                      "index": 0,
-                      "text": "30+ days"
-                    },
-                    "to": null
-                  },
-                  "type": "range"
-                }
-              ],
-              "unit": "suffix:days"
-            }
-          },
-          "gridPos": {
-            "h": 4,
-            "w": 6,
-            "x": 12,
-            "y": 5
-          },
-          "id": 24,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "justifyMode": "center",
-            "orientation": "auto",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "auto",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.4",
-          "targets": [
-            {
-              "expr": "max(count_over_time((count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=\"Critical\", fixed_version!=\"\", resource_kind!=\"Job\"}))[30d:6h]) / 4 and on (image_repository, vuln_id) count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=\"Critical\", fixed_version!=\"\", resource_kind!=\"Job\"})) or vector(0)",
-              "instant": true,
-              "legendFormat": "",
-              "refId": "A"
-            }
-          ],
-          "title": "Oldest Open Critical CVE",
-          "type": "stat"
-        },
-        {
-          "description": "How long a fixable CVE stays running.\nThe average for critical, high and unrated CVEs cleared in the last 30 days.\nRenovate's 7-day hold is part of the wait.",
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "fixedColor": "blue",
-                "mode": "fixed"
-              },
-              "decimals": 1,
-              "unit": "suffix:days"
-            }
-          },
-          "gridPos": {
-            "h": 4,
-            "w": 6,
-            "x": 18,
-            "y": 5
-          },
-          "id": 25,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "justifyMode": "center",
-            "orientation": "auto",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "auto",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.4",
-          "targets": [
-            {
-              "expr": "avg(count_over_time((count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=~\"Critical|High|Unknown\", fixed_version!=\"\", resource_kind!=\"Job\"}))[30d:6h]) / 4 unless on (image_repository, vuln_id) count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=~\"Critical|High|Unknown\", fixed_version!=\"\", resource_kind!=\"Job\"}))",
-              "instant": true,
-              "legendFormat": "",
-              "refId": "A"
-            }
-          ],
-          "title": "Average Time to Fix a CVE",
-          "type": "stat"
-        },
-        {
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  },
-                  {
-                    "color": "red",
-                    "value": 1
-                  }
-                ]
-              },
-              "unit": "short"
-            }
-          },
-          "gridPos": {
-            "h": 3,
-            "w": 3,
-            "x": 0,
-            "y": 9
-          },
-          "id": 4,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "justifyMode": "center",
-            "orientation": "auto",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "auto",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.4",
-          "targets": [
-            {
-              "expr": "homelab:security_open_node_reboot:count",
-              "instant": true,
-              "legendFormat": "",
-              "refId": "A"
-            }
-          ],
-          "title": "Reboots Needed",
-          "type": "stat"
-        },
-        {
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  },
-                  {
-                    "color": "red",
-                    "value": 1
-                  }
-                ]
-              },
-              "unit": "short"
-            }
-          },
-          "gridPos": {
-            "h": 3,
-            "w": 3,
-            "x": 3,
-            "y": 9
-          },
-          "id": 5,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "justifyMode": "center",
-            "orientation": "auto",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "auto",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.4",
-          "targets": [
-            {
-              "expr": "homelab:security_open_unattended_stale:count",
-              "instant": true,
-              "legendFormat": "",
-              "refId": "A"
-            }
-          ],
-          "title": "Auto-Update Off",
-          "type": "stat"
-        },
-        {
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  },
-                  {
-                    "color": "red",
-                    "value": 1
-                  }
-                ]
-              },
-              "unit": "short"
-            }
-          },
-          "gridPos": {
-            "h": 3,
-            "w": 3,
-            "x": 6,
-            "y": 9
-          },
-          "id": 6,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "justifyMode": "center",
-            "orientation": "auto",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "auto",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.4",
-          "targets": [
-            {
-              "expr": "homelab:security_open_renovate_blocked:count",
-              "instant": true,
-              "legendFormat": "",
-              "refId": "A"
-            }
-          ],
-          "title": "PRs Blocked",
-          "type": "stat"
-        },
-        {
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  },
-                  {
-                    "color": "red",
-                    "value": 1
-                  }
-                ]
-              },
-              "unit": "short"
-            }
-          },
-          "gridPos": {
-            "h": 3,
-            "w": 3,
-            "x": 9,
-            "y": 9
-          },
-          "id": 17,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "justifyMode": "center",
-            "orientation": "auto",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "value_and_name",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.4",
-          "targets": [
-            {
-              "expr": "label_replace(homelab:security_overdue_node_updates:count > 0, \"item\", \"Node updates 3d+\", \"\", \"\") or label_replace(homelab:security_overdue_node_reboot:count > 0, \"item\", \"Reboot 7d+\", \"\", \"\") or label_replace(homelab:security_open_unattended_stale:count > 0, \"item\", \"Auto-update stopped\", \"\", \"\") or label_replace(homelab:security_overdue_renovate_blocked:count > 0, \"item\", \"PR blocked 2d+\", \"\", \"\") or (label_replace(vector(0), \"item\", \"Nothing overdue\", \"\", \"\") unless on() homelab:security_overdue:count > 0)",
-              "instant": true,
-              "legendFormat": "{{item}}",
-              "refId": "A"
-            }
-          ],
-          "title": "Overdue",
-          "type": "stat",
-          "description": "Items automation failed to fix in its window. This drives the Discord alert."
-        },
-        {
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "blue",
-                    "value": 0
-                  }
-                ]
-              },
-              "unit": "short"
-            }
-          },
-          "gridPos": {
-            "h": 3,
-            "w": 3,
-            "x": 12,
-            "y": 9
-          },
-          "id": 2,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "justifyMode": "center",
-            "orientation": "auto",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "auto",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.4",
-          "targets": [
-            {
-              "expr": "homelab:security_open_image_cves:count",
-              "instant": true,
-              "legendFormat": "",
-              "refId": "A"
-            }
-          ],
-          "title": "Critical CVEs",
-          "type": "stat",
-          "description": "Critical CVEs with a fix, counted per image. High and unknown severity are in the tables but not in this count."
-        },
-        {
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "blue",
-                    "value": 0
-                  }
-                ]
-              },
-              "unit": "short"
-            }
-          },
-          "gridPos": {
-            "h": 3,
-            "w": 3,
-            "x": 15,
-            "y": 9
-          },
-          "id": 3,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "justifyMode": "center",
-            "orientation": "auto",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "auto",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.4",
-          "targets": [
-            {
-              "expr": "homelab:security_open_node_updates:count",
-              "instant": true,
-              "legendFormat": "",
-              "refId": "A"
-            }
-          ],
-          "title": "Node Updates",
-          "type": "stat"
-        },
-        {
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  },
-                  {
-                    "color": "yellow",
-                    "value": 1
-                  }
-                ]
-              },
-              "unit": "short"
-            }
-          },
-          "gridPos": {
-            "h": 3,
-            "w": 6,
-            "x": 18,
-            "y": 9
-          },
-          "id": 18,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "justifyMode": "center",
-            "orientation": "auto",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "auto",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.4",
-          "targets": [
-            {
-              "expr": "count(count by (namespace, owner_name, container, image_spec) ((kube_pod_container_info or kube_pod_init_container_info{container!~\"istio-proxy|istio-validation\"}) * on (namespace, pod) group_left (owner_name) (kube_pod_owner{owner_kind!~\"Job|Node\"} or label_replace(kube_pod_owner{owner_kind=\"Node\"}, \"owner_name\", \"$1\", \"pod\", \"(.*)\")) unless on (namespace, owner_name, container) label_replace(label_replace(trivy_image_vulnerabilities, \"owner_name\", \"$1\", \"resource_name\", \"(.*)\"), \"container\", \"$1\", \"container_name\", \"(.*)\")) or count by (namespace, owner_name, container, image_spec) (label_replace(kube_pod_init_container_info{container=\"istio-proxy\"} or kube_pod_container_info{container=\"istio-proxy\"}, \"image\", \"$1\", \"image_spec\", \"([^@]+).*\") * on (namespace, pod) group_left (owner_name) kube_pod_owner{owner_kind!=\"Job\"} unless on (image) label_replace(trivy_image_vulnerabilities{image_repository=\"istio/proxyv2\"}, \"image\", \"docker.io/istio/proxyv2:$1\", \"image_tag\", \"(?:.*:)?(.+)\"))) or vector(0)",
-              "instant": true,
-              "legendFormat": "",
-              "refId": "A"
-            }
-          ],
-          "title": "Not Scanned",
-          "type": "stat",
-          "description": "Running containers with no vulnerability report. The table at the bottom lists them."
         },
         {
           "fieldConfig": {
@@ -855,11 +125,11 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "green",
+                    "color": "#7dff2e",
                     "value": 0
                   },
                   {
-                    "color": "red",
+                    "color": "#ff3b4a",
                     "value": 80
                   }
                 ]
@@ -875,7 +145,8 @@ data:
                   {
                     "id": "custom.cellOptions",
                     "value": {
-                      "type": "color-background"
+                      "type": "color-background",
+                      "mode": "basic"
                     }
                   },
                   {
@@ -890,11 +161,11 @@ data:
                       "mode": "absolute",
                       "steps": [
                         {
-                          "color": "green",
+                          "color": "#7dff2e",
                           "value": 0
                         },
                         {
-                          "color": "yellow",
+                          "color": "#ffb300",
                           "value": 1
                         }
                       ]
@@ -911,7 +182,8 @@ data:
                   {
                     "id": "custom.cellOptions",
                     "value": {
-                      "type": "color-background"
+                      "type": "color-background",
+                      "mode": "basic"
                     }
                   },
                   {
@@ -926,11 +198,11 @@ data:
                       "mode": "absolute",
                       "steps": [
                         {
-                          "color": "green",
+                          "color": "#7dff2e",
                           "value": 0
                         },
                         {
-                          "color": "yellow",
+                          "color": "#ffb300",
                           "value": 1
                         }
                       ]
@@ -965,7 +237,8 @@ data:
                   {
                     "id": "custom.cellOptions",
                     "value": {
-                      "type": "color-background"
+                      "type": "color-background",
+                      "mode": "basic"
                     }
                   },
                   {
@@ -980,15 +253,15 @@ data:
                       "mode": "absolute",
                       "steps": [
                         {
-                          "color": "green",
+                          "color": "#7dff2e",
                           "value": 0
                         },
                         {
-                          "color": "yellow",
+                          "color": "#ffb300",
                           "value": 30
                         },
                         {
-                          "color": "red",
+                          "color": "#ff3b4a",
                           "value": 48
                         }
                       ]
@@ -1015,15 +288,16 @@ data:
             ]
           },
           "gridPos": {
-            "h": 7,
+            "h": 6,
             "w": 10,
             "x": 0,
-            "y": 12
+            "y": 47
           },
           "id": 7,
           "options": {
             "cellHeight": "sm",
-            "showHeader": true
+            "showHeader": true,
+            "enablePagination": false
           },
           "pluginVersion": "13.2.4",
           "targets": [
@@ -1096,11 +370,11 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "green",
+                    "color": "#7dff2e",
                     "value": 0
                   },
                   {
-                    "color": "red",
+                    "color": "#ff3b4a",
                     "value": 80
                   }
                 ]
@@ -1117,7 +391,8 @@ data:
                   {
                     "id": "custom.cellOptions",
                     "value": {
-                      "type": "color-background"
+                      "type": "color-background",
+                      "mode": "basic"
                     }
                   },
                   {
@@ -1132,11 +407,11 @@ data:
                       "mode": "absolute",
                       "steps": [
                         {
-                          "color": "green",
+                          "color": "#7dff2e",
                           "value": 0
                         },
                         {
-                          "color": "yellow",
+                          "color": "#ffb300",
                           "value": 1
                         }
                       ]
@@ -1165,15 +440,16 @@ data:
             ]
           },
           "gridPos": {
-            "h": 7,
+            "h": 6,
             "w": 5,
             "x": 10,
-            "y": 12
+            "y": 47
           },
           "id": 8,
           "options": {
             "cellHeight": "sm",
-            "showHeader": true
+            "showHeader": true,
+            "enablePagination": true
           },
           "pluginVersion": "13.2.4",
           "targets": [
@@ -1210,7 +486,8 @@ data:
           "fieldConfig": {
             "defaults": {
               "color": {
-                "mode": "palette-classic"
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
               },
               "custom": {
                 "axisBorderShow": false,
@@ -1250,11 +527,11 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "green",
+                    "color": "#7dff2e",
                     "value": 0
                   },
                   {
-                    "color": "red",
+                    "color": "#ff3b4a",
                     "value": 80
                   }
                 ]
@@ -1271,7 +548,7 @@ data:
                   {
                     "id": "color",
                     "value": {
-                      "fixedColor": "red",
+                      "fixedColor": "#ff3b4a",
                       "mode": "fixed"
                     }
                   }
@@ -1286,8 +563,23 @@ data:
                   {
                     "id": "color",
                     "value": {
-                      "fixedColor": "yellow",
+                      "fixedColor": "#ffb300",
                       "mode": "fixed"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Unrated"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#4a82ff"
                     }
                   }
                 ]
@@ -1295,10 +587,10 @@ data:
             ]
           },
           "gridPos": {
-            "h": 7,
-            "w": 9,
-            "x": 15,
-            "y": 12
+            "h": 9,
+            "w": 12,
+            "x": 0,
+            "y": 7
           },
           "id": 14,
           "options": {
@@ -1358,11 +650,11 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "green",
+                    "color": "#7dff2e",
                     "value": 0
                   },
                   {
-                    "color": "red",
+                    "color": "#ff3b4a",
                     "value": 80
                   }
                 ]
@@ -1386,7 +678,7 @@ data:
                           "result": {
                             "index": 0,
                             "text": "$1",
-                            "color": "red"
+                            "color": "#ff3b4a"
                           }
                         }
                       },
@@ -1397,7 +689,7 @@ data:
                           "result": {
                             "index": 1,
                             "text": "$1",
-                            "color": "yellow"
+                            "color": "#ffb300"
                           }
                         }
                       },
@@ -1408,7 +700,7 @@ data:
                           "result": {
                             "index": 2,
                             "text": "$1",
-                            "color": "purple"
+                            "color": "#ff4fd8"
                           }
                         }
                       }
@@ -1463,10 +755,10 @@ data:
             ]
           },
           "gridPos": {
-            "h": 6,
+            "h": 5,
             "w": 24,
             "x": 0,
-            "y": 19
+            "y": 16
           },
           "id": 20,
           "links": [
@@ -1484,7 +776,8 @@ data:
                 "desc": false,
                 "displayName": "CVE"
               }
-            ]
+            ],
+            "enablePagination": true
           },
           "pluginVersion": "13.2.4",
           "targets": [
@@ -1535,32 +828,87 @@ data:
         },
         {
           "id": 19,
-          "type": "marcusolsson-treemap-panel",
-          "title": "CVEs by App",
-          "description": "One block per app. A bigger, darker block carries more critical, high and unrated CVEs, fixable or not. Each CVE counts once per app.",
+          "type": "table",
+          "title": "CVEs by app, critical, high and unrated",
+          "description": "One row per app, most CVEs first. Counts critical, high and unrated CVEs, fixable or not. Each CVE counts once per app.",
           "gridPos": {
-            "h": 10,
-            "w": 24,
-            "x": 0,
-            "y": 25
+            "h": 9,
+            "w": 12,
+            "x": 12,
+            "y": 7
           },
           "fieldConfig": {
             "defaults": {
               "color": {
-                "mode": "continuous-BlPu"
+                "mode": "fixed",
+                "fixedColor": "#f2f2ec"
               },
               "decimals": 0,
-              "unit": "short"
+              "custom": {
+                "align": "left",
+                "cellOptions": {
+                  "type": "auto"
+                }
+              }
             },
-            "overrides": []
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "App"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 240
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Namespace"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 170
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "CVEs"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#4a82ff"
+                    }
+                  },
+                  {
+                    "id": "min",
+                    "value": 0
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "gauge",
+                      "mode": "basic",
+                      "valueDisplayMode": "text"
+                    }
+                  }
+                ]
+              }
+            ]
           },
           "options": {
-            "colorByField": "Value",
-            "groupByField": "",
-            "labelFields": [],
-            "sizeField": "Value",
-            "textField": "app",
-            "tiling": "treemapSquarify"
+            "showHeader": true,
+            "cellHeight": "sm",
+            "enablePagination": true
           },
           "targets": [
             {
@@ -1568,6 +916,28 @@ data:
               "format": "table",
               "instant": true,
               "refId": "A"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "Time 1": true,
+                  "Time 2": true
+                },
+                "indexByName": {
+                  "app": 0,
+                  "namespace": 1,
+                  "Value": 2
+                },
+                "renameByName": {
+                  "app": "App",
+                  "namespace": "Namespace",
+                  "Value": "CVEs"
+                }
+              }
             }
           ]
         },
@@ -1593,11 +963,11 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "green",
+                    "color": "#7dff2e",
                     "value": 0
                   },
                   {
-                    "color": "red",
+                    "color": "#ff3b4a",
                     "value": 80
                   }
                 ]
@@ -1620,7 +990,7 @@ data:
                           "result": {
                             "index": 0,
                             "text": "$1",
-                            "color": "red"
+                            "color": "#ff3b4a"
                           }
                         }
                       },
@@ -1631,7 +1001,7 @@ data:
                           "result": {
                             "index": 1,
                             "text": "$1",
-                            "color": "yellow"
+                            "color": "#ffb300"
                           }
                         }
                       },
@@ -1642,7 +1012,7 @@ data:
                           "result": {
                             "index": 2,
                             "text": "$1",
-                            "color": "purple"
+                            "color": "#ff4fd8"
                           }
                         }
                       }
@@ -1697,10 +1067,10 @@ data:
             ]
           },
           "gridPos": {
-            "h": 12,
+            "h": 10,
             "w": 24,
             "x": 0,
-            "y": 35
+            "y": 21
           },
           "id": 9,
           "links": [
@@ -1718,7 +1088,8 @@ data:
                 "desc": false,
                 "displayName": "CVE"
               }
-            ]
+            ],
+            "enablePagination": true
           },
           "pluginVersion": "13.2.4",
           "targets": [
@@ -1828,7 +1199,7 @@ data:
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 47
+            "y": 31
           },
           "id": 15,
           "options": {
@@ -1839,7 +1210,8 @@ data:
                 "desc": false,
                 "displayName": "Repo"
               }
-            ]
+            ],
+            "enablePagination": true
           },
           "targets": [
             {
@@ -1893,11 +1265,11 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "green",
+                    "color": "#7dff2e",
                     "value": 0
                   },
                   {
-                    "color": "red",
+                    "color": "#ff3b4a",
                     "value": 80
                   }
                 ]
@@ -1920,7 +1292,7 @@ data:
                           "result": {
                             "index": 0,
                             "text": "$1",
-                            "color": "red"
+                            "color": "#ff3b4a"
                           }
                         }
                       },
@@ -1931,7 +1303,7 @@ data:
                           "result": {
                             "index": 1,
                             "text": "$1",
-                            "color": "yellow"
+                            "color": "#ffb300"
                           }
                         }
                       },
@@ -1942,7 +1314,7 @@ data:
                           "result": {
                             "index": 2,
                             "text": "$1",
-                            "color": "purple"
+                            "color": "#ff4fd8"
                           }
                         }
                       }
@@ -2000,7 +1372,7 @@ data:
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 55
+            "y": 39
           },
           "id": 12,
           "options": {
@@ -2011,7 +1383,8 @@ data:
                 "desc": false,
                 "displayName": "CVE"
               }
-            ]
+            ],
+            "enablePagination": true
           },
           "pluginVersion": "13.2.4",
           "targets": [
@@ -2085,9 +1458,9 @@ data:
           },
           "gridPos": {
             "h": 6,
-            "w": 24,
-            "x": 0,
-            "y": 63
+            "w": 9,
+            "x": 15,
+            "y": 47
           },
           "id": 16,
           "options": {
@@ -2098,7 +1471,8 @@ data:
                 "desc": false,
                 "displayName": "Namespace"
               }
-            ]
+            ],
+            "enablePagination": true
           },
           "pluginVersion": "13.2.4",
           "targets": [
@@ -2158,10 +1532,10 @@ data:
             "overrides": []
           },
           "gridPos": {
-            "h": 12,
+            "h": 11,
             "w": 24,
             "x": 0,
-            "y": 69
+            "y": 53
           },
           "id": 21,
           "options": {
@@ -2172,7 +1546,8 @@ data:
                 "desc": false,
                 "displayName": "Package"
               }
-            ]
+            ],
+            "enablePagination": true
           },
           "pluginVersion": "13.2.4",
           "targets": [
@@ -2218,6 +1593,802 @@ data:
             }
           ],
           "type": "table"
+        },
+        {
+          "type": "stat",
+          "title": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 5,
+            "y": 0,
+            "w": 19,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "A",
+              "expr": "sum(homelab:security_open_kev:count) or vector(-1)",
+              "legendFormat": "Exploited, public sites",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "B",
+              "expr": "sum(count(count by (image_repository, vuln_id) (homelab:public_vulnerability:info{fixed_version!=\"\", vuln_score=~\"9.*|10.*\"} or homelab:public_vulnerability:info{fixed_version!=\"\", vuln_score=\"\", severity=\"Critical\"})) or vector(0)) or vector(-1)",
+              "legendFormat": "Critical, public sites",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "C",
+              "expr": "sum(homelab:security_open_node_reboot:count) or vector(-1)",
+              "legendFormat": "Reboots due",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "D",
+              "expr": "sum(homelab:security_open_unattended_stale:count) or vector(-1)",
+              "legendFormat": "Updates off",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "E",
+              "expr": "sum(homelab:security_open_renovate_blocked:count) or vector(-1)",
+              "legendFormat": "PRs blocked",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "F",
+              "expr": "sum(homelab:security_overdue:count) or vector(-1)",
+              "legendFormat": "Overdue",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "G",
+              "expr": "sum(count(count by (namespace, owner_name, container, image_spec) ((kube_pod_container_info or kube_pod_init_container_info{container!~\"istio-proxy|istio-validation\"}) * on (namespace, pod) group_left (owner_name) (kube_pod_owner{owner_kind!~\"Job|Node\"} or label_replace(kube_pod_owner{owner_kind=\"Node\"}, \"owner_name\", \"$1\", \"pod\", \"(.*)\")) unless on (namespace, owner_name, container) label_replace(label_replace(trivy_image_vulnerabilities, \"owner_name\", \"$1\", \"resource_name\", \"(.*)\"), \"container\", \"$1\", \"container_name\", \"(.*)\")) or count by (namespace, owner_name, container, image_spec) (label_replace(kube_pod_init_container_info{container=\"istio-proxy\"} or kube_pod_container_info{container=\"istio-proxy\"}, \"image\", \"$1\", \"image_spec\", \"([^@]+).*\") * on (namespace, pod) group_left (owner_name) kube_pod_owner{owner_kind!=\"Job\"} unless on (image) label_replace(trivy_image_vulnerabilities{image_repository=\"istio/proxyv2\"}, \"image\", \"docker.io/istio/proxyv2:$1\", \"image_tag\", \"(?:.*:)?(.+)\"))) or vector(0)) or vector(-1)",
+              "legendFormat": "Containers not scanned",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "H",
+              "expr": "sum(100 * (1 - (count(count by (namespace, owner_name, container) (label_replace((kube_pod_container_info or kube_pod_init_container_info) * on (namespace, pod) group_left (owner_name) kube_pod_owner{owner_kind!=\"Job\"}, \"image_digest\", \"$1\", \"image_id\", \".*@(sha256:[0-9a-f]+)\") unless on (image_digest) platform_image_package_info)) or vector(0)) / count(count by (namespace, owner_name, container) ((kube_pod_container_info or kube_pod_init_container_info) * on (namespace, pod) group_left (owner_name) kube_pod_owner{owner_kind!=\"Job\"})))) or vector(-1)",
+              "legendFormat": "Containers checked",
+              "instant": true
+            }
+          ],
+          "options": {
+            "colorMode": "background_solid",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "textMode": "value_and_name",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "text": {
+              "titleSize": 13,
+              "valueSize": 22
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "unit": "short",
+              "noValue": "No reading"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Exploited, public sites"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "no reading",
+                            "color": "#5b6678",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#5b6678"
+                        },
+                        {
+                          "value": 0,
+                          "color": "#7dff2e"
+                        },
+                        {
+                          "value": 1,
+                          "color": "#ff3b4a"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Critical, public sites"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "no reading",
+                            "color": "#5b6678",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#5b6678"
+                        },
+                        {
+                          "value": 0,
+                          "color": "#7dff2e"
+                        },
+                        {
+                          "value": 1,
+                          "color": "#ff3b4a"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Reboots due"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "no reading",
+                            "color": "#5b6678",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#5b6678"
+                        },
+                        {
+                          "value": 0,
+                          "color": "#7dff2e"
+                        },
+                        {
+                          "value": 1,
+                          "color": "#ff3b4a"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Updates off"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "no reading",
+                            "color": "#5b6678",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#5b6678"
+                        },
+                        {
+                          "value": 0,
+                          "color": "#7dff2e"
+                        },
+                        {
+                          "value": 1,
+                          "color": "#ff3b4a"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "PRs blocked"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "no reading",
+                            "color": "#5b6678",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#5b6678"
+                        },
+                        {
+                          "value": 0,
+                          "color": "#7dff2e"
+                        },
+                        {
+                          "value": 1,
+                          "color": "#ff3b4a"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Overdue"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "no reading",
+                            "color": "#5b6678",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#5b6678"
+                        },
+                        {
+                          "value": 0,
+                          "color": "#7dff2e"
+                        },
+                        {
+                          "value": 1,
+                          "color": "#ff3b4a"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Containers not scanned"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "no reading",
+                            "color": "#5b6678",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#5b6678"
+                        },
+                        {
+                          "value": 0,
+                          "color": "#7dff2e"
+                        },
+                        {
+                          "value": 1,
+                          "color": "#ffb300"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Containers checked"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "no reading",
+                            "color": "#5b6678",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unit",
+                    "value": "percent"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#5b6678"
+                        },
+                        {
+                          "value": 0,
+                          "color": "#ffb300"
+                        },
+                        {
+                          "value": 100,
+                          "color": "#7dff2e"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "id": 26,
+          "description": "Red needs you. Exploited means CISA lists the CVE as used in real attacks. Critical means scored 9 or higher, with a fix. Overdue is what automation should have fixed by now. Containers checked is the share whose packages Trivy can read."
+        },
+        {
+          "type": "stat",
+          "title": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 4,
+            "w": 24,
+            "h": 3
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "A",
+              "expr": "sum(homelab:security_open_image_cves:count) or vector(-1)",
+              "legendFormat": "Critical CVEs with a fix",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "B",
+              "expr": "sum(homelab:security_open_node_updates:count) or vector(-1)",
+              "legendFormat": "Node updates waiting",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "C",
+              "expr": "sum(homelab:security_waiting:count) or vector(-1)",
+              "legendFormat": "Waiting on others",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "D",
+              "expr": "sum(count(count by (image_repository, vuln_id) (max_over_time(trivy_vulnerability_id{severity=~\"Critical|High|Unknown\", fixed_version!=\"\", resource_kind!=\"Job\"}[7d])) unless count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=~\"Critical|High|Unknown\", fixed_version!=\"\", resource_kind!=\"Job\"})) or vector(0)) or vector(-1)",
+              "legendFormat": "CVEs cleared this week",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "E",
+              "expr": "sum(max(count_over_time((count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=\"Critical\", fixed_version!=\"\", resource_kind!=\"Job\"}))[30d:6h]) / 4 and on (image_repository, vuln_id) count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=\"Critical\", fixed_version!=\"\", resource_kind!=\"Job\"})) or vector(0)) or vector(-1)",
+              "legendFormat": "Oldest critical CVE",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "F",
+              "expr": "sum(avg(count_over_time((count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=~\"Critical|High|Unknown\", fixed_version!=\"\", resource_kind!=\"Job\"}))[30d:6h]) / 4 unless on (image_repository, vuln_id) count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=~\"Critical|High|Unknown\", fixed_version!=\"\", resource_kind!=\"Job\"}))) or vector(-1)",
+              "legendFormat": "Average time to fix a CVE",
+              "instant": true
+            }
+          ],
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "textMode": "value_and_name",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "text": {
+              "titleSize": 13,
+              "valueSize": 22
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
+              },
+              "unit": "short",
+              "noValue": "No reading"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Critical CVEs with a fix"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "no reading",
+                            "color": "#5b6678",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Node updates waiting"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "no reading",
+                            "color": "#5b6678",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Waiting on others"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "no reading",
+                            "color": "#5b6678",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "CVEs cleared this week"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "no reading",
+                            "color": "#5b6678",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Oldest critical CVE"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "options": {
+                          "from": 30,
+                          "result": {
+                            "index": 0,
+                            "text": "30+ days"
+                          },
+                          "to": null
+                        },
+                        "type": "range"
+                      },
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "no reading",
+                            "color": "#5b6678",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unit",
+                    "value": "suffix:days"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Average time to fix a CVE"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "no reading",
+                            "color": "#5b6678",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unit",
+                    "value": "suffix:days"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          },
+          "id": 27,
+          "description": "Nothing here needs you. Waiting on others clears by itself, when an image is rebuilt or Renovate finishes its 7-day hold. Oldest and average look back 30 days."
         }
       ],
       "preload": false,

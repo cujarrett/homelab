@@ -36,7 +36,7 @@ data:
               "unit": "short",
               "color": {
                 "mode": "fixed",
-                "fixedColor": "blue"
+                "fixedColor": "#4a82ff"
               }
             }
           },
@@ -48,7 +48,7 @@ data:
           },
           "id": 1,
           "options": {
-            "colorMode": "background",
+            "colorMode": "value",
             "graphMode": "none",
             "justifyMode": "center",
             "reduceOptions": {
@@ -77,7 +77,7 @@ data:
               "unit": "short",
               "color": {
                 "mode": "fixed",
-                "fixedColor": "blue"
+                "fixedColor": "#4a82ff"
               }
             }
           },
@@ -89,7 +89,7 @@ data:
           },
           "id": 2,
           "options": {
-            "colorMode": "background",
+            "colorMode": "value",
             "graphMode": "none",
             "justifyMode": "center",
             "reduceOptions": {
@@ -118,7 +118,7 @@ data:
               "unit": "bytes",
               "color": {
                 "mode": "fixed",
-                "fixedColor": "blue"
+                "fixedColor": "#4a82ff"
               }
             }
           },
@@ -130,7 +130,7 @@ data:
           },
           "id": 3,
           "options": {
-            "colorMode": "background",
+            "colorMode": "value",
             "graphMode": "none",
             "justifyMode": "center",
             "reduceOptions": {
@@ -159,7 +159,7 @@ data:
               "unit": "reqps",
               "color": {
                 "mode": "fixed",
-                "fixedColor": "blue"
+                "fixedColor": "#4a82ff"
               }
             }
           },
@@ -171,7 +171,7 @@ data:
           },
           "id": 4,
           "options": {
-            "colorMode": "background",
+            "colorMode": "value",
             "graphMode": "none",
             "justifyMode": "center",
             "reduceOptions": {
@@ -203,20 +203,28 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "green",
-                    "value": 0
+                    "value": null,
+                    "color": "#5b6678"
                   },
                   {
-                    "color": "yellow",
+                    "value": 0,
+                    "color": "#7dff2e"
+                  },
+                  {
+                    "color": "#ffb300",
                     "value": 0.01
                   },
                   {
-                    "color": "red",
+                    "color": "#ff3b4a",
                     "value": 0.05
                   }
                 ]
               },
-              "unit": "percentunit"
+              "unit": "percentunit",
+              "noValue": "No requests",
+              "color": {
+                "mode": "thresholds"
+              }
             }
           },
           "gridPos": {
@@ -227,7 +235,7 @@ data:
           },
           "id": 5,
           "options": {
-            "colorMode": "background",
+            "colorMode": "background_solid",
             "graphMode": "none",
             "justifyMode": "center",
             "reduceOptions": {
@@ -240,13 +248,13 @@ data:
           "pluginVersion": "13.1.0",
           "targets": [
             {
-              "expr": "(sum(rate(traefik_service_requests_total{exported_service=~\"(.*-svc-)?$namespace-.*\",code=~\"5..\"}[5m])) or vector(0)) / (sum(rate(traefik_service_requests_total{exported_service=~\"(.*-svc-)?$namespace-.*\"}[5m])) or vector(1))",
+              "expr": "(sum(rate(traefik_service_requests_total{exported_service=~\"(.*-svc-)?$namespace-.*\",code=~\"5..\"}[5m])) or vector(0)) / (sum(rate(traefik_service_requests_total{exported_service=~\"(.*-svc-)?$namespace-.*\"}[5m])) > 0)",
               "instant": true,
               "legendFormat": "Error %",
               "refId": "A"
             }
           ],
-          "title": "Error Rate (5xx)",
+          "title": "Server errors",
           "type": "stat"
         },
         {
@@ -256,8 +264,9 @@ data:
               "unit": "s",
               "color": {
                 "mode": "fixed",
-                "fixedColor": "blue"
-              }
+                "fixedColor": "#4a82ff"
+              },
+              "noValue": "No requests"
             }
           },
           "gridPos": {
@@ -268,7 +277,7 @@ data:
           },
           "id": 6,
           "options": {
-            "colorMode": "background",
+            "colorMode": "value",
             "graphMode": "none",
             "justifyMode": "center",
             "reduceOptions": {
@@ -281,49 +290,112 @@ data:
           "pluginVersion": "13.1.0",
           "targets": [
             {
-              "expr": "histogram_quantile(0.95, sum(rate(traefik_service_request_duration_seconds_bucket{exported_service=~\"(.*-svc-)?$namespace-.*\"}[5m])) by (le)) or vector(0)",
+              "expr": "histogram_quantile(0.95, sum(rate(traefik_service_request_duration_seconds_bucket{exported_service=~\"(.*-svc-)?$namespace-.*\"}[5m])) by (le)) >= 0",
               "instant": true,
               "legendFormat": "p95",
               "refId": "A"
             }
           ],
-          "title": "p95 Latency",
+          "title": "95% faster than",
           "type": "stat"
         },
         {
           "fieldConfig": {
             "defaults": {
               "color": {
-                "mode": "palette-classic"
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
               },
               "custom": {
                 "drawStyle": "line",
                 "fillOpacity": 0,
                 "lineInterpolation": "linear",
-                "lineWidth": 1,
-                "showPoints": "auto"
+                "lineWidth": 2,
+                "showPoints": "never"
               },
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "green",
+                    "color": "#7dff2e",
                     "value": 0
                   },
                   {
-                    "color": "red",
+                    "color": "#ff3b4a",
                     "value": 80
                   }
                 ]
               },
               "unit": "reqps"
-            }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "/^2/"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#7dff2e"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "/^3/"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#4a82ff"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "/^4/"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#ffb300"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "/^5/"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#ff3b4a"
+                    }
+                  }
+                ]
+              }
+            ]
           },
           "gridPos": {
-            "h": 6,
+            "h": 7,
             "w": 8,
             "x": 0,
-            "y": 3
+            "y": 12
           },
           "id": 7,
           "options": {
@@ -352,43 +424,91 @@ data:
               "refId": "A"
             }
           ],
-          "title": "Request Rate",
+          "title": "Requests by status code",
           "type": "timeseries"
         },
         {
           "fieldConfig": {
             "defaults": {
               "color": {
-                "mode": "palette-classic"
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
               },
               "custom": {
                 "drawStyle": "line",
                 "fillOpacity": 0,
                 "lineInterpolation": "linear",
-                "lineWidth": 1,
-                "showPoints": "auto"
+                "lineWidth": 2,
+                "showPoints": "never"
               },
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "green",
+                    "color": "#7dff2e",
                     "value": 0
                   },
                   {
-                    "color": "red",
+                    "color": "#ff3b4a",
                     "value": 80
                   }
                 ]
               },
               "unit": "s"
-            }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "p50"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#19e0e6"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "p95"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#4a82ff"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "p99"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#ff4fd8"
+                    }
+                  }
+                ]
+              }
+            ]
           },
           "gridPos": {
-            "h": 6,
+            "h": 7,
             "w": 8,
             "x": 8,
-            "y": 3
+            "y": 12
           },
           "id": 8,
           "options": {
@@ -427,31 +547,32 @@ data:
               "refId": "C"
             }
           ],
-          "title": "Latency (p50 / p95 / p99)",
+          "title": "Response time, slowest 50%, 5% and 1%",
           "type": "timeseries"
         },
         {
           "fieldConfig": {
             "defaults": {
               "color": {
-                "mode": "palette-classic"
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
               },
               "custom": {
                 "drawStyle": "line",
                 "fillOpacity": 0,
                 "lineInterpolation": "linear",
-                "lineWidth": 1,
-                "showPoints": "auto"
+                "lineWidth": 2,
+                "showPoints": "never"
               },
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "green",
+                    "color": "#7dff2e",
                     "value": 0
                   },
                   {
-                    "color": "red",
+                    "color": "#ff3b4a",
                     "value": 80
                   }
                 ]
@@ -462,22 +583,48 @@ data:
               {
                 "matcher": {
                   "id": "byName",
+                  "options": "CPU cores"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#4a82ff"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
                   "options": "Memory"
                 },
                 "properties": [
                   {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#19e0e6"
+                    }
+                  },
+                  {
                     "id": "unit",
                     "value": "bytes"
+                  },
+                  {
+                    "id": "custom.axisPlacement",
+                    "value": "right"
                   }
                 ]
               }
             ]
           },
           "gridPos": {
-            "h": 6,
+            "h": 7,
             "w": 8,
             "x": 16,
-            "y": 3
+            "y": 12
           },
           "id": 9,
           "options": {
@@ -515,141 +662,6 @@ data:
           "type": "timeseries"
         },
         {
-          "fieldConfig": {
-            "defaults": {
-              "custom": {
-                "align": "left",
-                "cellOptions": {
-                  "type": "auto"
-                },
-                "filterable": true,
-                "footer": {
-                  "reducers": []
-                },
-                "inspect": false
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  }
-                ]
-              }
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Phase"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "color-background"
-                    }
-                  },
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "options": {
-                          "Failed": {
-                            "color": "red",
-                            "index": 3
-                          },
-                          "Pending": {
-                            "color": "yellow",
-                            "index": 2
-                          },
-                          "Running": {
-                            "color": "green",
-                            "index": 0
-                          },
-                          "Succeeded": {
-                            "color": "blue",
-                            "index": 1
-                          },
-                          "Unknown": {
-                            "color": "orange",
-                            "index": 4
-                          }
-                        },
-                        "type": "value"
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          "gridPos": {
-            "h": 6,
-            "w": 12,
-            "x": 0,
-            "y": 9
-          },
-          "id": 11,
-          "options": {
-            "cellHeight": "sm",
-            "showHeader": true,
-            "sortBy": [
-              {
-                "desc": false,
-                "displayName": "Pod"
-              }
-            ]
-          },
-          "targets": [
-            {
-              "expr": "kube_pod_status_phase{namespace=\"$namespace\"} == 1",
-              "format": "table",
-              "instant": true,
-              "legendFormat": "",
-              "refId": "A"
-            }
-          ],
-          "title": "Pods in Namespace",
-          "transformations": [
-            {
-              "id": "filterFieldsByName",
-              "options": {
-                "include": {
-                  "names": [
-                    "node",
-                    "pod",
-                    "phase"
-                  ]
-                }
-              }
-            },
-            {
-              "id": "organize",
-              "options": {
-                "renameByName": {
-                  "node": "Node",
-                  "phase": "Phase",
-                  "pod": "Pod"
-                }
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "fields": [
-                  {
-                    "desc": false,
-                    "displayName": "Pod"
-                  }
-                ]
-              }
-            }
-          ],
-          "type": "table"
-        },
-        {
           "description": "Persistent volume claims in this namespace, used vs size.",
           "fieldConfig": {
             "defaults": {
@@ -668,12 +680,13 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "green",
+                    "color": "#7dff2e",
                     "value": 0
                   }
                 ]
               },
-              "unit": "bytes"
+              "unit": "bytes",
+              "noValue": "No volumes"
             },
             "overrides": [
               {
@@ -705,7 +718,8 @@ data:
                   {
                     "id": "custom.cellOptions",
                     "value": {
-                      "type": "color-background"
+                      "type": "color-background",
+                      "mode": "basic"
                     }
                   },
                   {
@@ -714,15 +728,15 @@ data:
                       "mode": "absolute",
                       "steps": [
                         {
-                          "color": "green",
+                          "color": "#7dff2e",
                           "value": 0
                         },
                         {
-                          "color": "yellow",
+                          "color": "#ffb300",
                           "value": 0.75
                         },
                         {
-                          "color": "red",
+                          "color": "#ff3b4a",
                           "value": 0.9
                         }
                       ]
@@ -733,10 +747,10 @@ data:
             ]
           },
           "gridPos": {
-            "h": 6,
+            "h": 9,
             "w": 12,
             "x": 12,
-            "y": 9
+            "y": 19
           },
           "id": 10,
           "options": {
@@ -747,7 +761,8 @@ data:
                 "desc": false,
                 "displayName": "PVC"
               }
-            ]
+            ],
+            "enablePagination": true
           },
           "targets": [
             {
@@ -826,78 +841,116 @@ data:
           "type": "table"
         },
         {
-          "description": "CPU and memory usage per pod, against configured memory limit.",
+          "description": "One row per pod. Of limit is how much of its own CPU or memory limit the pod uses. A pod that reaches its memory limit restarts.",
           "fieldConfig": {
             "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#f2f2ec"
+              },
               "custom": {
                 "align": "left",
                 "cellOptions": {
                   "type": "auto"
                 },
-                "filterable": true,
-                "footer": {
-                  "reducers": []
-                },
-                "inspect": false
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  }
-                ]
-              },
-              "unit": "bytes"
+                "filterable": true
+              }
             },
             "overrides": [
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Pod"
+                  "options": "State"
                 },
                 "properties": [
                   {
-                    "id": "unit",
-                    "value": "short"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "CPU"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "short"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 3
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Mem Limit %"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "percentunit"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 1
+                    "id": "custom.width",
+                    "value": 110
                   },
                   {
                     "id": "custom.cellOptions",
                     "value": {
-                      "type": "color-background"
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "Running": {
+                            "color": "#7dff2e",
+                            "index": 0
+                          },
+                          "Succeeded": {
+                            "color": "#4a82ff",
+                            "index": 1
+                          },
+                          "Pending": {
+                            "color": "#ffb300",
+                            "index": 2
+                          },
+                          "Unknown": {
+                            "color": "#ffb300",
+                            "index": 3
+                          },
+                          "Failed": {
+                            "color": "#ff3b4a",
+                            "index": 4
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "CPU cores"
+                },
+                "properties": [
+                  {
+                    "id": "decimals",
+                    "value": 3
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 100
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "CPU of limit"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percent"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  },
+                  {
+                    "id": "min",
+                    "value": 0
+                  },
+                  {
+                    "id": "max",
+                    "value": 100
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 170
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "thresholds"
                     }
                   },
                   {
@@ -906,72 +959,243 @@ data:
                       "mode": "absolute",
                       "steps": [
                         {
-                          "color": "green",
-                          "value": 0
+                          "value": null,
+                          "color": "#7dff2e"
                         },
                         {
-                          "color": "yellow",
-                          "value": 0.75
+                          "value": 70,
+                          "color": "#ffb300"
                         },
                         {
-                          "color": "red",
-                          "value": 0.9
+                          "value": 90,
+                          "color": "#ff3b4a"
                         }
                       ]
                     }
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "gauge",
+                      "mode": "basic",
+                      "valueDisplayMode": "text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Memory"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "bytes"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 100
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Memory of limit"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percent"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  },
+                  {
+                    "id": "min",
+                    "value": 0
+                  },
+                  {
+                    "id": "max",
+                    "value": 100
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 170
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "thresholds"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#7dff2e"
+                        },
+                        {
+                          "value": 75,
+                          "color": "#ffb300"
+                        },
+                        {
+                          "value": 90,
+                          "color": "#ff3b4a"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "gauge",
+                      "mode": "basic",
+                      "valueDisplayMode": "text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Highest memory"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percent"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 130
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Restarts"
+                },
+                "properties": [
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 90
                   }
                 ]
               }
             ]
           },
           "gridPos": {
-            "h": 6,
+            "h": 9,
             "w": 24,
             "x": 0,
-            "y": 15
+            "y": 3
           },
           "id": 12,
           "options": {
             "cellHeight": "sm",
             "showHeader": true,
-            "sortBy": [
-              {
-                "desc": false,
-                "displayName": "Pod"
-              }
-            ]
+            "sortBy": [],
+            "enablePagination": true
           },
           "targets": [
             {
-              "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"$namespace\",container!=\"\"}[5m])) by (pod)",
-              "format": "table",
-              "instant": true,
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "A",
+              "expr": "max by (pod, phase) (kube_pod_status_phase{namespace=\"$namespace\"} == 1)",
               "legendFormat": "",
-              "refId": "A"
+              "format": "table",
+              "instant": true
             },
             {
-              "expr": "sum(container_memory_working_set_bytes{namespace=\"$namespace\",container!=\"\"}) by (pod)",
-              "format": "table",
-              "instant": true,
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "B",
+              "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"$namespace\",container!=\"\"}[5m]))",
               "legendFormat": "",
-              "refId": "B"
+              "format": "table",
+              "instant": true
             },
             {
-              "expr": "sum(kube_pod_container_resource_limits{namespace=\"$namespace\",resource=\"memory\"}) by (pod) + on(pod) group_left() (sum(kube_pod_init_container_resource_limits{namespace=\"$namespace\",resource=\"memory\",container=\"istio-proxy\"}) by (pod) or on(pod) sum(kube_pod_container_resource_limits{namespace=\"$namespace\",resource=\"memory\"}) by (pod) * 0)",
-              "format": "table",
-              "instant": true,
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "C",
+              "expr": "(sum by(pod) (rate(container_cpu_usage_seconds_total{namespace=\"$namespace\",container!=\"\"}[5m])) / sum by(pod) (kube_pod_container_resource_limits{namespace=\"$namespace\",resource=\"cpu\"})) * 100",
               "legendFormat": "",
-              "refId": "C"
+              "format": "table",
+              "instant": true
             },
             {
-              "expr": "sum(container_memory_working_set_bytes{namespace=\"$namespace\",container!=\"\"}) by (pod) / (sum(kube_pod_container_resource_limits{namespace=\"$namespace\",resource=\"memory\"}) by (pod) + on(pod) group_left() (sum(kube_pod_init_container_resource_limits{namespace=\"$namespace\",resource=\"memory\",container=\"istio-proxy\"}) by (pod) or on(pod) sum(kube_pod_container_resource_limits{namespace=\"$namespace\",resource=\"memory\"}) by (pod) * 0))",
-              "format": "table",
-              "instant": true,
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "D",
+              "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"$namespace\",container!=\"\"})",
               "legendFormat": "",
-              "refId": "D"
+              "format": "table",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "E",
+              "expr": "sum(container_memory_working_set_bytes{namespace=\"$namespace\",container!=\"\"}) by (pod) / (sum(kube_pod_container_resource_limits{namespace=\"$namespace\",resource=\"memory\"}) by (pod) + on(pod) group_left() (sum(kube_pod_init_container_resource_limits{namespace=\"$namespace\",resource=\"memory\",container=\"istio-proxy\"}) by (pod) or on(pod) sum(kube_pod_container_resource_limits{namespace=\"$namespace\",resource=\"memory\"}) by (pod) * 0)) * 100",
+              "legendFormat": "",
+              "format": "table",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "F",
+              "expr": "max_over_time((sum(container_memory_working_set_bytes{namespace=\"$namespace\",container!=\"\"}) by (pod) / (sum(kube_pod_container_resource_limits{namespace=\"$namespace\",resource=\"memory\"}) by (pod) + on(pod) group_left() (sum(kube_pod_init_container_resource_limits{namespace=\"$namespace\",resource=\"memory\",container=\"istio-proxy\"}) by (pod) or on(pod) sum(kube_pod_container_resource_limits{namespace=\"$namespace\",resource=\"memory\"}) by (pod) * 0)) * 100)[$__range:1m])",
+              "legendFormat": "",
+              "format": "table",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "G",
+              "expr": "sum by (pod) (kube_pod_container_status_restarts_total{namespace=\"$namespace\"})",
+              "legendFormat": "",
+              "format": "table",
+              "instant": true
             }
           ],
-          "title": "CPU & Memory per Pod",
+          "title": "Pods",
           "transformations": [
             {
               "id": "joinByField",
@@ -981,187 +1205,54 @@ data:
               }
             },
             {
-              "id": "filterFieldsByName",
-              "options": {
-                "include": {
-                  "names": [
-                    "pod",
-                    "Value #A",
-                    "Value #B",
-                    "Value #C",
-                    "Value #D"
-                  ]
-                }
-              }
-            },
-            {
               "id": "organize",
               "options": {
+                "excludeByName": {
+                  "Value #A": true,
+                  "Time": true,
+                  "Time 1": true,
+                  "Time 2": true,
+                  "Time 3": true,
+                  "Time 4": true,
+                  "Time 5": true,
+                  "Time 6": true,
+                  "Time 7": true
+                },
                 "indexByName": {
-                  "CPU": 1,
-                  "Mem Limit": 3,
-                  "Mem Limit %": 4,
-                  "Memory": 2,
-                  "Pod": 0
+                  "pod": 0,
+                  "phase": 1,
+                  "Value #B": 2,
+                  "Value #C": 3,
+                  "Value #D": 4,
+                  "Value #E": 5,
+                  "Value #F": 6,
+                  "Value #G": 7
                 },
                 "renameByName": {
-                  "Value #A": "CPU",
-                  "Value #B": "Memory",
-                  "Value #C": "Mem Limit",
-                  "Value #D": "Mem Limit %",
-                  "pod": "Pod"
+                  "pod": "Pod",
+                  "phase": "State",
+                  "Value #B": "CPU cores",
+                  "Value #C": "CPU of limit",
+                  "Value #D": "Memory",
+                  "Value #E": "Memory of limit",
+                  "Value #F": "Highest memory",
+                  "Value #G": "Restarts"
                 }
               }
             },
             {
               "id": "sortBy",
               "options": {
-                "fields": [
+                "sort": [
                   {
-                    "desc": false,
-                    "displayName": "Pod"
+                    "field": "Memory of limit",
+                    "desc": true
                   }
                 ]
               }
             }
           ],
           "type": "table"
-        },
-        {
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "palette-classic"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "fillOpacity": 10,
-                "lineInterpolation": "smooth",
-                "lineWidth": 2,
-                "showPoints": "never"
-              },
-              "max": 100,
-              "min": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  },
-                  {
-                    "color": "yellow",
-                    "value": 75
-                  },
-                  {
-                    "color": "red",
-                    "value": 90
-                  }
-                ]
-              },
-              "unit": "percent"
-            }
-          },
-          "gridPos": {
-            "h": 8,
-            "w": 12,
-            "x": 0,
-            "y": 21
-          },
-          "id": 13,
-          "options": {
-            "legend": {
-              "calcs": [
-                "mean",
-                "max",
-                "lastNotNull"
-              ],
-              "displayMode": "table",
-              "placement": "bottom",
-              "showLegend": true
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "targets": [
-            {
-              "expr": "(sum by(pod) (rate(container_cpu_usage_seconds_total{namespace=\"$namespace\",container!=\"\"}[5m])) / sum by(pod) (kube_pod_container_resource_limits{namespace=\"$namespace\",resource=\"cpu\"})) * 100",
-              "legendFormat": "{{pod}}",
-              "refId": "A"
-            }
-          ],
-          "title": "CPU % of Limit",
-          "type": "timeseries"
-        },
-        {
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "palette-classic"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "fillOpacity": 10,
-                "lineInterpolation": "smooth",
-                "lineWidth": 2,
-                "showPoints": "never"
-              },
-              "max": 100,
-              "min": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  },
-                  {
-                    "color": "yellow",
-                    "value": 75
-                  },
-                  {
-                    "color": "red",
-                    "value": 90
-                  }
-                ]
-              },
-              "unit": "percent"
-            }
-          },
-          "gridPos": {
-            "h": 8,
-            "w": 12,
-            "x": 12,
-            "y": 21
-          },
-          "id": 14,
-          "options": {
-            "legend": {
-              "calcs": [
-                "mean",
-                "max",
-                "lastNotNull"
-              ],
-              "displayMode": "table",
-              "placement": "bottom",
-              "showLegend": true
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "targets": [
-            {
-              "expr": "sum(container_memory_working_set_bytes{namespace=\"$namespace\",container!=\"\"}) by (pod) / (sum(kube_pod_container_resource_limits{namespace=\"$namespace\",resource=\"memory\"}) by (pod) + on(pod) group_left() (sum(kube_pod_init_container_resource_limits{namespace=\"$namespace\",resource=\"memory\",container=\"istio-proxy\"}) by (pod) or on(pod) sum(kube_pod_container_resource_limits{namespace=\"$namespace\",resource=\"memory\"}) by (pod) * 0)) * 100",
-              "legendFormat": "{{pod}}",
-              "refId": "A"
-            }
-          ],
-          "title": "Memory % of Limit",
-          "type": "timeseries"
         },
         {
           "description": "Each container against its own limit, sidecars included. ContainerNearMemoryLimit fires at 85% for 30m. Containers with no limit are not shown.",
@@ -1178,15 +1269,15 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "green",
+                    "color": "#7dff2e",
                     "value": null
                   },
                   {
-                    "color": "yellow",
+                    "color": "#ffb300",
                     "value": 70
                   },
                   {
-                    "color": "red",
+                    "color": "#ff3b4a",
                     "value": 85
                   }
                 ]
@@ -1194,10 +1285,10 @@ data:
             }
           },
           "gridPos": {
-            "h": 8,
-            "w": 24,
+            "h": 9,
+            "w": 12,
             "x": 0,
-            "y": 29
+            "y": 19
           },
           "id": 15,
           "options": {
@@ -1212,7 +1303,10 @@ data:
               ],
               "fields": "",
               "values": false
-            }
+            },
+            "minVizHeight": 16,
+            "maxVizHeight": 26,
+            "sizing": "manual"
           },
           "targets": [
             {
@@ -1222,7 +1316,7 @@ data:
               "refId": "A"
             }
           ],
-          "title": "Memory % of Limit per Container",
+          "title": "Memory used by each container, as a share of its limit",
           "type": "bargauge"
         }
       ],
