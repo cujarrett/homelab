@@ -76,6 +76,11 @@ The default CSP blocks inline scripts. A blocked script fails silently, with onl
 - **Angular:** set `"optimization": { "scripts": true, "styles": { "minify": true, "inlineCritical": false }, "fonts": true }` in the production configuration, or the global stylesheet never applies.
 - **Create React App:** build with `INLINE_RUNTIME_CHUNK=false`.
 
+Two optional files in the build change what the Spa serves.
+
+- **`404.html`:** ship one if the build has an HTML file for every page. Unknown paths then get that page with a 404. Without it, unknown paths get `index.html` so the client-side router can handle them.
+- **`rss.xml`:** served at `/rss.xml` when the build has one.
+
 ## Operations
 
 ```bash

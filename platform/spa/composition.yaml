@@ -189,6 +189,10 @@ spec:
                         add_header Cache-Control "no-cache" always;
                     }
 
+                    location = /rss.xml {
+                        add_header Cache-Control "no-cache" always;
+                    }
+
 
                     {{- range $proxies }}
                     # API proxy: routes {{ .path }}* to its declared backend (no public exposure needed)
@@ -247,9 +251,25 @@ spec:
                         return 404;
                     }
 
-                    # SPA catch-all: client-side router handles unmatched paths
                     location / {
-                        try_files $uri $uri/ /index.html;
+                        try_files $uri $uri/ @unmatched;
+                    }
+
+                    # An image with a 404.html has a file for every page, so an unmatched path is a missing page.
+                    # Any other image leaves unmatched paths to its client-side router.
+                    location @unmatched {
+                        error_page 404 /404.html;
+                        if (-f $document_root/404.html) {
+                            return 404;
+                        }
+                        # A rewrite, so the index.html location adds its security headers.
+                        rewrite ^ /index.html last;
+                    }
+
+                    location = /404.html {
+                        internal;
+                        add_header Cache-Control                "no-cache"                                  always;
+                        {{- include "security-headers" $params }}
                     }
                 }
             {{- if gt (len $publicConfig) 0 }}
@@ -341,11 +361,18 @@ spec:
                         limits:
                           cpu: {{ get $sizeRes "cpuLim" }}
                           memory: {{ get $sizeRes "memLim" }}
+                      # Checks every second while starting, so the pod turns Ready
+                      # as soon as nginx can serve. Readiness then takes over at 10s.
+                      startupProbe:
+                        httpGet:
+                          path: /healthz
+                          port: 8080
+                        periodSeconds: 1
+                        failureThreshold: 3600
                       readinessProbe:
                         httpGet:
                           path: /healthz
                           port: 8080
-                        initialDelaySeconds: 5
                         periodSeconds: 10
                       volumeMounts:
                         - name: nginx-config
