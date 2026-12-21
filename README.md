@@ -2,7 +2,7 @@
 
 ![Homelab 2.0 rack, front](./docs/homelab-2/rack-front.png)
 
-<sub>[Side](./docs/homelab-2/rack-side.png) · [Back](./docs/homelab-2/rack-back.png) · [3D](https://claude.ai/artifact/Wx5mfRXJwyE7CzTCT55yYQ) · [Homelab 1.0](https://github.com/cujarrett/homelab/tree/9099327)</sub>
+<sub>[Side](./docs/homelab-2/rack-side.png) · [Back](./docs/homelab-2/rack-back.png) · [3D](https://claude.ai/artifact/Wx5mfRXJwyE7CzTCT55yYQ) · [Homelab 1.0](https://github.com/cujarrett/homelab/tree/c616bda)</sub>
 
 Homelab 2.0 is four Minisforum MS-A2 nodes in a 6U maple rack, running Proxmox VE with Talos Linux VMs. It is built around platform engineering and GitOps. The goal is to use Kubernetes as a control plane for infrastructure, not only a place to run containers.
 
