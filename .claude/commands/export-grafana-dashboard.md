@@ -54,5 +54,5 @@ Check the dashboard against [Cluster → Grafana Dashboards](../../docs/cluster.
 Find out whether the dashboard is on the kiosk playlist. If it is, the kiosk rules apply too.
 
 ```bash
-curl -sk https://grafana.local.lab/api/playlists/adc6g24/items | grep -c '<uid>'
+grep -c '"<uid>"' cluster/monitoring/grafana-playlist-kiosk.yaml
 ```
