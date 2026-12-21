@@ -41,6 +41,17 @@
       ],
       "depNameTemplate": "siderolabs/talos",
       "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "The Kubernetes version, read from the gen config command.",
+      "managerFilePatterns": ["/^talos/.+/common\\.yaml$/"],
+      "matchStrings": [
+        "--kubernetes-version (?<currentValue>[\\d.]+)"
+      ],
+      "depNameTemplate": "kubernetes/kubernetes",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
     }
   ],
   "packageRules": [
@@ -220,11 +231,19 @@
     {
       "description": [
         "Nodes upgrade by hand with talosctl, so merging changes no node.",
-        "The PR is the signal that a Talos release shipped."
+        "The PR is the signal that a Talos or Kubernetes release shipped."
       ],
-      "matchPackageNames": ["siderolabs/talos"],
+      "matchPackageNames": ["siderolabs/talos", "kubernetes/kubernetes"],
       "automerge": false,
       "labels": []
+    },
+    {
+      "description": [
+        "Talos 1.14 supports Kubernetes up to 1.37.",
+        "Lift this when a Talos upgrade supports a newer minor."
+      ],
+      "matchPackageNames": ["kubernetes/kubernetes"],
+      "allowedVersions": "<1.38"
     },
     {
       "description": "Each rover image is a Renovate bump that already waited 7 days, so a second wait only delays it.",
