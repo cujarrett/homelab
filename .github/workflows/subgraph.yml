@@ -29,8 +29,9 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go tool gqlgen generate
-      # gqlgen adds a panicking stub for any new field. A diff here means a resolver is missing.
-      - run: git diff --exit-code graph/resolver.go
+      # resolver.go: gqlgen adds a panicking stub for any new field, so a diff means a resolver is missing.
+      # graph/model: committed for Renovate, so a diff means it went stale.
+      - run: git diff --exit-code graph/resolver.go graph/model
       - run: go vet ./...
       - run: go test -race ./...
 
