@@ -3,7 +3,7 @@
 Node 1 drives the rack's 7.84" touch display, at 1280×400. It plays Grafana's `kiosk` playlist.
 
 - **[kiosk.service](./kiosk.service):** runs `cage` on tty7 as the `kiosk` user. `cage` is a Wayland compositor that shows one app fullscreen.
-- **[kiosk-browser](./kiosk-browser):** waits for Grafana, then opens Chromium on the playlist. It exits every hour, and systemd starts it again, so a stuck page clears itself.
+- **[kiosk-browser](./kiosk-browser):** waits for Grafana, then opens Chromium on the playlist. If Chromium exits, systemd starts it again.
 
 The pages and the playlist live in Grafana's ConfigMaps. See [docs/cluster.md](../cluster.md).
 
