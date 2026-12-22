@@ -68,6 +68,28 @@ data:
                 This host should only answer its known paths.
                 Check what the response held.
                 Then make the route return 404 for the path.
+          # A WordPress site called a host its Wordpress XR does not list.
+          # The sidecar logs only blocked calls (the Telemetry in platform/wordpress/composition.yaml).
+          # called: the TLS host name, or the IP and port when the call sent none.
+          - alert: WordpressCalledBlockedHost
+            expr: |
+              sum by (namespace, called) (
+                count_over_time(
+                  {container="istio-proxy", pod=~".+-wordpress-.+"}
+                  |= "BlackHoleCluster"
+                  | regexp `BlackHoleCluster \S+ (?P<ip>\S+) \S+ (?P<sni>\S+)`
+                  | label_format called=`{{ if eq .sni "-" }}{{ .ip }}{{ else }}{{ .sni }}{{ end }}`
+                  [15m]
+                )
+              ) > 0
+            labels:
+              audience: cluster
+              severity: warning
+            annotations:
+              summary: "{{ $labels.namespace }} tried to reach {{ $labels.called }} ({{ $value }} times)"
+              description: >-
+                A plugin that needs this host goes in consumes on the Wordpress XR.
+                A host no plugin explains may be an attacker calling out. Run /security-log-review.
           # Tetragon exports only programs that apache2, nginx or mariadbd started (cluster/argocd/tetragon.yaml).
           # Those servers never start one in normal use, so any line here is a shell or tool an attacker ran.
           - alert: WebServerStartedProgram
