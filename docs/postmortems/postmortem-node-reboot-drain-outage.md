@@ -39,7 +39,7 @@ Uncordoning `work-3` let MariaDB start there again. All four nodes were then reb
 ## Actions
 
 - [x] The kubelet stops pods cleanly on reboot, with 90 seconds of grace. Set by [kubelet-shutdown](../../cluster/node-sysctls/kubelet-shutdown.yaml).
-- [x] [Rebooting a Node](../runbooks/node-reboot.md) reboots without a drain.
+- [x] [Rebooting a Node](https://github.com/cujarrett/homelab/blob/c616bda/docs/runbooks/node-reboot.md) reboots without a drain.
 - [x] The two `cloudflared` replicas run on different nodes, with a budget that lets a drain evict one at a time. Set in [cloudflared.yaml](../../cluster/cloudflare/cloudflared.yaml).
 - [x] [Homelab 2.0 (#135)](https://github.com/cujarrett/homelab/issues/135) covers what the Pis can't fix.
   - Memory: two nodes hold the whole load, so a drain always has room.

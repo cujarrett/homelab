@@ -43,7 +43,7 @@ talosctl -n 192.168.10.143 upgrade --image $IMAGE --drain=false
 talosctl -n 192.168.10.144 upgrade --image $IMAGE --drain=false
 ```
 
-- `--drain=false`: Longhorn keeps 1 copy of each volume, so a drain blocks on the node that holds it. See [Rebooting a Node](./node-reboot.md).
+- `--drain=false`: Longhorn keeps 1 copy of each volume. Its `block-if-contains-last-replica` policy stops a drain on any node that holds one. See [Postmortem: Node Reboot Drain Outage](../postmortems/postmortem-node-reboot-drain-outage.md).
 - `talosctl` waits until the node is back on the new version.
 
 To undo one node, boot its previous Talos install:
@@ -63,6 +63,16 @@ talosctl -n 192.168.10.141 upgrade-k8s --to $K8S_VERSION
 ```
 
 `--dry-run` lists every change, including removed APIs that a manifest still uses. Fix those first.
+
+## Reboots
+
+To reboot one VM outside an upgrade, use the same no-drain path. `talosctl` waits until the node is back.
+
+```bash
+talosctl -n 192.168.10.142 reboot
+```
+
+Rebooting node 1, the Proxmox host, stops all four VMs. Each one has start-at-boot set, so they come back on their own. Every site is down for a few minutes.
 
 ## Verification
 
@@ -92,7 +102,8 @@ for u in \
   https://grafana.local.lab \
   https://prometheus.local.lab \
   https://longhorn.local.lab \
-  https://adguard.local.lab
+  https://adguard.local.lab \
+  https://node-1.local.lab:8006
 do echo "$u $(curl -sk --netrc-optional -o /dev/null -w '%{http_code}' $u --max-time 10 -A 'Mozilla/5.0')"
 done
 ```
@@ -103,6 +114,7 @@ Reading the URL check:
 |---|---|
 | 200 or 302 | Up. Prometheus and AdGuard redirect their own root |
 | 401 on prometheus or longhorn | Your `~/.netrc` entry is missing. They sit behind basicAuth |
+| 000 on node-1 | Tailscale is off. Node 1's firewall allows its web UI only over Tailscale |
 | 503 on a Spa | A mesh pod can sit in ReplicaSet backoff for up to five minutes after its node returns. See [Postmortem: istiod Drain Outage](../postmortems/postmortem-istiod-drain-outage.md) |
 
 Then confirm `longhorn-manager` and both WordPress deployments are Ready. They sit behind NetworkPolicies, so they catch dropped kubelet probes. See [Postmortem: Kubelet Probe Outage](../postmortems/postmortem-kubelet-probe-outage.md).
