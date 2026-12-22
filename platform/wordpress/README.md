@@ -12,6 +12,7 @@ A Wordpress is a self-contained WordPress site with its own MariaDB database.
 | Network rules | WordPress reaches only its database, DNS, WordPress.org, its own host and the hosts in `consumes`. A call anywhere else is blocked and raises WordpressCalledBlockedHost. The database accepts only its own WordPress pod. |
 | Encryption | Traffic to the database is encrypted. The database refuses any caller without a workload identity. |
 | Code editor | Off (`DISALLOW_FILE_EDIT`). Plugin and theme installs and updates still work from the admin UI. |
+| Plugin updates | A plugin auto-updates only once its release is 3 days old, so a hijacked release is usually pulled first. |
 
 Your workspace owns the namespace through its `namespace.yaml`.
 

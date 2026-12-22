@@ -658,6 +658,26 @@ spec:
                     }
                     return $approved;
                 }, 10, 2);
+                // A plugin auto-updates only once its release is 3 days old, the same hold npm installs get.
+                // A hijacked release is usually pulled within that time.
+                // last_updated: wordpress.org's date for the plugin's newest version.
+                add_filter('auto_update_plugin', function ($update, $item) {
+                    if (!$update || empty($item->slug) || empty($item->new_version)) {
+                        return $update;
+                    }
+                    $key = 'release_age_' . md5($item->slug . $item->new_version);
+                    $released = get_site_transient($key);
+                    if ($released === false) {
+                        $res = wp_remote_get('https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&request[slug]=' . rawurlencode($item->slug));
+                        $info = is_wp_error($res) ? null : json_decode(wp_remote_retrieve_body($res), true);
+                        if (!is_array($info) || ($info['version'] ?? '') !== $item->new_version || empty($info['last_updated'])) {
+                            return false;
+                        }
+                        $released = strtotime($info['last_updated']);
+                        set_site_transient($key, $released, DAY_IN_SECONDS);
+                    }
+                    return $released && time() - $released >= 3 * DAY_IN_SECONDS;
+                }, 10, 2);
             ---
             # --- wp-login.php / REST users rate limit Middleware ---
             apiVersion: traefik.io/v1alpha1
