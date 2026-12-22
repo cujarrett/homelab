@@ -19,6 +19,12 @@ A request from the internet meets six layers on its way to a container. [jerks.m
 
 Admin tools such as ArgoCD and Grafana have no public hostname. They answer on `*.local.lab` over Tailscale.
 
+The Tailscale access policy lives in the [Tailscale console](https://login.tailscale.com/admin/acls/file), outside git.
+
+- **LAN route:** the Proxmox host carries tag `tag:homelab` and shares the LAN with the tailnet.
+- **Ports:** tailnet devices reach the LAN only on admin ports. These are HTTPS, the Kubernetes and Talos APIs, the Proxmox UI, SSH and DNS.
+- **Everything else:** blocked, so a lost phone or laptop can't reach every port on every node.
+
 # Guardrails
 
 Kyverno is a policy engine. It checks each object before the cluster accepts it and denies anything that breaks a rule. All rules are in [cluster/kyverno/](./cluster/kyverno/).
