@@ -77,3 +77,19 @@ spec:
             description: >-
               Git and the cluster disagree and self-heal has not closed the gap.
               Check `argocd app diff {{ $labels.name }} --grpc-web` for the drifted resource.
+
+        # A denied write, such as a workspace named like a cluster Application,
+        # leaves that workspace undeployed and every Application still Synced.
+        - alert: ArgoCDAppsNotUpdating
+          expr: argocd_appset_info{resource_update_status!="ApplicationSetUpToDate"} == 1
+          for: 15m
+          labels:
+            audience: cluster
+            severity: warning
+          annotations:
+            dashboard_url: "https://grafana.local.lab/d/sdlc-delivery/sdlc"
+            summary: "ApplicationSet {{ $labels.name }} cannot update its Applications"
+            description: >-
+              Check `k -n argocd get applicationset {{ $labels.name }} -o yaml` for the condition message.
+              A message naming application-project-fixed means a workspace has the same name as a cluster Application.
+              Rename that workspace's directory in homelab-workspaces.

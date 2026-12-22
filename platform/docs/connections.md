@@ -124,6 +124,6 @@ The mesh controls calls between workloads. It does not control raw packets below
 | AuthorizationPolicy | [ref](https://istio.io/latest/docs/reference/config/security/authorization-policy/) | the first ALLOW makes that workload deny-by-default |
 | ServiceEntry | [egress control](https://istio.io/latest/docs/tasks/traffic-management/egress/egress-control/) | registers a host. Alone it gates nothing |
 | Sidecar + `REGISTRY_ONLY` | [ref](https://istio.io/latest/docs/reference/config/networking/sidecar/) | makes egress default-deny |
-| NetworkPolicy | [ref](https://kubernetes.io/docs/concepts/services-networking/network-policies/) | CIDR rules only. The kubelet probe needs its own ingress rule |
+| NetworkPolicy | [ref](https://kubernetes.io/docs/concepts/services-networking/network-policies/) | CIDR rules only. Cilium always lets the kubelet probe in |
 
 > **Splitting a requirement widens it.** Istio ORs ALLOW policies and rules together, so two rules are two ways in. Anything that must all hold goes in one rule: `from` + `to` + `when`.

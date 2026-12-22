@@ -54,7 +54,7 @@ Three decisions shape schema management.
 | Picked | The Apollo operator reads it from the deployed image. The registry never advertises a field nobody serves |
 | Bonus | Apollo maintains the router Deployment |
 | Cost | Needs a paid plan, and the operator's Kinds are still alpha |
-| Platform | The operator ships a `linux/arm64` image. The router runs a rebuild of Apollo's image, because Apollo's aborts on the Pi's 16K-page kernel |
+| Platform | The operator and the router both run Apollo's own images |
 
 ### 3. Governance of schema changes
 

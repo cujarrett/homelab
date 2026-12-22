@@ -1349,13 +1349,6 @@ spec:
                     - { protocol: TCP, port: {{ $c.port | default 443 }} }
                 {{- end }}
                 {{- end }}
-                {{- if $xr.spec.parameters.callsClusterApi }}
-                # The Kubernetes API runs on a node, which no pod selector matches.
-                # The rule names only its port for that reason.
-                # Kyverno's platform-cluster-api-access limits the flag to approved namespaces.
-                - ports:
-                    - { protocol: TCP, port: 6443 }
-                {{- end }}
                 # The internet, minus private and link-local ranges.
                 - to:
                     - ipBlock:
@@ -1366,6 +1359,28 @@ spec:
                           - 192.168.0.0/16
                           - 169.254.0.0/16
                           - 100.64.0.0/10
+            {{- if $xr.spec.parameters.callsClusterApi }}
+            ---
+            # The Kubernetes API runs on a node, which no NetworkPolicy selector can name.
+            # Cilium's kube-apiserver entity is this cluster's API server and nothing else on the LAN.
+            # Kyverno's platform-cluster-api-access limits the flag to approved namespaces.
+            apiVersion: cilium.io/v2
+            kind: CiliumNetworkPolicy
+            metadata:
+              name: {{ $name }}-cluster-api
+              namespace: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: cluster-api-egress
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              endpointSelector:
+                matchLabels: { app.kubernetes.io/instance: {{ $name }} }
+              egress:
+                - toEntities: [kube-apiserver]
+                  toPorts:
+                    - ports:
+                        - { port: "6443", protocol: TCP }
+            {{- end }}
             {{- /* Derived values written back so kubectl get api <name> -o yaml answers   */ -}}
             {{- /* what an app expects, without opening a composition or the Azure web UI.  */ -}}
             {{- $scopeRows := list }}
