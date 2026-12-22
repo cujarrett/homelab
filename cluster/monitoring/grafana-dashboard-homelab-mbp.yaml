@@ -992,12 +992,1074 @@ data:
           }
         },
         {
-          "id": 3,
-          "type": "table",
-          "title": "Virtual machines",
+          "id": 37,
+          "type": "row",
+          "title": "Node",
+          "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 18,
+            "y": 6,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 4,
+          "type": "timeseries",
+          "title": "CPU used",
+          "gridPos": {
+            "x": 0,
+            "y": 7,
+            "w": 6,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "100 * (1 - avg by(nodename)(rate(node_cpu_seconds_total{job=\"proxmox-hosts\",mode=\"idle\"}[5m]) * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"}))",
+              "legendFormat": "{{nodename}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 12,
+                "gradientMode": "opacity",
+                "lineInterpolation": "smooth",
+                "showPoints": "never",
+                "spanNulls": false,
+                "axisBorderShow": false,
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                }
+              },
+              "min": 0,
+              "decimals": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "transparent"
+                  },
+                  {
+                    "value": 70,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 90,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 5,
+          "type": "timeseries",
+          "title": "Memory used",
+          "gridPos": {
+            "x": 6,
+            "y": 7,
+            "w": 6,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "100 * (1 - max by(nodename)(node_memory_MemAvailable_bytes{job=\"proxmox-hosts\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"}) / max by(nodename)(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"}))",
+              "legendFormat": "{{nodename}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 12,
+                "gradientMode": "opacity",
+                "lineInterpolation": "smooth",
+                "showPoints": "never",
+                "spanNulls": false,
+                "axisBorderShow": false,
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                },
+                "axisSoftMin": 40
+              },
+              "decimals": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "transparent"
+                  },
+                  {
+                    "value": 80,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 90,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              },
+              "min": 0
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 7,
+          "type": "timeseries",
+          "title": "Disk space free",
+          "gridPos": {
+            "x": 12,
+            "y": 7,
+            "w": 6,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max by(nodename)(node_filesystem_avail_bytes{job=\"proxmox-hosts\",mountpoint=\"/rpool\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"})",
+              "legendFormat": "{{nodename}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "decbytes",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 12,
+                "gradientMode": "opacity",
+                "lineInterpolation": "smooth",
+                "showPoints": "never",
+                "spanNulls": false,
+                "axisBorderShow": false,
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                }
+              },
+              "min": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "transparent"
+                  },
+                  {
+                    "value": 100000000000,
+                    "color": "#ff3b4a"
+                  },
+                  {
+                    "value": 200000000000,
+                    "color": "#ffb300"
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "CPU temperature",
+          "gridPos": {
+            "x": 18,
+            "y": 7,
+            "w": 6,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max by(nodename)(node_hwmon_temp_celsius{job=\"proxmox-hosts\",chip=~\".*:18_3\",sensor=\"temp1\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"})",
+              "legendFormat": "{{nodename}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "celsius",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 12,
+                "gradientMode": "opacity",
+                "lineInterpolation": "smooth",
+                "showPoints": "never",
+                "spanNulls": false,
+                "axisBorderShow": false,
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                },
+                "axisSoftMin": 40
+              },
+              "decimals": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "transparent"
+                  },
+                  {
+                    "value": 80,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 90,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 38,
+          "type": "row",
+          "title": "Clusters",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 13,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 8,
+          "type": "timeseries",
+          "title": "Memory reserved",
+          "gridPos": {
+            "x": 0,
+            "y": 14,
+            "w": 8,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "100 * sum by(cluster)(label_replace(sum by(node)((sum by(node, namespace, pod)(max by(node, namespace, pod, container)(kube_pod_container_resource_requests{resource=\"memory\"}) or max by(node, namespace, pod, container)(kube_pod_init_container_resource_requests{resource=\"memory\",container=\"istio-proxy\"})) * on(namespace, pod) group_left() max by(namespace, pod)(kube_pod_status_phase{phase=\"Running\"} == 1))) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\")) / sum by(cluster)(label_replace(max by(node)(kube_node_status_allocatable{resource=\"memory\"}) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\"))",
+              "legendFormat": "{{cluster}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 12,
+                "gradientMode": "opacity",
+                "lineInterpolation": "smooth",
+                "showPoints": "never",
+                "spanNulls": false,
+                "axisBorderShow": false,
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                },
+                "axisSoftMin": 40
+              },
+              "decimals": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "transparent"
+                  },
+                  {
+                    "value": 80,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 90,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              },
+              "min": 0
+            },
+            "overrides": []
+          },
+          "description": "Memory that pods reserved, as a share of what the workers have. It is often higher than the memory in use. New pods stop fitting at 100%. Add a worker before then. Control plane VMs are left out, because apps do not run there."
+        },
+        {
+          "id": 9,
+          "type": "timeseries",
+          "title": "CPU reserved",
+          "gridPos": {
+            "x": 8,
+            "y": 14,
+            "w": 8,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "100 * sum by(cluster)(label_replace(sum by(node)((sum by(node, namespace, pod)(max by(node, namespace, pod, container)(kube_pod_container_resource_requests{resource=\"cpu\"}) or max by(node, namespace, pod, container)(kube_pod_init_container_resource_requests{resource=\"cpu\",container=\"istio-proxy\"})) * on(namespace, pod) group_left() max by(namespace, pod)(kube_pod_status_phase{phase=\"Running\"} == 1))) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\")) / sum by(cluster)(label_replace(max by(node)(kube_node_status_allocatable{resource=\"cpu\"}) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\"))",
+              "legendFormat": "{{cluster}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 12,
+                "gradientMode": "opacity",
+                "lineInterpolation": "smooth",
+                "showPoints": "never",
+                "spanNulls": false,
+                "axisBorderShow": false,
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                }
+              },
+              "min": 0,
+              "decimals": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "transparent"
+                  },
+                  {
+                    "value": 80,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 90,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "description": "CPU that pods reserved, as a share of what the workers have. New pods stop fitting at 100%. Add a worker before then. Control plane VMs are left out, because apps do not run there."
+        },
+        {
+          "id": 10,
+          "type": "timeseries",
+          "title": "Pod slots used",
+          "gridPos": {
+            "x": 16,
+            "y": 14,
+            "w": 8,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "100 * sum by(cluster)(label_replace(sum by(node)((max by(node, namespace, pod)(kube_pod_info{node!=\"\"}) * on(namespace, pod) group_left() max by(namespace, pod)(kube_pod_status_phase{phase=\"Running\"} == 1))) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\")) / sum by(cluster)(label_replace(max by(node)(kube_node_status_allocatable{resource=\"pods\"}) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\"))",
+              "legendFormat": "{{cluster}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 12,
+                "gradientMode": "opacity",
+                "lineInterpolation": "smooth",
+                "showPoints": "never",
+                "spanNulls": false,
+                "axisBorderShow": false,
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                }
+              },
+              "min": 0,
+              "decimals": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "transparent"
+                  },
+                  {
+                    "value": 80,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 90,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "description": "Each worker can run a fixed number of pods. This is how many of those slots are taken. New pods stop fitting at 100%. Add a worker before then. Control plane VMs are left out, because apps do not run there."
+        },
+        {
+          "id": 29,
+          "type": "row",
+          "title": "Workers",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 20,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 30,
+          "type": "timeseries",
+          "title": "CPU used",
+          "gridPos": {
+            "x": 0,
+            "y": 21,
+            "w": 8,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "label_replace(100 * (1 - avg by(instance)(rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[5m]))) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\",nodename=~\".*-worker-.*\"}), \"vm\", \"$1\", \"nodename\", \"(?:workloads-)?(.*)\")",
+              "legendFormat": "{{vm}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 12,
+                "gradientMode": "opacity",
+                "lineInterpolation": "smooth",
+                "showPoints": "never",
+                "spanNulls": false,
+                "axisBorderShow": false,
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                },
+                "axisSoftMin": 40
+              },
+              "decimals": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "transparent"
+                  },
+                  {
+                    "value": 80,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 90,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              },
+              "min": 0
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 31,
+          "type": "timeseries",
+          "title": "Memory used",
+          "gridPos": {
+            "x": 8,
+            "y": 21,
+            "w": 8,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "label_replace(100 * (1 - node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"}) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\",nodename=~\".*-worker-.*\"}), \"vm\", \"$1\", \"nodename\", \"(?:workloads-)?(.*)\")",
+              "legendFormat": "{{vm}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 12,
+                "gradientMode": "opacity",
+                "lineInterpolation": "smooth",
+                "showPoints": "never",
+                "spanNulls": false,
+                "axisBorderShow": false,
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                },
+                "axisSoftMin": 40
+              },
+              "decimals": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "transparent"
+                  },
+                  {
+                    "value": 80,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 90,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              },
+              "min": 0
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 32,
+          "type": "timeseries",
+          "title": "Disk used",
+          "gridPos": {
+            "x": 16,
+            "y": 21,
+            "w": 8,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "label_replace(100 * (1 - max by(instance)(node_filesystem_avail_bytes{job=\"node-exporter\",mountpoint=\"/var\"}) / max by(instance)(node_filesystem_size_bytes{job=\"node-exporter\",mountpoint=\"/var\"})) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\",nodename=~\".*-worker-.*\"}), \"vm\", \"$1\", \"nodename\", \"(?:workloads-)?(.*)\")",
+              "legendFormat": "{{vm}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 12,
+                "gradientMode": "opacity",
+                "lineInterpolation": "smooth",
+                "showPoints": "never",
+                "spanNulls": false,
+                "axisBorderShow": false,
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                },
+                "axisSoftMin": 40
+              },
+              "decimals": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "transparent"
+                  },
+                  {
+                    "value": 80,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 90,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              },
+              "min": 0
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 33,
+          "type": "row",
+          "title": "Control plane",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 27,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 34,
+          "type": "timeseries",
+          "title": "CPU used",
+          "gridPos": {
+            "x": 0,
+            "y": 28,
+            "w": 8,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "label_replace(100 * (1 - avg by(instance)(rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[5m]))) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\",nodename=~\".*-control-plane-.*\"}), \"vm\", \"$1\", \"nodename\", \"(?:workloads-)?(.*)\")",
+              "legendFormat": "{{vm}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 12,
+                "gradientMode": "opacity",
+                "lineInterpolation": "smooth",
+                "showPoints": "never",
+                "spanNulls": false,
+                "axisBorderShow": false,
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                },
+                "axisSoftMin": 40
+              },
+              "decimals": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "transparent"
+                  },
+                  {
+                    "value": 80,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 90,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              },
+              "min": 0
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 35,
+          "type": "timeseries",
+          "title": "Memory used",
+          "gridPos": {
+            "x": 8,
+            "y": 28,
+            "w": 8,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "label_replace(100 * (1 - node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"}) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\",nodename=~\".*-control-plane-.*\"}), \"vm\", \"$1\", \"nodename\", \"(?:workloads-)?(.*)\")",
+              "legendFormat": "{{vm}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 12,
+                "gradientMode": "opacity",
+                "lineInterpolation": "smooth",
+                "showPoints": "never",
+                "spanNulls": false,
+                "axisBorderShow": false,
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                },
+                "axisSoftMin": 40
+              },
+              "decimals": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "transparent"
+                  },
+                  {
+                    "value": 80,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 90,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              },
+              "min": 0
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 36,
+          "type": "timeseries",
+          "title": "Disk used",
+          "gridPos": {
+            "x": 16,
+            "y": 28,
+            "w": 8,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "label_replace(100 * (1 - max by(instance)(node_filesystem_avail_bytes{job=\"node-exporter\",mountpoint=\"/var\"}) / max by(instance)(node_filesystem_size_bytes{job=\"node-exporter\",mountpoint=\"/var\"})) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\",nodename=~\".*-control-plane-.*\"}), \"vm\", \"$1\", \"nodename\", \"(?:workloads-)?(.*)\")",
+              "legendFormat": "{{vm}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 12,
+                "gradientMode": "opacity",
+                "lineInterpolation": "smooth",
+                "showPoints": "never",
+                "spanNulls": false,
+                "axisBorderShow": false,
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                },
+                "axisSoftMin": 40
+              },
+              "decimals": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "transparent"
+                  },
+                  {
+                    "value": 80,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 90,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              },
+              "min": 0
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 39,
+          "type": "row",
+          "title": "Virtual machines",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 34,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 3,
+          "type": "table",
+          "title": "",
+          "gridPos": {
+            "x": 0,
+            "y": 35,
             "w": 24,
             "h": 7
           },
@@ -1401,548 +2463,13 @@ data:
           ]
         },
         {
-          "id": 4,
-          "type": "timeseries",
-          "title": "CPU used by each node",
-          "gridPos": {
-            "x": 0,
-            "y": 6,
-            "w": 6,
-            "h": 6
-          },
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "100 * (1 - avg by(nodename)(rate(node_cpu_seconds_total{job=\"proxmox-hosts\",mode=\"idle\"}[5m]) * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"}))",
-              "legendFormat": "{{nodename}}"
-            }
-          ],
-          "options": {
-            "legend": {
-              "showLegend": false,
-              "displayMode": "list",
-              "placement": "bottom",
-              "calcs": []
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percent",
-              "color": {
-                "mode": "palette-classic"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "lineWidth": 2,
-                "fillOpacity": 10,
-                "gradientMode": "none",
-                "lineInterpolation": "smooth",
-                "showPoints": "never",
-                "spanNulls": false,
-                "axisBorderShow": false,
-                "thresholdsStyle": {
-                  "mode": "dashed"
-                }
-              },
-              "min": 0,
-              "decimals": 0,
-              "max": 100,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "value": null,
-                    "color": "transparent"
-                  },
-                  {
-                    "value": 70,
-                    "color": "#ffb300"
-                  },
-                  {
-                    "value": 90,
-                    "color": "#ff3b4a"
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          }
-        },
-        {
-          "id": 5,
-          "type": "timeseries",
-          "title": "Memory used by each node",
-          "gridPos": {
-            "x": 6,
-            "y": 6,
-            "w": 6,
-            "h": 6
-          },
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "100 * (1 - max by(nodename)(node_memory_MemAvailable_bytes{job=\"proxmox-hosts\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"}) / max by(nodename)(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"}))",
-              "legendFormat": "{{nodename}}"
-            }
-          ],
-          "options": {
-            "legend": {
-              "showLegend": false,
-              "displayMode": "list",
-              "placement": "bottom",
-              "calcs": []
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percent",
-              "color": {
-                "mode": "palette-classic"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "lineWidth": 2,
-                "fillOpacity": 10,
-                "gradientMode": "none",
-                "lineInterpolation": "smooth",
-                "showPoints": "never",
-                "spanNulls": false,
-                "axisBorderShow": false,
-                "thresholdsStyle": {
-                  "mode": "dashed"
-                },
-                "axisSoftMin": 40
-              },
-              "decimals": 0,
-              "max": 100,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "value": null,
-                    "color": "transparent"
-                  },
-                  {
-                    "value": 80,
-                    "color": "#ffb300"
-                  },
-                  {
-                    "value": 90,
-                    "color": "#ff3b4a"
-                  }
-                ]
-              },
-              "min": 0
-            },
-            "overrides": []
-          }
-        },
-        {
-          "id": 6,
-          "type": "timeseries",
-          "title": "CPU temperature of each node",
-          "gridPos": {
-            "x": 18,
-            "y": 6,
-            "w": 6,
-            "h": 6
-          },
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "max by(nodename)(node_hwmon_temp_celsius{job=\"proxmox-hosts\",chip=~\".*:18_3\",sensor=\"temp1\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"})",
-              "legendFormat": "{{nodename}}"
-            }
-          ],
-          "options": {
-            "legend": {
-              "showLegend": false,
-              "displayMode": "list",
-              "placement": "bottom",
-              "calcs": []
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "celsius",
-              "color": {
-                "mode": "palette-classic"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "lineWidth": 2,
-                "fillOpacity": 10,
-                "gradientMode": "none",
-                "lineInterpolation": "smooth",
-                "showPoints": "never",
-                "spanNulls": false,
-                "axisBorderShow": false,
-                "thresholdsStyle": {
-                  "mode": "dashed"
-                },
-                "axisSoftMin": 40
-              },
-              "decimals": 0,
-              "max": 100,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "value": null,
-                    "color": "transparent"
-                  },
-                  {
-                    "value": 80,
-                    "color": "#ffb300"
-                  },
-                  {
-                    "value": 90,
-                    "color": "#ff3b4a"
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          }
-        },
-        {
-          "id": 7,
-          "type": "timeseries",
-          "title": "Disk space free on each node",
-          "gridPos": {
-            "x": 12,
-            "y": 6,
-            "w": 6,
-            "h": 6
-          },
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "max by(nodename)(node_filesystem_avail_bytes{job=\"proxmox-hosts\",mountpoint=\"/rpool\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"})",
-              "legendFormat": "{{nodename}}"
-            }
-          ],
-          "options": {
-            "legend": {
-              "showLegend": false,
-              "displayMode": "list",
-              "placement": "bottom",
-              "calcs": []
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "decbytes",
-              "color": {
-                "mode": "palette-classic"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "lineWidth": 2,
-                "fillOpacity": 10,
-                "gradientMode": "none",
-                "lineInterpolation": "smooth",
-                "showPoints": "never",
-                "spanNulls": false,
-                "axisBorderShow": false,
-                "thresholdsStyle": {
-                  "mode": "dashed"
-                }
-              },
-              "min": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "value": null,
-                    "color": "transparent"
-                  },
-                  {
-                    "value": 100000000000,
-                    "color": "#ff3b4a"
-                  },
-                  {
-                    "value": 200000000000,
-                    "color": "#ffb300"
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          }
-        },
-        {
-          "id": 8,
-          "type": "timeseries",
-          "title": "Memory reserved in each cluster",
-          "gridPos": {
-            "x": 0,
-            "y": 12,
-            "w": 8,
-            "h": 6
-          },
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "100 * sum by(cluster)(label_replace(sum by(node)((sum by(node, namespace, pod)(max by(node, namespace, pod, container)(kube_pod_container_resource_requests{resource=\"memory\"}) or max by(node, namespace, pod, container)(kube_pod_init_container_resource_requests{resource=\"memory\",container=\"istio-proxy\"})) * on(namespace, pod) group_left() max by(namespace, pod)(kube_pod_status_phase{phase=\"Running\"} == 1))) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\")) / sum by(cluster)(label_replace(max by(node)(kube_node_status_allocatable{resource=\"memory\"}) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\"))",
-              "legendFormat": "{{cluster}}"
-            }
-          ],
-          "options": {
-            "legend": {
-              "showLegend": false,
-              "displayMode": "list",
-              "placement": "bottom",
-              "calcs": []
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percent",
-              "color": {
-                "mode": "palette-classic"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "lineWidth": 2,
-                "fillOpacity": 10,
-                "gradientMode": "none",
-                "lineInterpolation": "smooth",
-                "showPoints": "never",
-                "spanNulls": false,
-                "axisBorderShow": false,
-                "thresholdsStyle": {
-                  "mode": "dashed"
-                },
-                "axisSoftMin": 40
-              },
-              "decimals": 0,
-              "max": 100,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "value": null,
-                    "color": "transparent"
-                  },
-                  {
-                    "value": 80,
-                    "color": "#ffb300"
-                  },
-                  {
-                    "value": 90,
-                    "color": "#ff3b4a"
-                  }
-                ]
-              },
-              "min": 0
-            },
-            "overrides": []
-          },
-          "description": "Memory that pods reserved, as a share of what the workers have. It is often higher than the memory in use. New pods stop fitting at 100%. Add a worker before then. Control plane VMs are left out, because apps do not run there."
-        },
-        {
-          "id": 9,
-          "type": "timeseries",
-          "title": "CPU reserved in each cluster",
-          "gridPos": {
-            "x": 8,
-            "y": 12,
-            "w": 8,
-            "h": 6
-          },
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "100 * sum by(cluster)(label_replace(sum by(node)((sum by(node, namespace, pod)(max by(node, namespace, pod, container)(kube_pod_container_resource_requests{resource=\"cpu\"}) or max by(node, namespace, pod, container)(kube_pod_init_container_resource_requests{resource=\"cpu\",container=\"istio-proxy\"})) * on(namespace, pod) group_left() max by(namespace, pod)(kube_pod_status_phase{phase=\"Running\"} == 1))) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\")) / sum by(cluster)(label_replace(max by(node)(kube_node_status_allocatable{resource=\"cpu\"}) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\"))",
-              "legendFormat": "{{cluster}}"
-            }
-          ],
-          "options": {
-            "legend": {
-              "showLegend": false,
-              "displayMode": "list",
-              "placement": "bottom",
-              "calcs": []
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percent",
-              "color": {
-                "mode": "palette-classic"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "lineWidth": 2,
-                "fillOpacity": 10,
-                "gradientMode": "none",
-                "lineInterpolation": "smooth",
-                "showPoints": "never",
-                "spanNulls": false,
-                "axisBorderShow": false,
-                "thresholdsStyle": {
-                  "mode": "dashed"
-                }
-              },
-              "min": 0,
-              "decimals": 0,
-              "max": 100,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "value": null,
-                    "color": "transparent"
-                  },
-                  {
-                    "value": 80,
-                    "color": "#ffb300"
-                  },
-                  {
-                    "value": 90,
-                    "color": "#ff3b4a"
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "description": "CPU that pods reserved, as a share of what the workers have. New pods stop fitting at 100%. Add a worker before then. Control plane VMs are left out, because apps do not run there."
-        },
-        {
-          "id": 10,
-          "type": "timeseries",
-          "title": "Pod slots used in each cluster",
-          "gridPos": {
-            "x": 16,
-            "y": 12,
-            "w": 8,
-            "h": 6
-          },
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "100 * sum by(cluster)(label_replace(sum by(node)((max by(node, namespace, pod)(kube_pod_info{node!=\"\"}) * on(namespace, pod) group_left() max by(namespace, pod)(kube_pod_status_phase{phase=\"Running\"} == 1))) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\")) / sum by(cluster)(label_replace(max by(node)(kube_node_status_allocatable{resource=\"pods\"}) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\"))",
-              "legendFormat": "{{cluster}}"
-            }
-          ],
-          "options": {
-            "legend": {
-              "showLegend": false,
-              "displayMode": "list",
-              "placement": "bottom",
-              "calcs": []
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percent",
-              "color": {
-                "mode": "palette-classic"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "lineWidth": 2,
-                "fillOpacity": 10,
-                "gradientMode": "none",
-                "lineInterpolation": "smooth",
-                "showPoints": "never",
-                "spanNulls": false,
-                "axisBorderShow": false,
-                "thresholdsStyle": {
-                  "mode": "dashed"
-                }
-              },
-              "min": 0,
-              "decimals": 0,
-              "max": 100,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "value": null,
-                    "color": "transparent"
-                  },
-                  {
-                    "value": 80,
-                    "color": "#ffb300"
-                  },
-                  {
-                    "value": 90,
-                    "color": "#ff3b4a"
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "description": "Each worker can run a fixed number of pods. This is how many of those slots are taken. New pods stop fitting at 100%. Add a worker before then. Control plane VMs are left out, because apps do not run there."
-        },
-        {
           "id": 11,
           "type": "row",
           "title": "Apps",
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 25,
+            "y": 42,
             "w": 24,
             "h": 1
           },
@@ -1954,7 +2481,7 @@ data:
           "title": "Apps using the most CPU, in cores",
           "gridPos": {
             "x": 0,
-            "y": 26,
+            "y": 43,
             "w": 8,
             "h": 8
           },
@@ -2097,7 +2624,7 @@ data:
           "title": "Apps using the most memory",
           "gridPos": {
             "x": 8,
-            "y": 26,
+            "y": 43,
             "w": 8,
             "h": 8
           },
@@ -2240,7 +2767,7 @@ data:
           "title": "Apps closest to a CPU or memory limit",
           "gridPos": {
             "x": 16,
-            "y": 26,
+            "y": 43,
             "w": 8,
             "h": 8
           },
@@ -2407,7 +2934,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 34,
+            "y": 51,
             "w": 24,
             "h": 1
           },
@@ -2419,7 +2946,7 @@ data:
           "title": "Network by VM, in (up) and out (down)",
           "gridPos": {
             "x": 0,
-            "y": 35,
+            "y": 52,
             "w": 12,
             "h": 6
           },
@@ -2557,7 +3084,7 @@ data:
           "title": "Network by node, in (up), out (down)",
           "gridPos": {
             "x": 12,
-            "y": 35,
+            "y": 52,
             "w": 6,
             "h": 6
           },
@@ -2695,7 +3222,7 @@ data:
           "title": "How full each network cable is",
           "gridPos": {
             "x": 18,
-            "y": 35,
+            "y": 52,
             "w": 6,
             "h": 6
           },
@@ -2832,7 +3359,7 @@ data:
           "title": "Disk by node, writes (up), reads (down)",
           "gridPos": {
             "x": 0,
-            "y": 41,
+            "y": 58,
             "w": 12,
             "h": 7
           },
@@ -2970,7 +3497,7 @@ data:
           "title": "Fullest volumes",
           "gridPos": {
             "x": 12,
-            "y": 41,
+            "y": 58,
             "w": 12,
             "h": 7
           },
@@ -3136,7 +3663,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 48,
+            "y": 65,
             "w": 24,
             "h": 1
           },
@@ -3148,7 +3675,7 @@ data:
           "title": "When each check failed",
           "gridPos": {
             "x": 0,
-            "y": 49,
+            "y": 66,
             "w": 12,
             "h": 13
           },
@@ -3291,7 +3818,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 49,
+            "y": 66,
             "w": 3,
             "h": 3
           },
@@ -3358,7 +3885,7 @@ data:
           },
           "gridPos": {
             "x": 15,
-            "y": 49,
+            "y": 66,
             "w": 3,
             "h": 3
           },
@@ -3425,7 +3952,7 @@ data:
           },
           "gridPos": {
             "x": 18,
-            "y": 49,
+            "y": 66,
             "w": 3,
             "h": 3
           },
@@ -3476,7 +4003,7 @@ data:
           },
           "gridPos": {
             "x": 21,
-            "y": 49,
+            "y": 66,
             "w": 3,
             "h": 3
           },
@@ -3565,7 +4092,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 52,
+            "y": 69,
             "w": 12,
             "h": 5
           },
@@ -3678,7 +4205,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 57,
+            "y": 74,
             "w": 12,
             "h": 5
           },
