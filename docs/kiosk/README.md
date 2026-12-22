@@ -1,73 +1,43 @@
 # Kiosk
 
-[kiosk.sh](./kiosk.sh) runs fullscreen Chromium on `ctrl-1`'s 1U display, showing the Grafana playlist.
+Node 1 drives the rack's 7.84" touch display, at 1280×400. It plays Grafana's `kiosk` playlist.
 
-## Display
+- **[kiosk.service](./kiosk.service):** runs `cage` on tty7 as the `kiosk` user. `cage` is a Wayland compositor that shows one app fullscreen.
+- **[kiosk-browser](./kiosk-browser):** waits for Grafana, then opens Chromium on the playlist. It exits every hour, and systemd starts it again, so a stuck page clears itself.
 
-GeeekPi 6.91" 1U rack-mount LCD in the DeskPi RackMate, driven from `ctrl-1` over micro-HDMI at its native 1424×280.
-
-Check the touch state. It lists only root hubs while the touch lead is unplugged.
-
-```bash
-ssh pi@192.168.10.100 "lsusb && DISPLAY=:0 xinput list"
-```
+The pages and the playlist live in Grafana's ConfigMaps. See [docs/cluster.md](../cluster.md).
 
 ## Change the URL
 
-Edit [kiosk.sh](./kiosk.sh), copy it to `ctrl-1`, then restart the tty1 session. Autologin runs `startx`, then the new script.
+Edit [kiosk-browser](./kiosk-browser), then copy it to node 1 and restart the service.
 
 ```bash
-scp docs/kiosk/kiosk.sh pi@192.168.10.100:~/kiosk.sh
-ssh pi@192.168.10.100 "sudo systemctl restart getty@tty1.service"
+scp docs/kiosk/kiosk-browser root@node-1:/usr/local/bin/kiosk-browser
+ssh root@node-1 "systemctl restart kiosk"
 ```
-
-Do not `pkill chromium`. The loop relaunches it with the old URL.
 
 ## Check the display remotely
 
 ```bash
-ssh pi@192.168.10.100 "DISPLAY=:0 scrot /tmp/kiosk.png" && scp pi@192.168.10.100:/tmp/kiosk.png /tmp/kiosk.png && open /tmp/kiosk.png
-ssh pi@192.168.10.100 "journalctl -u getty@tty1 -n 30 --no-pager"
+ssh root@node-1 "runuser -u kiosk -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 grim /tmp/kiosk.png"
+scp root@node-1:/tmp/kiosk.png /tmp/kiosk.png && open /tmp/kiosk.png
+ssh root@node-1 "journalctl -u kiosk -n 30 --no-pager"
 ```
 
-## Set up a rebuilt ctrl-1
+A plain dark screen means a page is loading. Take another shot after a few seconds.
 
-Copy the script from the repo root on your machine.
+## Set up a rebuilt node 1
 
-```bash
-scp docs/kiosk/kiosk.sh pi@192.168.10.100:~/kiosk.sh
-ssh pi@192.168.10.100 "chmod +x ~/kiosk.sh"
-```
+Grafana's certificate comes from the `*.local.lab` CA. A copy of the CA lives in Parameter Store under `/pki/local-lab/`.
 
-Run the rest on `ctrl-1`. The Xorg file forces the HDMI DRM device and sets the real panel size. The EDID reports 432x243mm, and Chromium gets the viewport wrong with it.
+- **curl** in `kiosk-browser` reads the CA file directly.
+- **Chromium** gets the CA from a managed policy.
 
 ```bash
-sudo apt install -y --no-install-recommends xserver-xorg x11-xserver-utils xinit chromium unclutter
-echo '192.168.10.100  grafana.local.lab' | sudo tee -a /etc/hosts
-sudo sed -i '/^::1 localhost/a 192.168.10.100  grafana.local.lab' /etc/cloud/templates/hosts.debian.tmpl
-
-sudo mkdir -p /etc/X11/xorg.conf.d
-sudo tee /etc/X11/xorg.conf.d/99-pi5.conf > /dev/null << EOF
-Section "Device"
-    Identifier "Modesetting"
-    Driver "modesetting"
-    Option "kmsdev" "/dev/dri/card1"
-EndSection
-
-Section "Monitor"
-    Identifier "HDMI-1"
-    DisplaySize 172 34
-EndSection
-EOF
-
-echo '~/kiosk.sh' > ~/.xinitrc
-echo '[[ -z $DISPLAY && $(tty) == /dev/tty1 ]] && startx -- -nocursor' >> ~/.bash_profile
-
-sudo mkdir -p /etc/systemd/system/getty@tty1.service.d
-sudo tee /etc/systemd/system/getty@tty1.service.d/autologin.conf > /dev/null << 'EOF'
-[Service]
-ExecStart=
-ExecStart=-/sbin/agetty --autologin pi --noclear %I $TERM
-EOF
-sudo systemctl daemon-reload && sudo systemctl restart getty@tty1
+ssh root@node-1 "apt install -y --no-install-recommends cage chromium grim && useradd -m -s /usr/sbin/nologin -G video,input,render kiosk"
+scp local-lab-ca.crt root@node-1:/usr/local/share/ca-certificates/local-lab-ca.crt
+ssh root@node-1 'mkdir -p /etc/chromium/policies/managed && printf "{\"CACertificates\": [\"%s\"]}\n" "$(grep -v CERTIFICATE /usr/local/share/ca-certificates/local-lab-ca.crt | tr -d "\n")" > /etc/chromium/policies/managed/local-lab-ca.json'
+scp docs/kiosk/kiosk-browser root@node-1:/usr/local/bin/kiosk-browser
+scp docs/kiosk/kiosk.service root@node-1:/etc/systemd/system/kiosk.service
+ssh root@node-1 "chmod +x /usr/local/bin/kiosk-browser && systemctl daemon-reload && systemctl enable --now kiosk"
 ```

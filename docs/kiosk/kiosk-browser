@@ -1,0 +1,9 @@
+#!/bin/sh
+# Waits for Grafana, then shows the playlist.
+# The hourly exit restarts the service, which clears a stuck page.
+until curl -s --cacert /usr/local/share/ca-certificates/local-lab-ca.crt https://grafana.local.lab/api/health | grep -q "\"database\": \"ok\""; do sleep 10; done
+exec timeout 1h chromium --ozone-platform=wayland --noerrdialogs --disable-infobars --kiosk --incognito --disable-pinch --overscroll-history-navigation=0 \
+  --disable-translate --disable-features=TranslateUI --force-device-scale-factor=1 --hide-scrollbars \
+  --disable-dev-shm-usage "--js-flags=--max-old-space-size=256" --renderer-process-limit=1 --disable-extensions \
+  --disable-background-networking --disable-sync --disable-hang-monitor --disable-component-update --process-per-site \
+  "https://grafana.local.lab/playlists/play/kiosk?kiosk&hideLogo=true"

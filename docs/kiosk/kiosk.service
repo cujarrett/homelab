@@ -1,0 +1,23 @@
+[Unit]
+Description=Rack display: Grafana playlist
+After=systemd-user-sessions.service network-online.target
+Wants=network-online.target
+Conflicts=getty@tty7.service
+
+[Service]
+User=kiosk
+PAMName=login
+# tty7 keeps the text console on Ctrl+Alt+F1.
+TTYPath=/dev/tty7
+TTYReset=yes
+TTYVHangup=yes
+StandardInput=tty-fail
+UtmpIdentifier=tty7
+UtmpMode=user
+ExecStartPre=+/usr/bin/chvt 7
+ExecStart=/usr/bin/cage -s -- /usr/local/bin/kiosk-browser
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=graphical.target multi-user.target
