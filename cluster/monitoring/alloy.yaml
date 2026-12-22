@@ -91,6 +91,19 @@ spec:
 
                 stage.cri { }
 
+                // Tetragon's exporter re-reads its whole log file when it restarts.
+                // Each line keeps the time the program started, so a replayed one falls outside WebServerStartedProgram's window.
+                stage.match {
+                  selector = `{namespace="kube-system", container="export-stdout"}`
+                  stage.json {
+                    expressions = { event_time = "time" }
+                  }
+                  stage.timestamp {
+                    source = "event_time"
+                    format = "RFC3339Nano"
+                  }
+                }
+
                 // Traefik access logs, kept only for US visitors arriving through Cloudflare.
                 // LAN traffic carries no Cf-Ipcountry, so it is dropped here too.
                 stage.match {
