@@ -1,0 +1,108 @@
+# Upgrades
+
+Renovate opens a PR when Talos or Kubernetes has a new release. It bumps the version in [common.yaml](../../talos/workloads-prod-a/common.yaml). Merge it, then run the matching section below. Nothing upgrades the cluster on its own.
+
+- **Talos:** the installer image tag, such as `metal-installer/…:v1.14.8`. Each node reboots.
+- **Kubernetes:** the `--kubernetes-version` in the `gen config` comment. No node reboots.
+
+## Pre-flight
+
+`TALOSCONFIG` points at `~/.talos/workloads-prod-a/talosconfig`, set in the dotfiles. Parameter Store keeps a copy under `/talos/workloads-prod-a/`.
+
+Read the release notes for breaking changes. Then check that every Longhorn volume reads `healthy` and every Argo CD app is synced.
+
+```bash
+kubectl get nodes -o wide
+kubectl get volumes.longhorn.io -n longhorn-system --no-headers -o custom-columns=R:.status.robustness | sort | uniq -c
+kubectl get applications.argoproj.io -A
+```
+
+## Talos
+
+Use the image line from [common.yaml](../../talos/workloads-prod-a/common.yaml). It keeps the Image Factory extensions: gVisor, qemu-guest-agent and Longhorn's tools.
+
+```bash
+export IMAGE=$(grep -o 'factory.talos.dev/metal-installer/[^ ]*' talos/workloads-prod-a/common.yaml)
+```
+
+Upgrade one node at a time. Start with the control plane, then the workers. Run [Verification](#verification) after each one.
+
+```bash
+talosctl -n 192.168.10.141 upgrade --image $IMAGE --drain=false
+```
+
+```bash
+talosctl -n 192.168.10.142 upgrade --image $IMAGE --drain=false
+```
+
+```bash
+talosctl -n 192.168.10.143 upgrade --image $IMAGE --drain=false
+```
+
+```bash
+talosctl -n 192.168.10.144 upgrade --image $IMAGE --drain=false
+```
+
+- `--drain=false`: Longhorn keeps 1 copy of each volume, so a drain blocks on the node that holds it. See [Rebooting a Node](./node-reboot.md).
+- `talosctl` waits until the node is back on the new version.
+
+To undo one node, boot its previous Talos install:
+
+```bash
+talosctl -n 192.168.10.142 rollback
+```
+
+## Kubernetes
+
+The control plane updates first, then each kubelet. Pods keep running.
+
+```bash
+export K8S_VERSION=$(grep -o -- '--kubernetes-version [0-9.]*' talos/workloads-prod-a/common.yaml | cut -d' ' -f2)
+talosctl -n 192.168.10.141 upgrade-k8s --to $K8S_VERSION --dry-run
+talosctl -n 192.168.10.141 upgrade-k8s --to $K8S_VERSION
+```
+
+`--dry-run` lists every change, including removed APIs that a manifest still uses. Fix those first.
+
+## Verification
+
+Run these after each node.
+
+```bash
+kubectl get nodes -o wide
+
+# Running but not ready. A 0/1 Running pod passes a plain "grep -v Running".
+kubectl get pods -A --no-headers | awk '{split($3,a,"/"); if ($4=="Running" && a[1]!=a[2]) print}'
+
+kubectl get pods -A --no-headers | grep -vE "Running|Completed"
+kubectl get applications.argoproj.io -A
+kubectl get volumes.longhorn.io -n longhorn-system --no-headers -o custom-columns=R:.status.robustness | sort | uniq -c
+
+for u in \
+  https://mattjarrett.com \
+  https://kentjarrett.com \
+  https://mattjarrett.dev \
+  https://jerks.mattjarrett.dev \
+  https://myvinyl.mattjarrett.dev \
+  https://jspollock.mattjarrett.dev \
+  https://launchpad.mattjarrett.dev \
+  https://connections.mattjarrett.dev \
+  https://graph.mattjarrett.dev \
+  https://argocd.local.lab \
+  https://grafana.local.lab \
+  https://prometheus.local.lab \
+  https://longhorn.local.lab \
+  https://adguard.local.lab
+do echo "$u $(curl -sk --netrc-optional -o /dev/null -w '%{http_code}' $u --max-time 10 -A 'Mozilla/5.0')"
+done
+```
+
+Reading the URL check:
+
+| Result | What it means |
+|---|---|
+| 200 or 302 | Up. Prometheus and AdGuard redirect their own root |
+| 401 on prometheus or longhorn | Your `~/.netrc` entry is missing. They sit behind basicAuth |
+| 503 on a Spa | A mesh pod can sit in ReplicaSet backoff for up to five minutes after its node returns. See [Postmortem: istiod Drain Outage](../postmortems/postmortem-istiod-drain-outage.md) |
+
+Then confirm `longhorn-manager` and both WordPress deployments are Ready. They sit behind NetworkPolicies, so they catch dropped kubelet probes. See [Postmortem: Kubelet Probe Outage](../postmortems/postmortem-kubelet-probe-outage.md).

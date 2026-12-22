@@ -48,7 +48,7 @@ Every certificate and host key here has a classical signature. A recording can't
 Symmetric ciphers such as AES-256 and ChaCha20 keep their strength against a quantum computer.
 
 - Cluster backups: `age` encrypts them from a passphrase, with no public key. See [backup-cluster-state.sh](../scripts/cluster-backup/backup-cluster-state.sh).
-- Kubernetes Secrets: k3s stores them unencrypted in its SQLite datastore on `ctrl-1`. k3s secrets encryption would keep its key on that same disk.
+- Kubernetes Secrets: Talos encrypts them in etcd with a symmetric key. The key sits on the control-plane VM, next to etcd.
 
 # Checking a link
 
@@ -61,13 +61,14 @@ echo | openssl s_client -connect argocd.local.lab:443 -groups X25519MLKEM768:X25
 # Traefik refuses TLS 1.2. Prints "alert protocol version".
 echo | openssl s_client -tls1_2 -connect argocd.local.lab:443 2>&1 | grep 'alert'
 
-# SSH. Prints "kex: algorithm: mlkem768x25519-sha256".
-ssh -v pi@192.168.10.100 true 2>&1 | grep 'kex: algorithm'
+# SSH to node 1. Prints "kex: algorithm: mlkem768x25519-sha256".
+ssh -v root@node-1 true 2>&1 | grep 'kex: algorithm'
 
 # cloudflared. Each connection logs its curve list.
 kubectl logs -n cloudflare deploy/cloudflared | grep 'curve preferences'
 
-# Mesh. Run on ctrl-1 against a mesh pod's IP and app port.
+# Mesh, from a throwaway pod against a mesh pod's IP and app port.
 # Offering only X25519 ends in "alert handshake failure".
-echo | openssl s_client -connect <pod-ip>:<port> -alpn istio -groups X25519MLKEM768 2>&1 | grep 'Negotiated TLS1.3 group'
+kubectl run pq --rm -i --restart=Never --image=alpine:3.25 --command -- sh -c \
+  'apk add -q openssl && echo | openssl s_client -connect <pod-ip>:<port> -alpn istio -groups X25519MLKEM768 2>&1 | grep "Negotiated TLS1.3 group"'
 ```

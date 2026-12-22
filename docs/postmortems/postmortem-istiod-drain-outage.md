@@ -39,5 +39,5 @@ Uncordoning `ctrl-1` and waiting. Nothing else was needed.
 - [x] istiod runs two replicas on different nodes with no `nodeSelector`, set in
       [cluster/argocd/istio.yaml](../../cluster/argocd/istio.yaml). One replica survives any
       single drain, so the webhook keeps answering.
-- [x] [Upgrading k3s](../runbooks/k3s-upgrade.md) now says to check the public URLs after
+- [x] [Upgrading k3s](https://github.com/cujarrett/homelab/blob/c616bda/docs/runbooks/k3s-upgrade.md) now says to check the public URLs after
       uncordon, because mesh pods can lag up to five minutes on ReplicaSet backoff.

@@ -50,10 +50,10 @@ k -n longhorn-system get volumes.longhorn.io -o custom-columns=PVC:.status.kuber
 
 ## 4. Host processes
 
-`k3s-server` on `ctrl-1` is the biggest single process. Its RSS tracks CRD count.
+`kube-apiserver` on the control-plane VM is the biggest single process. Its RSS tracks CRD count.
 
 ```bash
-ssh pi@192.168.10.100 'ps -eo rss,comm --sort=-rss | head -5'
+talosctl -n 192.168.10.141 processes | head -6
 k get crd --no-headers | wc -l
 k get mrd --no-headers | awk '{print $2}' | sort | uniq -c
 ```

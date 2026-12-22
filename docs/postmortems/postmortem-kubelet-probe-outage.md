@@ -30,7 +30,7 @@ The k3s restart on all four nodes put kube-router's jump at the top. Moving Cili
 
 `cilium monitor` and iptables packet counters showed the cause.
 
-A separate Traefik CRD failure cost the first hour. Its fix is in [Upgrading k3s → Known traps](../runbooks/k3s-upgrade.md#known-traps).
+A separate Traefik CRD failure cost the first hour. Its fix is in [Upgrading k3s → Known traps](https://github.com/cujarrett/homelab/blob/c616bda/docs/runbooks/k3s-upgrade.md#known-traps).
 
 ## Resolution
 
