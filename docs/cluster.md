@@ -46,6 +46,7 @@ Everything sits on VLAN 10 (`192.168.10.0/24`). Node 1 is a Minisforum MS-A2 wit
 | Promotion | Kargo | Official chart, signed in with the admin account |
 | Workflows | Temporal | Official chart. One Postgres StatefulSet holds both its databases |
 | Vulnerability scanning | Trivy operator | Scans every workload image for the Security dashboard |
+| Runtime detection | Tetragon | Alerts when Apache, nginx or MariaDB starts a program, such as a shell |
 
 - Ingress
   - Every route is a Gateway API `HTTPRoute` on the shared `traefik-gateway` in `kube-system`.

@@ -1,0 +1,44 @@
+# Tetragon watches every process start on each node through eBPF.
+# It exports only a program that a web-facing server started, such as a shell under Apache.
+# Alloy ships that to Loki, and WebServerStartedProgram in lokirule-security.yaml alerts on it.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tetragon
+  namespace: argocd
+spec:
+  project: cluster
+  source:
+    repoURL: https://helm.cilium.io/
+    chart: tetragon
+    targetRevision: 1.8.0
+    helm:
+      releaseName: tetragon
+      values: |
+        tetragon:
+          # Parents: apache2 serves WordPress, nginx serves each Spa, mariadbd is the WordPress database.
+          # None of them starts a program in normal use.
+          exportAllowList: |-
+            {"event_set":["PROCESS_EXEC"], "parent_binary_regex":["/apache2$", "/nginx$", "/mariadbd$"]}
+          exportDenyList: |-
+            {"health_check":true}
+          # Process starts only. Metrics would add a series per binary for every process on the node.
+          prometheus:
+            enabled: false
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+        export:
+          mode: stdout
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

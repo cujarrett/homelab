@@ -68,3 +68,25 @@ data:
                 This host should only answer its known paths.
                 Check what the response held.
                 Then make the route return 404 for the path.
+          # Tetragon exports only programs that apache2, nginx or mariadbd started (cluster/argocd/tetragon.yaml).
+          # Those servers never start one in normal use, so any line here is a shell or tool an attacker ran.
+          - alert: WebServerStartedProgram
+            expr: |
+              sum by (pod_namespace, pod_name, binary, parent) (
+                count_over_time(
+                  {namespace="kube-system", container="export-stdout"}
+                  | json pod_namespace="process_exec.process.pod.namespace", pod_name="process_exec.process.pod.name", binary="process_exec.process.binary", parent="process_exec.parent.binary"
+                  | binary != ""
+                  [10m]
+                )
+              ) > 0
+            labels:
+              audience: cluster
+              severity: critical
+            annotations:
+              summary: "{{ $labels.parent }} in {{ $labels.pod_name }} started {{ $labels.binary }} ({{ $labels.pod_namespace }})"
+              description: >-
+                A web server or database started a program, which may mean someone has a shell in the pod.
+                Read the full command line in Loki with
+                {namespace="kube-system", container="export-stdout"} |= "{{ $labels.pod_name }}".
+                If nobody you know ran it, scale the workload to zero, then run /security-log-review.
