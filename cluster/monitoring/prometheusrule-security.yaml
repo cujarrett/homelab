@@ -95,7 +95,7 @@ spec:
         # image CVE: Jobs are left out. A finished Job's image no longer runs, but its report stays while the Job object exists.
         # image CVE: never overdue. A fixed package often ships in no upstream image yet, so nobody can act.
         # Renovate PR: blocked for 2 days means a fix is stuck behind a failing check
-        # node rules: max by node first, so a node-updates pod rollout does not leave the old pod's last value in the window
+        # node rules: a script on each Proxmox node writes these metrics. See proxmox/node-updates-metrics.
         # node rules: the offset skips a node with less history than the window
         - record: homelab:security_overdue_node_updates:count
           expr: count(min_over_time(max by (node) (node_security_updates_pending)[3d:5m]) > 0 and on (node) node_security_updates_pending offset 3d) or vector(0)

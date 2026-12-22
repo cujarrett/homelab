@@ -1,0 +1,19 @@
+#!/bin/sh
+# Writes apt and reboot state for node_exporter to serve.
+# Installed at /usr/local/bin/node-updates-metrics. /etc/cron.d/node-updates-metrics runs it every 15 minutes.
+# Metric names match cluster/monitoring/prometheusrule-security.yaml.
+node=$(hostname)
+out=/var/lib/prometheus/node-exporter/node-updates.prom
+sim=$(apt-get -s -o Debug::NoLocking=1 dist-upgrade 2>/dev/null | grep "^Inst ")
+sec=$(printf "%s\n" "$sim" | grep -c "Debian-Security")
+manual=$(printf "%s\n" "$sim" | grep -c "Proxmox")
+newest=$(ls /boot/vmlinuz-* | sed "s|/boot/vmlinuz-||" | sort -V | tail -1)
+reboot=0; { [ -f /run/reboot-required ] || [ "$(uname -r)" != "$newest" ]; } && reboot=1
+stamp=$(stat -c %Y /var/lib/apt/periodic/unattended-upgrades-stamp 2>/dev/null || echo 0)
+cat > "$out.tmp" <<M
+node_security_updates_pending{node="$node"} $sec
+node_manual_updates_pending{node="$node"} $manual
+node_reboot_required{node="$node"} $reboot
+node_unattended_upgrades_last_run_timestamp_seconds{node="$node"} $stamp
+M
+mv "$out.tmp" "$out"

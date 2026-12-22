@@ -115,8 +115,6 @@ Cluster tools:
 | `temporal-controller` | temporal-controller | Creates, corrects and deletes Temporal namespaces from `TemporalNamespace` resources |
 | `platform-exporter` | platform-exporter | Platform metrics, scraped through `platform-exporter-servicemonitor` |
 | `reloader` | Stakater Reloader | Restarts a workload when a ConfigMap it names changes |
-| `node-sysctls` | Host setting DaemonSets | Write host settings from Git, listed below |
-| `node-updates` | A DaemonSet | Reports each node's unattended-upgrades state as metrics |
 
 More on some namespaces:
 
