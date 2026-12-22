@@ -2,6 +2,39 @@
 
 Something is going wrong. A bill is climbing, a key leaked, or a bad change is spreading. Kill the platform's key for that service first, then find the cause. Nothing new gets created or changed until the key works again.
 
+## A pod is compromised
+
+`WebServerStartedProgram` fired, or a log shows a stranger running commands in a pod.
+
+1. Cut the namespace off. Its pods keep running, so their state stays for you to inspect. Its public site goes down.
+
+   ```bash
+   NS=mattjarrett-com
+   kubectl apply -f - <<EOF
+   apiVersion: cilium.io/v2
+   kind: CiliumNetworkPolicy
+   metadata:
+     name: quarantine
+     namespace: $NS
+   spec:
+     endpointSelector: {}
+     egressDeny:
+       - toEntities: [all]
+     ingressDeny:
+       - fromEntities: [world]
+       - fromEndpoints:
+           - matchExpressions: [{ key: io.kubernetes.pod.namespace, operator: Exists }]
+   EOF
+   ```
+
+   The deny rules win over every allow rule. The kubelet's health checks still reach the pods, so nothing restarts.
+
+2. Read what ran. The alert's dashboard link opens every command a web server or database started in the last hour.
+3. For a WordPress site, save the broken state with [backup-wordpress.sh](../../platform/wordpress/README.md#back-up-a-site). It shows what changed in `wp-content`.
+4. Restore from a backup taken before the first bad command, or rebuild the site. Then change every admin password.
+
+Undo: `kubectl delete ciliumnetworkpolicy quarantine -n $NS`.
+
 ## AWS
 
 Kill every key Crossplane signs in with. Undo with the same loop and `--status Active`.
