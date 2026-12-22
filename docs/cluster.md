@@ -13,6 +13,7 @@ Everything sits on VLAN 10 (`192.168.10.0/24`). Node 1 is a Minisforum MS-A2 wit
 | `workloads-prod-a-worker-1` to `-3` | `192.168.10.142` to `.144` | Workers. Each has a 300 GB disk for Longhorn |
 
 - Node 1: `ssh root@192.168.10.100`.
+- Node 1's firewall rules live in [proxmox/cluster.fw](../proxmox/cluster.fw).
 - Talos VMs have no SSH. Use `talosctl` with the talosconfig in Parameter Store under `/talos/workloads-prod-a/`.
 
 | Part | Model | Notes |
