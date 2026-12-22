@@ -238,3 +238,21 @@ spec:
               An istio-proxy row runs an older proxy than the scanned one. Restart
               that workload. Any other row means Trivy cannot scan the image. Read
               the trivy-operator logs.
+        # A WordPress site called a host its Wordpress XR does not list.
+        # BlackHoleCluster: where the sidecar sends a blocked call.
+        - alert: WordpressCalledBlockedHost
+          expr: |
+            sum by (namespace) (
+              increase({__name__=~"istio_(requests|tcp_connections_opened)_total", reporter="source",
+                        source_workload=~".+-wordpress", destination_service_name="BlackHoleCluster"}[15m])
+            ) > 0
+          labels:
+            audience: cluster
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }} tried to reach a host it does not list"
+            description: >-
+              Find the host in Loki with
+              {namespace="{{ $labels.namespace }}", container="istio-proxy"} |= "BlackHoleCluster".
+              A plugin that needs it goes in consumes on the Wordpress XR.
+              A host no plugin explains may be an attacker calling out. Run /security-log-review.

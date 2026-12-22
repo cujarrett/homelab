@@ -778,6 +778,68 @@ spec:
                           - 192.168.0.0/16
                           - 169.254.0.0/16
             ---
+            # --- WordPress egress allowlist ---
+            # The NetworkPolicy above blocks the LAN. This blocks every public host not listed.
+            # Own host: WordPress calls itself for site health checks.
+            {{- $egressHosts := list $params.host "api.wordpress.org" "downloads.wordpress.org" }}
+            {{- range $c := $params.consumes | default list }}{{- $egressHosts = append $egressHosts $c.host }}{{- end }}
+            {{- $egressHosts = $egressHosts | uniq }}
+            apiVersion: networking.istio.io/v1
+            kind: Sidecar
+            metadata:
+              name: {{ $name }}-wordpress
+              namespace: {{ $namespace }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: wordpress-sidecar
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              workloadSelector:
+                labels: { app: wordpress, instance: {{ $name }} }
+              outboundTrafficPolicy:
+                mode: REGISTRY_ONLY
+              egress:
+                - hosts:
+                    - "istio-system/*"
+                    - "./{{ $name }}-mariadb.{{ $namespace }}.svc.cluster.local"
+                    {{- range $h := $egressHosts }}
+                    - "./{{ $h }}"
+                    {{- end }}
+            {{- range $h := $egressHosts }}
+            ---
+            apiVersion: networking.istio.io/v1
+            kind: ServiceEntry
+            metadata:
+              name: {{ $name }}-{{ $h | replace "." "-" }}
+              namespace: {{ $namespace }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: wordpress-se-{{ $h | replace "." "-" }}
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              hosts: [{{ $h | quote }}]
+              location: MESH_EXTERNAL
+              resolution: DNS
+              exportTo: ["."]
+              ports:
+                - { number: 443, name: tls, protocol: TLS }
+            {{- end }}
+            ---
+            # Logs only blocked calls, so WordpressCalledBlockedHost can say where the site tried to go.
+            apiVersion: telemetry.istio.io/v1
+            kind: Telemetry
+            metadata:
+              name: {{ $name }}-wordpress-blocked
+              namespace: {{ $namespace }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: wordpress-blocked-log
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              selector:
+                matchLabels: { app: wordpress, instance: {{ $name }} }
+              accessLogging:
+                - providers: [{ name: envoy }]
+                  filter:
+                    expression: 'xds.cluster_name == "BlackHoleCluster"'
+            ---
             # --- MariaDB NetworkPolicy ---
             # 3306: only its own WordPress pod.
             # 15021: the sidecar's health port. The kubelet probes it from the node, so no source is named.

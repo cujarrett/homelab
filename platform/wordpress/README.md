@@ -9,7 +9,7 @@ A Wordpress is a self-contained WordPress site with its own MariaDB database.
 | Database | MariaDB with its own volume. Credentials come from the XR UID, so no secret lives in Git. |
 | WordPress | Apache and PHP, with a volume for `wp-content` (uploads, themes, plugins). The first run seeds `wp-content` from the image. |
 | Route | HTTPS on `host`. Login is rate limited. `xmlrpc.php` and direct PHP paths are blocked. |
-| Network rules | WordPress reaches only its database, DNS and the internet. The database accepts only its own WordPress pod. |
+| Network rules | WordPress reaches only its database, DNS, WordPress.org, its own host and the hosts in `consumes`. A call anywhere else is blocked and raises WordpressCalledBlockedHost. The database accepts only its own WordPress pod. |
 | Encryption | Traffic to the database is encrypted. The database refuses any caller without a workload identity. |
 | Code editor | Off (`DISALLOW_FILE_EDIT`). Plugin and theme installs and updates still work from the admin UI. |
 
@@ -20,6 +20,7 @@ Your workspace owns the namespace through its `namespace.yaml`.
 | Parameter | Required | Default | Description |
 |---|---|---|---|
 | `host` | yes | - | Hostname clients call. Must match `siteurl` and `home` in the database. Changing it needs a database search-replace. A new public name needs the platform team to add it before it resolves. |
+| `consumes` | no | `[]` | Outside hosts the site's plugins call over HTTPS, as a list of `host:` entries. |
 | `size` | no | `sm` | Compute for WordPress and MariaDB. See the size tiers below. |
 | `storageSize` | no | `10Gi` | `wp-content` volume size. Can be raised later, never lowered. |
 | `dbStorageSize` | no | `5Gi` | Database volume size. Can be raised later, never lowered. |

@@ -27,6 +27,20 @@ spec:
                       pattern: "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
                       maxLength: 253
                       description: "Hostname clients call (e.g. foo.com). Required."
+                    consumes:
+                      type: array
+                      maxItems: 20
+                      description: "Outside hosts this site's plugins call over HTTPS. WordPress core updates and the site's own host are allowed automatically. Anything not listed is blocked, and the attempt raises WordpressCalledBlockedHost."
+                      items:
+                        type: object
+                        required: [host]
+                        properties:
+                          host:
+                            type: string
+                            # The last label starts with a letter, so this is never an address.
+                            pattern: "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?\\.[a-z]([-a-z0-9]*[a-z0-9])?$"
+                            maxLength: 253
+                            description: "Hostname a plugin calls (e.g. public-api.wordpress.com). A name that resolves to a private address reaches nothing."
                     storageSize:
                       type: string
                       pattern: "^[0-9]+(Mi|Gi|Ti)$"
