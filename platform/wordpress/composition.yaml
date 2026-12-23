@@ -448,6 +448,10 @@ spec:
                             - "120"
                             - -o
                             - /dev/null
+                            # WordPress builds its own URLs from this header. Without it, the site health check
+                            # calls the site on port 80, which the egress allowlist blocks.
+                            - -H
+                            - "X-Forwarded-Proto: https"
                             - http://{{ $name }}-wordpress/wp-cron.php
                           resources:
                             requests:
