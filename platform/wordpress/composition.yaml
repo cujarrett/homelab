@@ -843,23 +843,6 @@ spec:
                 - { number: 443, name: tls, protocol: TLS }
             {{- end }}
             ---
-            # Logs only blocked calls, so WordpressCalledBlockedHost can say where the site tried to go.
-            apiVersion: telemetry.istio.io/v1
-            kind: Telemetry
-            metadata:
-              name: {{ $name }}-wordpress-blocked
-              namespace: {{ $namespace }}
-              annotations:
-                gotemplating.fn.crossplane.io/composition-resource-name: wordpress-blocked-log
-                gotemplating.fn.crossplane.io/ready: "True"
-            spec:
-              selector:
-                matchLabels: { app: wordpress, instance: {{ $name }} }
-              accessLogging:
-                - providers: [{ name: envoy }]
-                  filter:
-                    expression: 'xds.cluster_name == "BlackHoleCluster"'
-            ---
             # --- MariaDB NetworkPolicy ---
             # 3306: only its own WordPress pod.
             # 15021: the sidecar's health port. The kubelet probes it from the node, so no source is named.

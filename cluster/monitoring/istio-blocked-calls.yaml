@@ -1,0 +1,14 @@
+# Every sidecar logs the calls it blocks, and nothing else. AppCalledBlockedHost reads them.
+# BlackHoleCluster: a blocked TLS or TCP call.
+# block_all: a blocked plain HTTP call.
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata:
+  name: blocked-calls
+  # Istio applies a Telemetry in its own namespace to the whole mesh.
+  namespace: istio-system
+spec:
+  accessLogging:
+    - providers: [{ name: envoy }]
+      filter:
+        expression: 'xds.cluster_name == "BlackHoleCluster" || xds.route_name == "block_all"'

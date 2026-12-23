@@ -68,17 +68,19 @@ data:
                 This host should only answer its known paths.
                 Check what the response held.
                 Then make the route return 404 for the path.
-          # A WordPress site called a host its Wordpress XR does not list.
-          # The sidecar logs only blocked calls (the Telemetry in platform/wordpress/composition.yaml).
-          # called: the TLS host name, or the IP and port when the call sent none.
-          - alert: WordpressCalledBlockedHost
+          # An app called a host its XR does not list, and its sidecar blocked the call.
+          # Sidecars log only blocked calls (istio-blocked-calls.yaml).
+          # called: the TLS host name, else the HTTP host, else the IP and port.
+          # example.com: the connections demo calls it on purpose, to show a blocked call.
+          - alert: AppCalledBlockedHost
             expr: |
-              sum by (namespace, called) (
+              sum by (namespace, pod, called) (
                 count_over_time(
-                  {container="istio-proxy", pod=~".+-wordpress-.+"}
-                  |= "BlackHoleCluster"
-                  | regexp `BlackHoleCluster \S+ (?P<ip>\S+) \S+ (?P<sni>\S+)`
-                  | label_format called=`{{ if eq .sni "-" }}{{ .ip }}{{ else }}{{ .sni }}{{ end }}`
+                  {container="istio-proxy"}
+                  |~ "BlackHoleCluster|block_all"
+                  | regexp `"(?P<authority>[^"]*)" "[^"]*" \S+ \S+ (?P<ip>\S+) \S+ (?P<sni>\S+) \S+$`
+                  | label_format called=`{{ if ne .sni "-" }}{{ .sni }}{{ else if ne .authority "-" }}{{ .authority }}{{ else }}{{ .ip }}{{ end }}`
+                  | called != "example.com" or namespace != "platform-connections-demo"
                   [15m]
                 )
               ) > 0
@@ -86,10 +88,11 @@ data:
               audience: cluster
               severity: warning
             annotations:
-              summary: "{{ $labels.namespace }} tried to reach {{ $labels.called }} ({{ $value }} times)"
+              summary: "{{ $labels.pod }} tried to reach {{ $labels.called }} ({{ $value }} times, {{ $labels.namespace }})"
               description: >-
-                A plugin that needs this host goes in consumes on the Wordpress XR.
-                A host no plugin explains may be an attacker calling out. Run /security-log-review.
+                The call was blocked. If the app needs this host, add it to consumes on its XR.
+                A host nobody can explain may be an attacker calling out.
+                For a WordPress site, run /security-log-review.
           # Tetragon exports only programs that apache2, nginx or mariadbd started (cluster/argocd/tetragon.yaml).
           # Those servers never start one in normal use, so any line here is a shell or tool an attacker ran.
           # Same pod only: Tetragon can name a dead process as the parent when its PID is reused.

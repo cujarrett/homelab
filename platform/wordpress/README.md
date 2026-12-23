@@ -9,7 +9,7 @@ A Wordpress is a self-contained WordPress site with its own MariaDB database.
 | Database | MariaDB with its own volume. Credentials come from the XR UID, so no secret lives in Git. |
 | WordPress | Apache and PHP, with a volume for `wp-content` (uploads, themes, plugins). The first run seeds `wp-content` from the image. |
 | Route | HTTPS on `host`. Login is rate limited. `xmlrpc.php` and direct PHP paths are blocked. |
-| Network rules | WordPress reaches only its database, DNS, WordPress.org, its own host and the hosts in `consumes`. A call anywhere else is blocked and raises WordpressCalledBlockedHost. The database accepts only its own WordPress pod. |
+| Network rules | WordPress reaches only its database, DNS, WordPress.org, its own host and the hosts in `consumes`. A call anywhere else is blocked and raises AppCalledBlockedHost. The database accepts only its own WordPress pod. |
 | Encryption | Traffic to the database is encrypted. The database refuses any caller without a workload identity. |
 | Code editor | Off (`DISALLOW_FILE_EDIT`). Plugin and theme installs and updates still work from the admin UI. |
 | Plugin updates | A plugin auto-updates only once its release is 3 days old, so a hijacked release is usually pulled first. |
