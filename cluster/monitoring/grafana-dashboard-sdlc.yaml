@@ -30,7 +30,20 @@ data:
       "liveNow": false,
       "panels": [
         {
-          "description": "Share of the last 7 days of merges that nobody clicked. This is the toil number, and the only one automation is meant to move.",
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 0
+          },
+          "id": 100,
+          "panels": [],
+          "title": "Is delivery healthy?",
+          "type": "row"
+        },
+        {
+          "description": "Share of pull requests merged in the last 7 days that nobody had to click. Higher means less manual work.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -65,10 +78,10 @@ data:
             }
           },
           "gridPos": {
-            "h": 3,
-            "w": 6,
+            "h": 4,
+            "w": 8,
             "x": 0,
-            "y": 0
+            "y": 1
           },
           "id": 60,
           "options": {
@@ -96,128 +109,11 @@ data:
               "refId": "A"
             }
           ],
-          "title": "Merges with no person",
+          "title": "Merges with no person, 7d",
           "type": "stat"
         },
         {
-          "description": "How many merges automation completed in the last 7 days. The share above says whether it is winning, this says whether there is enough volume for that to mean anything.",
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "fixed",
-                "fixedColor": "#4a82ff"
-              },
-              "decimals": 0,
-              "unit": "short"
-            }
-          },
-          "gridPos": {
-            "h": 3,
-            "w": 6,
-            "x": 6,
-            "y": 0
-          },
-          "id": 61,
-          "options": {
-            "colorMode": "value",
-            "graphMode": "none",
-            "justifyMode": "auto",
-            "orientation": "auto",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "value",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.2",
-          "targets": [
-            {
-              "expr": "sum(github_exporter_pr_merged{repo=~\"$repo\",merge=~\"auto|bot\",window=\"7d\"}) or vector(0)",
-              "instant": true,
-              "refId": "A"
-            }
-          ],
-          "title": "Automated merges, 7d",
-          "type": "stat"
-        },
-        {
-          "description": "Share of bot pull requests that qualify for automerge at all. The remainder are majors and the named exclusions, held for a person by design, so this is coverage rather than a failure.",
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "decimals": 1,
-              "max": 1,
-              "min": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "value": null,
-                    "color": "#5b6678"
-                  },
-                  {
-                    "value": 0,
-                    "color": "#ff3b4a"
-                  },
-                  {
-                    "color": "#ffb300",
-                    "value": 0.25
-                  },
-                  {
-                    "color": "#7dff2e",
-                    "value": 0.6
-                  }
-                ]
-              },
-              "unit": "percentunit",
-              "noValue": "No reading"
-            }
-          },
-          "gridPos": {
-            "h": 3,
-            "w": 6,
-            "x": 12,
-            "y": 0
-          },
-          "id": 62,
-          "options": {
-            "colorMode": "background_solid",
-            "graphMode": "none",
-            "justifyMode": "auto",
-            "orientation": "auto",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "value",
-            "wideLayout": true
-          },
-          "pluginVersion": "13.2.2",
-          "targets": [
-            {
-              "expr": "sum(github_exporter_pr_merged{repo=~\"$repo\",author=\"bot\",scope=\"auto-candidate\",window=\"30d\"}) / (sum(github_exporter_pr_merged{repo=~\"$repo\",author=\"bot\",window=\"30d\"}) > 0)",
-              "instant": true,
-              "refId": "A"
-            }
-          ],
-          "title": "Eligible for automation",
-          "type": "stat"
-        },
-        {
-          "description": "Runs on main that passed. Automation only merges on a green required check, so a falling number here is the gate doing its job, not a broken gate.",
+          "description": "Share of CI runs on main that passed in the last 30 days.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -252,10 +148,10 @@ data:
             }
           },
           "gridPos": {
-            "h": 3,
-            "w": 6,
-            "x": 18,
-            "y": 0
+            "h": 4,
+            "w": 8,
+            "x": 8,
+            "y": 1
           },
           "id": 5,
           "options": {
@@ -283,11 +179,81 @@ data:
               "refId": "A"
             }
           ],
-          "title": "CI pass rate on main",
+          "title": "CI runs that passed on main, 30d",
           "type": "stat"
         },
         {
-          "description": "Open pull requests with automerge armed that GitHub will not merge, almost always a failed required check. Automation is on and a person is still needed, so this is toil it did not remove.",
+          "description": "Share of ArgoCD syncs that succeeded in the last 7 days. One sync brings one app in line with Git. The Repo filter does not apply.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "decimals": 1,
+              "max": 1,
+              "min": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "#5b6678"
+                  },
+                  {
+                    "value": 0,
+                    "color": "#ff3b4a"
+                  },
+                  {
+                    "value": 0.95,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 0.99,
+                    "color": "#7dff2e"
+                  }
+                ]
+              },
+              "unit": "percentunit",
+              "noValue": "No reading"
+            }
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 8,
+            "x": 16,
+            "y": 1
+          },
+          "id": 96,
+          "options": {
+            "colorMode": "background_solid",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showPercentChange": false,
+            "textMode": "value",
+            "wideLayout": true
+          },
+          "pluginVersion": "13.2.2",
+          "targets": [
+            {
+              "expr": "sum(increase(argocd_app_sync_total{phase=\"Succeeded\"}[7d])) / (sum(increase(argocd_app_sync_total[7d])) > 0)",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "title": "Deploys that worked, all apps, 7d",
+          "type": "stat"
+        },
+        {
+          "description": "Open pull requests set to merge themselves that GitHub is holding, almost always for a failed check. Each one needs a person.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -321,9 +287,9 @@ data:
           },
           "gridPos": {
             "h": 3,
-            "w": 6,
+            "w": 4,
             "x": 0,
-            "y": 3
+            "y": 5
           },
           "id": 91,
           "options": {
@@ -351,11 +317,75 @@ data:
               "refId": "A"
             }
           ],
-          "title": "Stuck on a failed check",
+          "title": "PRs stuck on checks",
           "type": "stat"
         },
         {
-          "description": "Deployments that blew their progress deadline. The old pods are still serving, so nothing is down, but the merge never reached the cluster.",
+          "description": "Workflows whose newest finished run on main failed.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "#5b6678"
+                  },
+                  {
+                    "value": 0,
+                    "color": "#7dff2e"
+                  },
+                  {
+                    "value": 1,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              },
+              "unit": "short",
+              "noValue": "No reading"
+            }
+          },
+          "gridPos": {
+            "h": 3,
+            "w": 4,
+            "x": 4,
+            "y": 5
+          },
+          "id": 97,
+          "options": {
+            "colorMode": "background_solid",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showPercentChange": false,
+            "textMode": "value",
+            "wideLayout": true
+          },
+          "pluginVersion": "13.2.2",
+          "targets": [
+            {
+              "expr": "sum(github_exporter_workflow_latest_failed{repo=~\"$repo\"}) or vector(0)",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "title": "Broken builds on main",
+          "type": "stat"
+        },
+        {
+          "description": "Deployments whose new version never became ready. The old version is still serving. The Repo filter does not apply.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -385,9 +415,9 @@ data:
           },
           "gridPos": {
             "h": 3,
-            "w": 6,
-            "x": 6,
-            "y": 3
+            "w": 4,
+            "x": 8,
+            "y": 5
           },
           "id": 94,
           "options": {
@@ -415,11 +445,11 @@ data:
               "refId": "A"
             }
           ],
-          "title": "Rollouts stuck",
+          "title": "Rollouts stuck, all apps",
           "type": "stat"
         },
         {
-          "description": "ArgoCD applications reporting Degraded. A merge landed in Git and the cluster could not make it real.",
+          "description": "ArgoCD apps whose resources are failing in the cluster. The Repo filter does not apply.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -449,9 +479,9 @@ data:
           },
           "gridPos": {
             "h": 3,
-            "w": 6,
+            "w": 4,
             "x": 12,
-            "y": 3
+            "y": 5
           },
           "id": 95,
           "options": {
@@ -483,7 +513,75 @@ data:
           "type": "stat"
         },
         {
-          "description": "Repos whose GitHub poll failed in the last hour. Every count on this dashboard is a floor while this is above zero.",
+          "description": "ArgoCD apps that differ from Git right now. A normal deploy shows here for up to 5 minutes, and an alert fires after 15. The Repo filter does not apply.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "#5b6678"
+                  },
+                  {
+                    "value": 0,
+                    "color": "#7dff2e"
+                  },
+                  {
+                    "value": 1,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 5,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              },
+              "unit": "short",
+              "noValue": "No reading"
+            }
+          },
+          "gridPos": {
+            "h": 3,
+            "w": 4,
+            "x": 16,
+            "y": 5
+          },
+          "id": 98,
+          "options": {
+            "colorMode": "background_solid",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showPercentChange": false,
+            "textMode": "value",
+            "wideLayout": true
+          },
+          "pluginVersion": "13.2.2",
+          "targets": [
+            {
+              "expr": "count(argocd_app_info{name!~\"guest-.*\",sync_status!=\"Synced\"}) or vector(0)",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "title": "Apps out of sync",
+          "type": "stat"
+        },
+        {
+          "description": "Repos the GitHub exporter failed to read in the last hour. Counts on this page can be too low while this is above zero.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -513,9 +611,9 @@ data:
           },
           "gridPos": {
             "h": 3,
-            "w": 6,
-            "x": 18,
-            "y": 3
+            "w": 4,
+            "x": 20,
+            "y": 5
           },
           "id": 4,
           "options": {
@@ -543,11 +641,24 @@ data:
               "refId": "A"
             }
           ],
-          "title": "Repos with poll errors",
+          "title": "Repos not read, 1h",
           "type": "stat"
         },
         {
-          "description": "Merges per day, split by whether a person clicked the button. A finished day reads the rolling 24h count as it stood at that day's midnight, which is why the offset is there. Today has no such reading yet, so its bar comes from the calendar-day count read at the dashboard's own end time. It has to be that timestamp and not the query's, because Grafana rounds the query end down to the last daily step, where the calendar count has just reset to zero. That substitution is held to days the exporter was actually running, otherwise it would paint today's number onto every day that predates the exporter.",
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 8
+          },
+          "id": 101,
+          "panels": [],
+          "title": "How much ships?",
+          "type": "row"
+        },
+        {
+          "description": "Split by whether a person clicked merge. Finished days use the 24h count at that day's midnight. Today uses the count so far.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -634,10 +745,10 @@ data:
             ]
           },
           "gridPos": {
-            "h": 7,
-            "w": 14,
+            "h": 8,
+            "w": 12,
             "x": 0,
-            "y": 6
+            "y": 9
           },
           "id": 93,
           "options": {
@@ -674,39 +785,69 @@ data:
               "refId": "B"
             }
           ],
-          "title": "Merges per day",
+          "title": "Pull requests merged per day",
           "type": "timeseries"
         },
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "description": "Thirty days of merges, split by whether a person spent attention on it.",
+          "description": "ArgoCD syncs per day, split by result. One sync brings one app in line with Git. The Repo filter does not apply.",
           "fieldConfig": {
             "defaults": {
               "color": {
-                "fixedColor": "#4a82ff",
-                "mode": "fixed"
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
+              },
+              "custom": {
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "",
+                "axisPlacement": "auto",
+                "barAlignment": 0,
+                "barWidthFactor": 0.6,
+                "drawStyle": "bars",
+                "fillOpacity": 80,
+                "gradientMode": "none",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "insertNulls": false,
+                "lineInterpolation": "linear",
+                "lineWidth": 1,
+                "pointSize": 5,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "showPoints": "never",
+                "showValues": false,
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "normal"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
               },
               "decimals": 0,
-              "min": 0,
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "#4a82ff",
+                    "color": "transparent",
                     "value": 0
                   }
                 ]
               },
-              "unit": "short"
+              "unit": "short",
+              "min": 0
             },
             "overrides": [
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Auto merged"
+                  "options": "Worked"
                 },
                 "properties": [
                   {
@@ -721,13 +862,13 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Manual merged"
+                  "options": "Failed"
                 },
                 "properties": [
                   {
                     "id": "color",
                     "value": {
-                      "fixedColor": "#ff4fd8",
+                      "fixedColor": "#ff3b4a",
                       "mode": "fixed"
                     }
                   }
@@ -736,66 +877,64 @@ data:
             ]
           },
           "gridPos": {
-            "h": 7,
-            "w": 10,
-            "x": 14,
-            "y": 6
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 9
           },
-          "id": 80,
+          "id": 99,
           "options": {
-            "displayMode": "basic",
             "legend": {
-              "calcs": [],
+              "calcs": [
+                "sum"
+              ],
               "displayMode": "list",
               "placement": "bottom",
-              "showLegend": false
+              "showLegend": true
             },
-            "maxVizHeight": 60,
-            "minVizHeight": 60,
-            "minVizWidth": 8,
-            "namePlacement": "left",
-            "orientation": "horizontal",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showUnfilled": true,
-            "sizing": "manual",
-            "valueMode": "text"
+            "tooltip": {
+              "hideZeros": false,
+              "mode": "multi",
+              "sort": "none"
+            }
           },
           "pluginVersion": "13.2.2",
           "targets": [
             {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
               "editorMode": "code",
-              "expr": "sum(github_exporter_pr_merged{repo=~\"$repo\",merge=~\"auto|bot\",window=\"30d\"})",
-              "instant": true,
-              "legendFormat": "Auto merged",
+              "expr": "sum(increase(argocd_app_sync_total{phase=\"Succeeded\"}[1d] offset -1d))",
+              "interval": "1d",
+              "legendFormat": "Worked",
+              "range": true,
               "refId": "A"
             },
             {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
               "editorMode": "code",
-              "expr": "sum(github_exporter_pr_merged{repo=~\"$repo\",merge=\"clicked\",window=\"30d\"})",
-              "instant": true,
-              "legendFormat": "Manual merged",
+              "expr": "sum(increase(argocd_app_sync_total{phase!=\"Succeeded\"}[1d] offset -1d))",
+              "interval": "1d",
+              "legendFormat": "Failed",
+              "range": true,
               "refId": "B"
             }
           ],
-          "title": "Merges in 30 days",
-          "type": "bargauge"
+          "title": "Deploys per day, all apps",
+          "type": "timeseries"
         },
         {
-          "description": "One row per repo. Open PRs waiting, how the last 30 days of merges reached main, and whether CI is green. Human PRs are the ones you opened yourself. Bot, not eligible are dependency bumps auto-merge was never allowed to take, majors and anything outside the grouped branches, so they sat until someone merged them by hand. Eligible is the share of the repo's bot merges that auto-merge was configured to take, which is what separates a repo with automation switched off from one whose updates were all majors.",
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 17
+          },
+          "id": 102,
+          "panels": [],
+          "title": "Which repo needs attention?",
+          "type": "row"
+        },
+        {
+          "description": "Merges and CI cover the last 30 days. Automation allowed is the share of bot pull requests that may merge themselves. Major updates are held for a person. Token value and time cover the selected month.",
           "fieldConfig": {
             "defaults": {
               "custom": {
@@ -818,13 +957,15 @@ data:
                   }
                 ]
               },
-              "unit": "short"
+              "unit": "short",
+              "fieldMinMax": true,
+              "min": 0
             },
             "overrides": [
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Open"
+                  "options": "Open PRs"
                 },
                 "properties": [
                   {
@@ -839,7 +980,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Merged 30d"
+                  "options": "Merged, 30d"
                 },
                 "properties": [
                   {
@@ -874,37 +1015,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Human PRs"
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "fixedColor": "text",
-                      "mode": "fixed"
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Bot, not eligible"
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "fixedColor": "text",
-                      "mode": "fixed"
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Eligible"
+                  "options": "Merged with no person"
                 },
                 "properties": [
                   {
@@ -946,7 +1057,23 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "CI pass rate"
+                  "options": "Automation allowed"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percentunit"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "CI passed"
                 },
                 "properties": [
                   {
@@ -984,20 +1111,96 @@ data:
                     }
                   }
                 ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Token value"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "currencyUSD"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 2
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "gauge",
+                      "mode": "basic",
+                      "valueDisplayMode": "text"
+                    }
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#4a82ff"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#4a82ff",
+                          "value": 0
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Time spent"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "suffix: h"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Repo"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 230
+                  }
+                ]
               }
             ]
           },
           "gridPos": {
-            "h": 10,
+            "h": 13,
             "w": 24,
             "x": 0,
-            "y": 13
+            "y": 18
           },
           "id": 70,
           "options": {
             "cellHeight": "sm",
             "showHeader": true,
-            "sortBy": [],
+            "sortBy": [
+              {
+                "displayName": "Merged, 30d",
+                "desc": true
+              }
+            ],
             "enablePagination": true
           },
           "pluginVersion": "13.2.2",
@@ -1015,16 +1218,10 @@ data:
               "refId": "Merged"
             },
             {
-              "expr": "sum by (repo) (github_exporter_pr_merged{repo=~\"$repo\",author=\"human\",window=\"30d\"})",
+              "expr": "sum by (repo) (github_exporter_pr_merged{repo=~\"$repo\",merge=~\"auto|bot\",window=\"30d\"}) / (sum by (repo) (github_exporter_pr_merged{repo=~\"$repo\",window=\"30d\"}) > 0)",
               "format": "table",
               "instant": true,
-              "refId": "Human"
-            },
-            {
-              "expr": "sum by (repo) (github_exporter_pr_merged{repo=~\"$repo\",author=\"bot\",scope=\"excluded\",window=\"30d\"})",
-              "format": "table",
-              "instant": true,
-              "refId": "Blocked"
+              "refId": "NoPerson"
             },
             {
               "expr": "sum by (repo) (github_exporter_pr_merged{repo=~\"$repo\",author=\"bot\",scope=\"auto-candidate\",window=\"30d\"}) / (sum by (repo) (github_exporter_pr_merged{repo=~\"$repo\",author=\"bot\",window=\"30d\"}) > 0)",
@@ -1037,6 +1234,18 @@ data:
               "format": "table",
               "instant": true,
               "refId": "Pass"
+            },
+            {
+              "expr": "sum by (repo) (github_exporter_token_value_usd{repo=~\"$repo\",month=\"$month\"})",
+              "format": "table",
+              "instant": true,
+              "refId": "Token"
+            },
+            {
+              "expr": "sum by (repo) (github_exporter_time_spent_minutes{repo=~\"$repo\",month=\"$month\"}) / 60",
+              "format": "table",
+              "instant": true,
+              "refId": "Minutes"
             }
           ],
           "title": "By repo",
@@ -1058,25 +1267,28 @@ data:
                   "Time 3": true,
                   "Time 4": true,
                   "Time 5": true,
-                  "Time 6": true
+                  "Time 6": true,
+                  "Time 7": true
                 },
                 "indexByName": {
-                  "Value #Blocked": 4,
-                  "Value #Eligible": 5,
-                  "Value #Human": 3,
-                  "Value #Merged": 2,
+                  "repo": 0,
                   "Value #Open": 1,
-                  "Value #Pass": 6,
-                  "repo": 0
+                  "Value #Merged": 2,
+                  "Value #NoPerson": 3,
+                  "Value #Eligible": 4,
+                  "Value #Pass": 5,
+                  "Value #Token": 6,
+                  "Value #Minutes": 7
                 },
                 "renameByName": {
-                  "Value #Blocked": "Bot, not eligible",
-                  "Value #Eligible": "Eligible",
-                  "Value #Human": "Human PRs",
-                  "Value #Merged": "Merged 30d",
-                  "Value #Open": "Open",
-                  "Value #Pass": "CI pass rate",
-                  "repo": "Repo"
+                  "repo": "Repo",
+                  "Value #Open": "Open PRs",
+                  "Value #Merged": "Merged, 30d",
+                  "Value #NoPerson": "Merged with no person",
+                  "Value #Eligible": "Automation allowed",
+                  "Value #Pass": "CI passed",
+                  "Value #Token": "Token value",
+                  "Value #Minutes": "Time spent"
                 }
               }
             },
@@ -1091,7 +1303,7 @@ data:
                         "value": 0
                       }
                     },
-                    "fieldName": "Open"
+                    "fieldName": "Open PRs"
                   },
                   {
                     "config": {
@@ -1100,7 +1312,14 @@ data:
                         "value": 0
                       }
                     },
-                    "fieldName": "Merged 30d"
+                    "fieldName": "Merged, 30d"
+                  },
+                  {
+                    "config": {
+                      "id": "isNull",
+                      "options": {}
+                    },
+                    "fieldName": "Token value"
                   }
                 ],
                 "match": "all",
@@ -1109,6 +1328,866 @@ data:
             }
           ],
           "type": "table"
+        },
+        {
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 31
+          },
+          "id": 103,
+          "panels": [],
+          "title": "What does the AI work cost?",
+          "type": "row"
+        },
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Token value, $month",
+          "description": "What the Claude tokens would cost at API list prices. The real bill is a flat subscription.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 0,
+            "y": 32
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
+              },
+              "unit": "currencyUSD",
+              "decimals": 2,
+              "noValue": "0"
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto",
+            "wideLayout": true,
+            "showPercentChange": false
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "editorMode": "code",
+              "expr": "sum(github_exporter_token_value_usd{repo=~\"$repo\",month=\"$month\"})",
+              "instant": true,
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "AI-assisted changes, $month",
+          "description": "Commits that carry a Token-Value trailer.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 6,
+            "y": 32
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
+              },
+              "unit": "short",
+              "decimals": 0,
+              "noValue": "0"
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto",
+            "wideLayout": true,
+            "showPercentChange": false
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "editorMode": "code",
+              "expr": "sum(github_exporter_token_value_commits{repo=~\"$repo\",month=\"$month\"})",
+              "instant": true,
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Token value per change, $month",
+          "description": "Average token value of one AI-assisted commit.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 12,
+            "y": 32
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
+              },
+              "unit": "currencyUSD",
+              "decimals": 2,
+              "noValue": "0"
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto",
+            "wideLayout": true,
+            "showPercentChange": false
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "editorMode": "code",
+              "expr": "sum(github_exporter_token_value_usd{repo=~\"$repo\",month=\"$month\"}) / sum(github_exporter_token_value_commits{repo=~\"$repo\",month=\"$month\"})",
+              "instant": true,
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": "stat",
+          "title": "Time spent, $month",
+          "description": "Time from the Time-Spent trailers. It includes reading time and leaves out breaks over 15 minutes.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 18,
+            "y": 32
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
+              },
+              "unit": "suffix: h",
+              "decimals": 1,
+              "noValue": "0"
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto",
+            "wideLayout": true,
+            "showPercentChange": false
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "editorMode": "code",
+              "expr": "sum(github_exporter_time_spent_minutes{repo=~\"$repo\",month=\"$month\"}) / 60",
+              "instant": true,
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "type": "timeseries",
+          "title": "Token value by day",
+          "description": "Split by commit type. Follows the time picker. Days run midnight to midnight UTC. Leaves out three retired commit types, because those commits now count under other types.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cluster-availability-archive"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 36
+          },
+          "interval": "1d",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#4a4f57"
+              },
+              "custom": {
+                "drawStyle": "bars",
+                "barAlignment": -1,
+                "barWidthFactor": 0.8,
+                "fillOpacity": 100,
+                "gradientMode": "none",
+                "lineWidth": 0,
+                "showPoints": "never",
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                },
+                "axisBorderShow": false,
+                "axisPlacement": "auto",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "decimals": 2,
+              "min": 0,
+              "unit": "currencyUSD"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "feat"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#3778f5"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "fix"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#e64887"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "docs"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#983dbc"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "perf"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#1cb0c2"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "hideZeros": true,
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "cluster-availability-archive"
+              },
+              "editorMode": "code",
+              "expr": "sum by (type) (clamp_min(max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\",type!~\"other|homelab|grafana\"}) - max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\",type!~\"other|homelab|grafana\"} offset $__interval), 0) or (max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\",type!~\"other|homelab|grafana\"}) unless max by (repo, type, model, month) (github_exporter_token_value_usd{repo=~\"$repo\",type!~\"other|homelab|grafana\"} offset $__interval)))",
+              "legendFormat": "{{type}}",
+              "range": true,
+              "refId": "A"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "joinByField",
+              "options": {
+                "mode": "outer"
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "indexByName": {
+                  "Time": 0,
+                  "feat": 1,
+                  "fix": 2,
+                  "docs": 3,
+                  "perf": 4
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": "timeseries",
+          "title": "Token value by month",
+          "description": "The last 12 months, split by commit type. It can trail the numbers above by a few minutes. Leaves out three retired commit types, because those commits now count under other types.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cluster-availability-archive"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 36
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#4a4f57"
+              },
+              "custom": {
+                "drawStyle": "bars",
+                "barAlignment": 1,
+                "barWidthFactor": 0.8,
+                "fillOpacity": 100,
+                "gradientMode": "none",
+                "lineWidth": 0,
+                "showPoints": "never",
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                },
+                "axisBorderShow": false,
+                "axisPlacement": "auto",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "decimals": 2,
+              "min": 0,
+              "unit": "currencyUSD"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "feat"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#3778f5"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "fix"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#e64887"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "docs"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#983dbc"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "perf"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#1cb0c2"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "hideZeros": true,
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "cluster-availability-archive"
+              },
+              "editorMode": "code",
+              "expr": "sum by (month, type) (max by (repo, type, model, month) (max_over_time(github_exporter_token_value_usd{repo=~\"$repo\",type!~\"other|homelab|grafana\"}[1825d])))",
+              "format": "table",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "groupingToMatrix",
+              "options": {
+                "columnField": "type",
+                "rowField": "month",
+                "valueField": "Value",
+                "emptyValue": "zero"
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "indexByName": {
+                  "month\\type": 0,
+                  "feat": 1,
+                  "fix": 2,
+                  "docs": 3,
+                  "perf": 4
+                },
+                "renameByName": {
+                  "month\\type": "month"
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "month",
+                    "desc": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "limit",
+              "options": {
+                "limitField": 12
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "month"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "convertFieldType",
+              "options": {
+                "conversions": [
+                  {
+                    "targetField": "month",
+                    "destinationType": "time",
+                    "dateFormat": "YYYY-MM"
+                  }
+                ],
+                "fields": {}
+              }
+            }
+          ],
+          "timeFrom": "1y"
+        },
+        {
+          "id": 8,
+          "type": "table",
+          "title": "Costliest changes, $month",
+          "description": "Every AI-assisted commit in the selected month. Click a commit ID to open it on GitHub.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 14,
+            "w": 24,
+            "x": 0,
+            "y": 44
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "inspect": false
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Token value"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "currencyUSD"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 2
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 130
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Time spent"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "suffix: h"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 1
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 110
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Commit"
+                },
+                "properties": [
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Open on GitHub",
+                        "url": "https://github.com/cujarrett/${__data.fields.Repo}/commit/${__data.fields.Commit}",
+                        "targetBlank": true
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 90
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Repo"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 190
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Model"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 110
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Type"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "feat": {
+                            "color": "#3778f5",
+                            "index": 0
+                          },
+                          "fix": {
+                            "color": "#e64887",
+                            "index": 1
+                          },
+                          "docs": {
+                            "color": "#983dbc",
+                            "index": 2
+                          },
+                          "perf": {
+                            "color": "#1cb0c2",
+                            "index": 3
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#8b929e"
+                    }
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 90
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "cellHeight": "sm",
+            "showHeader": true,
+            "sortBy": [
+              {
+                "displayName": "Token value",
+                "desc": true
+              }
+            ],
+            "enablePagination": true
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "editorMode": "code",
+              "expr": "github_exporter_commit_token_value_usd{repo=~\"$repo\",month=\"$month\"} + 0",
+              "format": "table",
+              "instant": true,
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "editorMode": "code",
+              "expr": "github_exporter_commit_time_spent_minutes{repo=~\"$repo\",month=\"$month\"} / 60",
+              "format": "table",
+              "instant": true,
+              "refId": "B"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "__name__": true,
+                  "job": true,
+                  "instance": true,
+                  "namespace": true,
+                  "pod": true,
+                  "service": true,
+                  "endpoint": true,
+                  "container": true,
+                  "month": true
+                },
+                "indexByName": {
+                  "Value #A": 0,
+                  "repo": 1,
+                  "type": 2,
+                  "title": 3,
+                  "sha": 4,
+                  "model": 5,
+                  "Value #B": 6
+                },
+                "renameByName": {
+                  "Value #A": "Token value",
+                  "Value #B": "Time spent",
+                  "repo": "Repo",
+                  "type": "Type",
+                  "title": "Change",
+                  "sha": "Commit",
+                  "model": "Model"
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "Token value",
+                    "desc": true
+                  }
+                ]
+              }
+            }
+          ]
         }
       ],
       "preload": false,
@@ -1116,7 +2195,8 @@ data:
       "schemaVersion": 42,
       "tags": [
         "sdlc",
-        "github"
+        "github",
+        "claude"
       ],
       "templating": {
         "list": [
@@ -1147,6 +2227,25 @@ data:
             "skipUrlSync": false,
             "sort": 1,
             "type": "query"
+          },
+          {
+            "name": "month",
+            "label": "Token month",
+            "type": "query",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "prometheus"
+            },
+            "query": {
+              "query": "label_values(github_exporter_token_value_usd, month)",
+              "refId": "month"
+            },
+            "definition": "label_values(github_exporter_token_value_usd, month)",
+            "refresh": 1,
+            "sort": 2,
+            "multi": false,
+            "includeAll": false,
+            "current": {}
           }
         ]
       },
