@@ -49,7 +49,7 @@ Kyverno is a policy engine. It checks each object before the cluster accepts it 
 | Workload identity | Pods trade a SPIFFE ID for short-lived AWS and Entra credentials. No cloud keys are stored | [Platform Workload Identity](./platform/docs/workload-identity.md) |
 | Encryption | Public TLS, the mesh and SSH use a post-quantum key exchange | [Post-Quantum](./docs/post-quantum.md) |
 | Dependencies | Renovate merges updates after a 7-day wait. An exploited or critical CVE on a public image can skip it. An alert fires when a repo stays on an old base image | [Dependency updates](#dependency-updates) |
-| Nodes | unattended-upgrades installs Debian security fixes on node 1 daily. A script reports when it stops or a reboot is due. Talos VMs patch through [Talos upgrades](./docs/runbooks/upgrades.md) | [node-updates-metrics](./proxmox/node-updates-metrics) |
+| Nodes | unattended-upgrades installs Debian security fixes on node 1 daily. A script reports when it stops or a reboot is due. Proxmox updates are manual, and Discord hears when one waits over a day. Talos VMs patch through [Talos upgrades](./docs/runbooks/upgrades.md) | [node-updates-metrics](./proxmox/node-updates-metrics) |
 | Scanning | Trivy scans every running image for CVEs | [trivy-operator](./cluster/argocd/trivy-operator.yaml) |
 | Alerts | Discord hears when a site answers a scanner probe, an exploited CVE runs, or an image goes unscanned | [Probe alerts](./cluster/monitoring/lokirule-security.yaml), [CVE alerts](./cluster/monitoring/prometheusrule-security.yaml) |
 

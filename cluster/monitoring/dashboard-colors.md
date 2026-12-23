@@ -22,6 +22,7 @@ The dashboards use these exact values. The kiosk pages use their own close shade
 | Family | Colors | Used for |
 |---|---|---|
 | Health | lime `#7dff2e` → amber `#ffb300` → red `#ff3b4a` | Up/down, ready/not ready, saturation, error rate and capacity remaining. |
+| Healthy fill | deep green `#237a3b` | Large healthy areas on the Homelab and Security dashboards, such as a whole tile, a table cell or a bar. White text stays easy to read on it. Lime stays for text and thin lines. |
 | Magnitude | blue `#4a82ff` | Plain values. A gradient stays inside one color. |
 | Identity | cyan `#19e0e6`, blue `#4a82ff`, magenta `#ff4fd8`, paper white `#f2f2ec` | Per-site, per-node or per-series colors. Gray `#5b6678` for "other" or "free". |
 | No reading | gray `#5b6678` | A health check with no data. Never lime, so a broken check can't look healthy. |
@@ -94,7 +95,7 @@ The panel type sets the mechanism. The rule above sets the family.
 | `timeseries`, a few named series | identity color per series, with dashed amber and red limit lines. No colored background zones | an identity color per series |
 | Kiosk tile | the number takes the health color | a white number, with the page's one accent color on the tile's bar |
 
-Stat panels with `colorMode: background` color the whole tile, so they matter most. A solid lime tile is the strongest "all fine" signal on the wall.
+Stat panels with `colorMode: background` color the whole tile, so they matter most. A solid green tile is the strongest "all fine" signal on the wall.
 
 ## The default that bites
 

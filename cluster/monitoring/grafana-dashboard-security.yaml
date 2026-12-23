@@ -44,7 +44,7 @@ data:
                   },
                   {
                     "value": 0,
-                    "color": "#7dff2e"
+                    "color": "#237a3b"
                   },
                   {
                     "color": "#ff3b4a",
@@ -67,7 +67,7 @@ data:
               "noValue": "No reading"
             }
           },
-          "description": "Items only a person can clear: a node waiting on a reboot, auto-updates that stopped, a Renovate PR stuck on a failing check, a running CVE that CISA lists as exploited, or anything automation has failed to fix in its window. 0 means nothing needs you.",
+          "description": "Items only a person can clear: a node waiting on a reboot, auto-updates that stopped, a Proxmox, Talos or Kubernetes update to install, a Renovate PR stuck on a failing check, a running CVE that CISA lists as exploited, or anything automation has failed to fix in its window. 0 means nothing needs you.",
           "gridPos": {
             "h": 4,
             "w": 5,
@@ -139,7 +139,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Updates pending"
+                  "options": "Debian updates"
                 },
                 "properties": [
                   {
@@ -161,7 +161,44 @@ data:
                       "mode": "absolute",
                       "steps": [
                         {
-                          "color": "#7dff2e",
+                          "color": "#237a3b",
+                          "value": 0
+                        },
+                        {
+                          "color": "#ffb300",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Proxmox updates"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-background",
+                      "mode": "basic"
+                    }
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "thresholds"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#237a3b",
                           "value": 0
                         },
                         {
@@ -198,7 +235,7 @@ data:
                       "mode": "absolute",
                       "steps": [
                         {
-                          "color": "#7dff2e",
+                          "color": "#237a3b",
                           "value": 0
                         },
                         {
@@ -253,7 +290,7 @@ data:
                       "mode": "absolute",
                       "steps": [
                         {
-                          "color": "#7dff2e",
+                          "color": "#237a3b",
                           "value": 0
                         },
                         {
@@ -289,7 +326,7 @@ data:
           },
           "gridPos": {
             "h": 6,
-            "w": 10,
+            "w": 13,
             "x": 0,
             "y": 47
           },
@@ -306,6 +343,12 @@ data:
               "format": "table",
               "instant": true,
               "refId": "A"
+            },
+            {
+              "expr": "max by (node) (node_manual_updates_pending)",
+              "format": "table",
+              "instant": true,
+              "refId": "D"
             },
             {
               "expr": "max by (node) (node_reboot_required)",
@@ -333,21 +376,24 @@ data:
                   "Time": true
                 },
                 "indexByName": {
+                  "node": 0,
                   "Value #A": 1,
-                  "Value #B": 2,
-                  "Value #C": 3,
-                  "node": 0
+                  "Value #D": 2,
+                  "Value #B": 3,
+                  "Value #C": 4
                 },
                 "renameByName": {
-                  "Value #A": "Updates pending",
+                  "Value #A": "Debian updates",
                   "Value #B": "Reboot needed",
                   "Value #C": "Hours since update",
-                  "node": "Node"
+                  "node": "Node",
+                  "Value #D": "Proxmox updates"
                 }
               }
             }
           ],
-          "type": "table"
+          "type": "table",
+          "description": "Debian updates install daily on their own. Proxmox updates wait for you."
         },
         {
           "fieldConfig": {
@@ -441,8 +487,8 @@ data:
           },
           "gridPos": {
             "h": 6,
-            "w": 5,
-            "x": 10,
+            "w": 4,
+            "x": 13,
             "y": 47
           },
           "id": 8,
@@ -1458,8 +1504,8 @@ data:
           },
           "gridPos": {
             "h": 6,
-            "w": 9,
-            "x": 15,
+            "w": 7,
+            "x": 17,
             "y": 47
           },
           "id": 16,
@@ -1643,6 +1689,26 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
+              "refId": "I",
+              "expr": "sum(node_manual_updates_pending) or vector(-1)",
+              "legendFormat": "Proxmox updates",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "J",
+              "expr": "count(max by (update) (github_exporter_renovate_pending{update=~\".*(siderolabs/talos|kubernetes/kubernetes) .*\"})) or 0 * count(github_exporter_renovate_pending) or vector(-1)",
+              "legendFormat": "Talos, K8s updates",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "refId": "D",
               "expr": "sum(homelab:security_open_unattended_stale:count) or vector(-1)",
               "legendFormat": "Updates off",
@@ -1690,7 +1756,7 @@ data:
             }
           ],
           "options": {
-            "colorMode": "background_solid",
+            "colorMode": "value",
             "graphMode": "none",
             "justifyMode": "auto",
             "textMode": "value_and_name",
@@ -1814,6 +1880,100 @@ data:
                 "matcher": {
                   "id": "byName",
                   "options": "Reboots due"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "no reading",
+                            "color": "#5b6678",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#5b6678"
+                        },
+                        {
+                          "value": 0,
+                          "color": "#7dff2e"
+                        },
+                        {
+                          "value": 1,
+                          "color": "#ff3b4a"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Proxmox updates"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "no reading",
+                            "color": "#5b6678",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#5b6678"
+                        },
+                        {
+                          "value": 0,
+                          "color": "#7dff2e"
+                        },
+                        {
+                          "value": 1,
+                          "color": "#ff3b4a"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Talos, K8s updates"
                 },
                 "properties": [
                   {
@@ -2099,7 +2259,7 @@ data:
             ]
           },
           "id": 26,
-          "description": "Red needs you. Exploited means CISA lists the CVE as used in real attacks. Critical means scored 9 or higher, with a fix. Overdue is what automation should have fixed by now. Containers checked is the share whose packages Trivy can read."
+          "description": "Red needs you. Exploited means CISA lists the CVE as used in real attacks. Critical means scored 9 or higher, with a fix. Overdue is what automation should have fixed by now. Containers checked is the share whose packages Trivy can read. Proxmox, Talos and Kubernetes updates never install on their own, so each one needs you."
         },
         {
           "type": "stat",
@@ -2132,7 +2292,7 @@ data:
               },
               "refId": "B",
               "expr": "sum(homelab:security_open_node_updates:count) or vector(-1)",
-              "legendFormat": "Node updates waiting",
+              "legendFormat": "Debian updates waiting",
               "instant": true
             },
             {
@@ -2234,7 +2394,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Node updates waiting"
+                  "options": "Debian updates waiting"
                 },
                 "properties": [
                   {
