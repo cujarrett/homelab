@@ -92,13 +92,16 @@ data:
                 A host no plugin explains may be an attacker calling out. Run /security-log-review.
           # Tetragon exports only programs that apache2, nginx or mariadbd started (cluster/argocd/tetragon.yaml).
           # Those servers never start one in normal use, so any line here is a shell or tool an attacker ran.
+          # Same pod only: Tetragon can name a dead process as the parent when its PID is reused.
+          # Those lines name a parent from another pod, such as a Longhorn probe under nginx.
           - alert: WebServerStartedProgram
             expr: |
               sum by (pod_namespace, pod_name, binary, parent) (
                 count_over_time(
                   {namespace="kube-system", container="export-stdout"}
-                  | json pod_namespace="process_exec.process.pod.namespace", pod_name="process_exec.process.pod.name", binary="process_exec.process.binary", parent="process_exec.parent.binary"
+                  | json pod_namespace="process_exec.process.pod.namespace", pod_name="process_exec.process.pod.name", parent_pod="process_exec.parent.pod.name", binary="process_exec.process.binary", parent="process_exec.parent.binary"
                   | binary != ""
+                  | line_format "{{ if eq .pod_name .parent_pod }}same{{ end }}" |= "same"
                   [10m]
                 )
               ) > 0

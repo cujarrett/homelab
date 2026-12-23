@@ -49,7 +49,6 @@ Delete a line when the thing it covers leaves the code.
 - A Spa answers 200 with the app shell for an unknown path with no dot: the page holds nothing private, and the `$probe` rule covers the alert's words.
 - Root in the WordPress container can skip the outbound host list: an attacker needs root first, Tetragon likely sees that, and the home network stays blocked.
 - Two `consumes` hosts can clash on one name, and one is silently blocked: it takes a pair like `api.foo-bar.com` and `api-foo.bar.com`, and no plugin uses one.
-- `mattjarrett-com` blocks `widgets.wp.com` and `dashboard.wordpress.com`: fewer outside hosts, and the alert on opening Jetpack's admin page is accepted.
 
 ## Reviewers
 Five people read the same code. Run each as its own pass, and finish one before the next.
