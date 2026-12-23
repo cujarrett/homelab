@@ -27,3 +27,12 @@ Remind the user to:
 2. Commit the workspace files in `homelab-workspaces`. The `deploy` job edits them.
 3. Create the GitHub repo and push.
 4. Set `HOMELAB_WORKSPACES_APP_KEY` and rerun a failed deploy. [GitHub Tokens → New repo](../../docs/github-tokens.md#new-repo) has the command.
+5. Once the `test` job has run, turn on Dependabot alerts, auto-merge and the required `test` check. Renovate merges its own PRs only after that check passes.
+
+   ```bash
+   REPO=cujarrett/<app-name>
+   gh api -X PUT repos/$REPO/vulnerability-alerts
+   gh api -X PATCH repos/$REPO -F allow_auto_merge=true -F delete_branch_on_merge=true
+   echo '{"required_status_checks":{"strict":false,"contexts":["test"]},"enforce_admins":false,"required_pull_request_reviews":null,"restrictions":null}' |
+     gh api -X PUT repos/$REPO/branches/main/protection --input -
+   ```
