@@ -229,7 +229,7 @@ More on some components:
   - `argocd` makes about 60% of all log volume. Check it first if the PVC fills.
 - Alertmanager
   - Cluster alerts tell the cluster's maintainer that something is wrong.
-  - Workload alerts tell a workload's owner that something waits for them, such as a Kargo promotion. They carry the label `audience: workload` and no `severity`.
+  - Workload alerts tell a workload's owner that something needs them, such as a stalled Kargo promotion. They carry the label `audience: workload` and no `severity`.
   - Workload alerts post to the `#homelab-workload-alerts` Discord channel with a 📦 title. Cluster alerts keep the main channel. The dashboards count the two kinds in separate panels.
   - `StoreItemInStock` watches the Minisforum store for the Homelab 2.0 node bundle. json-exporter reads the store's product data every 5 minutes.
 - Alloy

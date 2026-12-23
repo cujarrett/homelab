@@ -5,7 +5,8 @@ kind: Project
 metadata:
   name: kargo-storefront
 ---
-# graph-test takes every new Freight. graph-prod waits for a person to promote.
+# graph-test takes every new Freight. graph-prod takes it once graph-test-checks passes.
+# Promoting an older Freight by hand pauses auto-promotion until the newest one is promoted.
 apiVersion: kargo.akuity.io/v1alpha1
 kind: ProjectConfig
 metadata:
@@ -18,6 +19,9 @@ spec:
   promotionPolicies:
     - stageSelector:
         name: graph-test
+      autoPromotionEnabled: true
+    - stageSelector:
+        name: graph-prod
       autoPromotionEnabled: true
 ---
 # One Freight holds both subgraph images, so prod always gets a pair that ran together in test.
