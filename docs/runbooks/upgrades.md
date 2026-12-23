@@ -43,8 +43,9 @@ talosctl -n 192.168.10.143 upgrade --image $IMAGE --drain=false
 talosctl -n 192.168.10.144 upgrade --image $IMAGE --drain=false
 ```
 
-- `--drain=false`: Longhorn keeps 1 copy of each volume. Its `block-if-contains-last-replica` policy stops a drain on any node that holds one. See [Postmortem: Node Reboot Drain Outage](../postmortems/postmortem-node-reboot-drain-outage.md).
+- `--drain=false`: pods reserve about 77% of the workers' memory, so two workers can't hold a drained third's pods. See [Postmortem: Node Reboot Drain Outage](../postmortems/postmortem-node-reboot-drain-outage.md).
 - `talosctl` waits until the node is back on the new version.
+- Volumes: wait until every one is `healthy` before the next node. A volume missing a copy goes down if the other copy's node reboots.
 
 To undo one node, boot its previous Talos install:
 

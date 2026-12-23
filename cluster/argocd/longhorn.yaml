@@ -17,8 +17,8 @@ spec:
           defaultSettings:
             # Talos mounts each worker's second disk here.
             defaultDataPath: /var/mnt/longhorn
-            # Every worker VM runs on node 1 until node 2 arrives.
-            defaultReplicaCount: 1
+            # Two workers hold each volume, so it stays up while either one reboots.
+            defaultReplicaCount: 2
             storageMinimalAvailablePercentage: 10
             # The second disk holds only Longhorn, so none of it is set aside.
             storageReservedPercentageForDefaultDisk: 0
@@ -27,7 +27,7 @@ spec:
             concurrentAutomaticEngineUpgradePerNodeLimit: 1
           # The chart's own longhorn class, kept to longhorn-retain's copy count.
           persistence:
-            defaultClassReplicaCount: 1
+            defaultClassReplicaCount: 2
           # Measured 190-230Mi steady, 420Mi peak.
           # No limit, because an OOM-killed manager stalls every volume operation on that node.
           longhornManager:

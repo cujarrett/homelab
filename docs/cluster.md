@@ -82,9 +82,9 @@ Longhorn's StorageClasses are below. StorageClass parameters can't change in pla
 
 | StorageClass | Reclaim | Use |
 |---|---|---|
-| `longhorn` | Delete | The default |
-| `longhorn-retain` | Retain | Stateful platform XRs |
-| `longhorn-delete` | Delete, two copies | Short-lived data such as Launchpad sandboxes |
+| `longhorn` | Delete, two copies | The default |
+| `longhorn-retain` | Retain, two copies | Stateful platform XRs |
+| `longhorn-delete` | Delete, one copy | Short-lived data such as Launchpad sandboxes |
 
 ## Namespaces
 
