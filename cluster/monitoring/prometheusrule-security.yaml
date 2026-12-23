@@ -64,6 +64,12 @@ spec:
         # homelab:security_overdue* = open longer than automation needs. Only the Discord alert uses this.
         - record: homelab:security_open_node_updates:count
           expr: count(node_security_updates_pending > 0) or vector(0)
+        # manual: nothing installs Proxmox, Talos or Kubernetes updates on its own, so each needs a person at once.
+        # Talos and Kubernetes: Renovate lists a release here while it holds the PR for 7 days.
+        - record: homelab:security_open_manual_updates:count
+          expr: |
+            (count(max by (node) (node_manual_updates_pending) > 0) or vector(0))
+            + (count(max by (update) (github_exporter_renovate_pending{update=~".*(siderolabs/talos|kubernetes/kubernetes) .*"})) or vector(0))
         - record: homelab:security_open_node_reboot:count
           expr: count(node_reboot_required > 0) or vector(0)
         # The stamp is touched daily, so 2 days stale means the timer is broken.
@@ -104,9 +110,6 @@ spec:
         - record: homelab:security_overdue_renovate_blocked:count
           # The last clause keeps a series from a replaced github-exporter pod from counting for 2 more days.
           expr: count(min_over_time(github_exporter_pr_open_blocked[2d]) > 0 and on(repo) github_exporter_pr_open_blocked > 0) or vector(0)
-        # Proxmox updates: nothing installs these on its own, so a day of waiting needs a person.
-        - record: homelab:security_overdue_proxmox_updates:count
-          expr: count(min_over_time(max by (node) (node_manual_updates_pending)[1d:5m]) > 0 and on (node) node_manual_updates_pending offset 1d) or vector(0)
         - record: homelab:security_overdue:count
           expr: |
             homelab:security_overdue_node_updates:count
@@ -124,7 +127,7 @@ spec:
             + homelab:security_open_unattended_stale:count
             + homelab:security_open_renovate_blocked:count
             + homelab:security_overdue_node_updates:count
-            + homelab:security_overdue_proxmox_updates:count
+            + homelab:security_open_manual_updates:count
             + homelab:security_open_kev:count
         - record: homelab:security_waiting:count
           expr: |
@@ -165,19 +168,32 @@ spec:
         # Trivy never scans the Proxmox host, so a waiting update is the only sign of a fix.
         # The count can't tell a security fix from a routine one, so every update counts.
         - alert: ProxmoxUpdatesWaiting
-          expr: |
-            min_over_time(max by (node) (node_manual_updates_pending)[1d:5m]) > 0
-            and on (node) node_manual_updates_pending offset 1d
+          expr: max by (node) (node_manual_updates_pending) > 0
+          # waiting: Discord repeats an unchanged alert only monthly. A new count makes it a new alert.
+          labels:
+            waiting: "{{ $value }}"
+            audience: cluster
+            severity: warning
+          annotations:
+            dashboard_url: "https://grafana.local.lab/d/homelab-security"
+            summary: "{{ $labels.node }} has {{ $value }} Proxmox update(s) to install"
+            description: >-
+              Nothing installs these on its own. List them with
+              apt list --upgradable on {{ $labels.node }}.
+              A kernel update also needs a reboot, which stops every VM on the node.
+        # Renovate's 7-day hold delays only the PR. This alert fires when Renovate first sees the release.
+        - alert: TalosUpdateWaiting
+          expr: max by (update) (github_exporter_renovate_pending{update=~".*(siderolabs/talos|kubernetes/kubernetes) .*"})
           labels:
             audience: cluster
             severity: warning
           annotations:
             dashboard_url: "https://grafana.local.lab/d/homelab-security"
-            summary: "{{ $labels.node }} has had Proxmox updates waiting for over a day"
+            summary: "New release to install by hand: {{ $labels.update }}"
             description: >-
-              Nothing installs these on its own. List them with
-              apt list --upgradable on {{ $labels.node }}.
-              A kernel update also needs a reboot, which stops every VM on the node.
+              Nothing upgrades the cluster on its own. Read the release notes for security fixes.
+              To skip the 7-day hold, tick its box on the homelab repo's Dependency Dashboard issue,
+              merge the PR, then follow docs/runbooks/upgrades.md.
         # Query: the Security dashboard's Running but Not Scanned table, counted per image.
         # 3h: normal rescans leave gaps of up to 2.5 hours.
         # istio-proxy: matched on the tag that istio-proxy-scan.yaml scans.
