@@ -35,7 +35,7 @@ One pod holds tokens for both clouds, with the same `sub`.
 
 ## Provisioning
 
-One commit creates everything below. The three groups run in parallel. With Entra, the first Deployment waits for the app's client ID.
+One commit creates everything below. The three groups run in parallel. With Entra, the first Deployment waits for the app's client ID. With a private-cloud `workflowSpaceRef`, it also waits for the Temporal role grant.
 
 | Where | What gets created |
 |---|---|

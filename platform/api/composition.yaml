@@ -116,7 +116,13 @@ spec:
             {{- /* Started without it, the pods can't sign in and are replaced once it arrives.          */}}
             {{- /* Only the first create waits. An existing Deployment always renders, so a missed read  */}}
             {{- /* of the Entra app can never delete it.                                                 */}}
-            {{- $holdDeploy := and $entraNeeded (not $entraClientId) (not $deployObs.resource) }}
+            {{- /* A Temporal caller also waits for its role grant. Entra remembers a refused sign-in for */}}
+            {{- /* about 5 minutes, so a pod that asks before the grant exists stays locked out that long. */}}
+            {{- $grantPending := $workflowPrivate }}
+            {{- range dig "resource" "status" "conditions" list (index $observedResources "temporal-grant" | default dict) }}
+            {{- if and (eq .type "Ready") (eq .status "True") }}{{- $grantPending = false }}{{- end }}
+            {{- end }}
+            {{- $holdDeploy := and $entraNeeded (or (not $entraClientId) $grantPending) (not $deployObs.resource) }}
             {{- $healthCheckPath := $xr.spec.parameters.readinessCheckPath | default "/healthz" }}
             {{- $sizeResourceMap := dict "xs" (dict "cpuReq" "25m" "cpuLim" "100m" "memReq" "32Mi" "memLim" "64Mi") "sm" (dict "cpuReq" "50m" "cpuLim" "200m" "memReq" "64Mi" "memLim" "128Mi") "md" (dict "cpuReq" "100m" "cpuLim" "500m" "memReq" "128Mi" "memLim" "256Mi") "lg" (dict "cpuReq" "250m" "cpuLim" "1000m" "memReq" "256Mi" "memLim" "512Mi") }}
             {{- $sizeKey := $xr.spec.parameters.size | default "sm" }}
