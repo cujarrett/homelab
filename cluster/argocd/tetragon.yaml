@@ -21,9 +21,12 @@ spec:
           exportAllowList: |-
             {"event_set":["PROCESS_EXEC"], "parent_binary_regex":["/apache2$", "/nginx$", "/mariadbd$"]}
           # Server binaries: Tetragon reports each server's own workers when it starts.
+          # Full paths, so a program copied to a name like wp-content/x/apache2 still alerts.
+          # sendmail: PHP's mail() starts it through a shell. The image has no sendmail, so it does nothing.
           exportDenyList: |-
             {"health_check":true}
-            {"binary_regex":["/apache2$", "/nginx$", "/mariadbd$"]}
+            {"binary_regex":["^/usr/sbin/(apache2|nginx|mariadbd)$"]}
+            {"binary_regex":["^/bin/sh$"], "parent_binary_regex":["^/usr/sbin/apache2$"], "arguments_regex":["^-c -- \"/usr/sbin/sendmail -t -i\"$"]}
           # Process starts only. Metrics would add a series per binary for every process on the node.
           prometheus:
             enabled: false
