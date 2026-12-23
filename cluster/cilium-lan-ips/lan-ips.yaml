@@ -16,7 +16,9 @@ metadata:
   name: lan
 spec:
   loadBalancerIPs: true
-  interfaces: ["^eth0$"]
+  # Talos upgrades can rename the network card, such as eth0 to ens18.
+  # With no match, no node answers for these addresses and DNS stops.
+  interfaces: ["^(eth|ens)[0-9]+$"]
   nodeSelector:
     matchExpressions:
       - key: node-role.kubernetes.io/control-plane
