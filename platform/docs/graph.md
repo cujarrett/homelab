@@ -11,8 +11,8 @@ Every team ships its own small GraphQL API. A router joins them into one API, an
 1. A PR changes `schema.graphql` beside the resolvers. CI runs `rover subgraph check` against `test`. CODEOWNERS requests the platform team. Branch protection requires the check.
 2. Merge to main builds the ARM64 image with signed build provenance. Kargo sees it and writes its digest into `graph-test/<subgraph>.yaml` in `homelab-workspaces`.
 3. ArgoCD syncs. Kyverno checks the image's provenance. Crossplane renders the subgraph. The test Apollo operator reads the schema from that image and publishes it to `test`. GraphOS composes, and the router reloads.
-4. Kargo checks both schemas against `prod` and queries the test router. A person clicks Promote, and Kargo writes the digests into `graph-prod/<subgraph>.yaml`.
-5. Prod repeats step 3 with its own Apollo operator and key. Rollback is promoting an older Freight in Kargo.
+4. Kargo checks both schemas against `prod` and queries the test router. When both pass, Kargo writes the digests into `graph-prod/<subgraph>.yaml`.
+5. Prod repeats step 3 with its own Apollo operator and key. Rollback is promoting an older Freight in Kargo. That pauses automatic promotion until someone promotes the newest Freight.
 
 Facts about that flow.
 
@@ -135,7 +135,7 @@ Kargo at [kargo.local.lab](https://kargo.local.lab/project/kargo-storefront) is 
 | Freight | One pair of subgraph images that ran together, named by an alias such as `opining-abalone` |
 | Middle of a card | The Freight that stage runs now |
 | Left badge, Verifying | Checks are running. They finish within five minutes |
-| Left badge, Ready | Checks passed. That Freight can go to prod |
+| Left badge, Ready | Checks passed. Kargo promotes that Freight to prod |
 | Left badge, Failed | A check failed. Click the card, open Verifications, and read which one |
 | Right badge, Healthy | The stage's app is up |
 | ⚠ on Select | That Freight has not passed test. Kargo offers a manual approval. Leave it and fix the cause |
