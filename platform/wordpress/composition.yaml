@@ -801,7 +801,8 @@ spec:
             # --- WordPress egress allowlist ---
             # The NetworkPolicy above blocks the LAN. This blocks every public host not listed.
             # Own host: WordPress calls itself for site health checks.
-            {{- $egressHosts := list $params.host "api.wordpress.org" "downloads.wordpress.org" }}
+            # developer.wordpress.org: the weekly site health check calls it.
+            {{- $egressHosts := list $params.host "api.wordpress.org" "downloads.wordpress.org" "developer.wordpress.org" }}
             {{- range $c := $params.consumes | default list }}{{- $egressHosts = append $egressHosts $c.host }}{{- end }}
             {{- $egressHosts = $egressHosts | uniq }}
             apiVersion: networking.istio.io/v1
