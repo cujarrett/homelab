@@ -83,6 +83,24 @@ spec:
               kubectl get events -n {{ $labels.namespace }} --field-selector involvedObject.name={{ $labels.job_name }}.
               The failed pod may already be gone, so its logs can be lost.
 
+        # One alert per namespace, so a big scale-up sends one message.
+        # 5m: a node restart leaves pods waiting for about three minutes.
+        - alert: PodsHaveNoRoom
+          expr: |
+            count by (namespace) (kube_pod_status_unschedulable == 1)
+          for: 5m
+          labels:
+            audience: cluster
+            severity: warning
+          annotations:
+            dashboard_url: "https://grafana.local.lab/d/homelab-mbp/homelab"
+            summary: "{{ $value }} pods in {{ $labels.namespace }} have no room to start"
+            description: >-
+              Usually the workers have no memory left to reserve.
+              See why with
+              kubectl get events -n {{ $labels.namespace }} --field-selector reason=FailedScheduling,
+              then lower replicas or add worker memory.
+
         # Native sidecars (istio-proxy) report their limit as an init container, hence the "or".
         # 75% for 30m catches steady growth before the kernel kills the container.
         - alert: ContainerNearMemoryLimit

@@ -104,7 +104,7 @@ data:
             },
             {
               "refId": "F",
-              "expr": "(sum(kube_pod_container_status_waiting_reason{reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"})) or 0 * count(kube_pod_status_phase) or vector(-1)",
+              "expr": "(sum(max by(namespace, pod)(kube_pod_container_status_waiting_reason{reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"} or kube_pod_status_unschedulable))) or 0 * count(kube_pod_status_phase) or vector(-1)",
               "legendFormat": "Pods stuck",
               "instant": false,
               "range": true
@@ -1309,12 +1309,12 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "100 * sum by(cluster)(label_replace(sum by(node)((sum by(node, namespace, pod)(max by(node, namespace, pod, container)(kube_pod_container_resource_requests{resource=\"memory\"}) or max by(node, namespace, pod, container)(kube_pod_init_container_resource_requests{resource=\"memory\",container=\"istio-proxy\"})) * on(namespace, pod) group_left() max by(namespace, pod)(kube_pod_status_phase{phase=\"Running\"} == 1))) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\")) / sum by(cluster)(label_replace(max by(node)(kube_node_status_allocatable{resource=\"memory\"}) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\"))",
+              "expr": "100 * sum by(cluster)(label_replace(sum by(node)((sum by(namespace, pod)(max by(namespace, pod, container)(kube_pod_container_resource_requests{resource=\"memory\"}) or max by(namespace, pod, container)(kube_pod_init_container_resource_requests{resource=\"memory\",container=\"istio-proxy\"})) * on(namespace, pod) group_left() max by(namespace, pod)(kube_pod_status_phase{phase=\"Running\"} == 1)) * on(namespace, pod) group_left(node) max by(node, namespace, pod)(kube_pod_info{node!=\"\"}) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"})), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\")) / sum by(cluster)(label_replace(max by(node)(kube_node_status_allocatable{resource=\"memory\"}) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\"))",
               "legendFormat": "{{cluster}} memory"
             },
             {
               "refId": "B",
-              "expr": "100 * sum by(cluster)(label_replace(sum by(node)((sum by(node, namespace, pod)(max by(node, namespace, pod, container)(kube_pod_container_resource_requests{resource=\"cpu\"}) or max by(node, namespace, pod, container)(kube_pod_init_container_resource_requests{resource=\"cpu\",container=\"istio-proxy\"})) * on(namespace, pod) group_left() max by(namespace, pod)(kube_pod_status_phase{phase=\"Running\"} == 1))) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\")) / sum by(cluster)(label_replace(max by(node)(kube_node_status_allocatable{resource=\"cpu\"}) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\"))",
+              "expr": "100 * sum by(cluster)(label_replace(sum by(node)((sum by(namespace, pod)(max by(namespace, pod, container)(kube_pod_container_resource_requests{resource=\"cpu\"}) or max by(namespace, pod, container)(kube_pod_init_container_resource_requests{resource=\"cpu\",container=\"istio-proxy\"})) * on(namespace, pod) group_left() max by(namespace, pod)(kube_pod_status_phase{phase=\"Running\"} == 1)) * on(namespace, pod) group_left(node) max by(node, namespace, pod)(kube_pod_info{node!=\"\"}) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"})), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\")) / sum by(cluster)(label_replace(max by(node)(kube_node_status_allocatable{resource=\"cpu\"}) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\"))",
               "legendFormat": "{{cluster}} CPU"
             },
             {
