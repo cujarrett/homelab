@@ -1,5 +1,6 @@
 # temporal-controller's Entra identity. It trades the pod's SPIFFE JWT-SVID for an Entra
 # token, which Temporal reads as namespace admin. No client secret exists anywhere.
+# managementPolicies leaves out Delete, so the Entra objects outlive these files during the rename.
 # owners is crossplane-entra's service principal, or it can create these but never update or delete them.
 apiVersion: applications.azuread.m.upbound.io/v1beta1
 kind: Application
@@ -7,6 +8,7 @@ metadata:
   name: temporal-controller-entra
   namespace: temporal-controller
 spec:
+  managementPolicies: [Observe, Create, Update, LateInitialize]
   forProvider:
     displayName: platform-temporal-controller
     owners:
@@ -18,6 +20,7 @@ metadata:
   name: temporal-controller-entra
   namespace: temporal-controller
 spec:
+  managementPolicies: [Observe, Create, Update, LateInitialize]
   forProvider:
     clientIdRef:
       name: temporal-controller-entra
@@ -31,6 +34,7 @@ metadata:
   name: temporal-controller-entra
   namespace: temporal-controller
 spec:
+  managementPolicies: [Observe, Create, Update, LateInitialize]
   forProvider:
     applicationIdRef:
       name: temporal-controller-entra
@@ -48,6 +52,7 @@ metadata:
   name: temporal-system-admin
   namespace: temporal-controller
 spec:
+  managementPolicies: [Observe, Create, Update, LateInitialize]
   forProvider:
     # The shared platform-temporal app registration in cluster/temporal/entra.yaml.
     applicationId: /applications/d2e3b1a2-0e41-4b0f-b9d7-b5fcd8aeabea
@@ -66,6 +71,7 @@ metadata:
   name: temporal-controller-admin
   namespace: temporal-controller
 spec:
+  managementPolicies: [Observe, Create, Update, LateInitialize]
   forProvider:
     appRoleId: cf5f035a-0cd7-4fb0-bcd5-31652af1bb5f
     principalObjectIdRef:
