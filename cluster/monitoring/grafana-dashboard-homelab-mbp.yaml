@@ -1442,7 +1442,7 @@ data:
         {
           "id": 3,
           "type": "table",
-          "title": "",
+          "title": "Is every VM up?",
           "gridPos": {
             "x": 0,
             "y": 18,
@@ -1456,7 +1456,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum by (vm, cluster, role)(label_replace(label_replace(label_replace(label_replace(kube_node_status_condition{condition=\"Ready\",status=\"true\"}, \"vm\", \"$1\", \"node\", \"(?:workloads-)?(.*)\"), \"cluster\", \"$1\", \"vm\", \"(.+)-(?:control-plane|worker)-.*\"), \"role\", \"control plane $1\", \"vm\", \".+-control-plane-(.*)\"), \"role\", \"worker $1\", \"vm\", \".+-worker-(.*)\"))",
+              "expr": "sum by (vm)(label_replace(kube_node_status_condition{condition=\"Ready\",status=\"true\"}, \"vm\", \"$1\", \"node\", \"(?:workloads-)?(.*)\"))",
               "legendFormat": "",
               "format": "table",
               "instant": true
@@ -1521,24 +1521,12 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Cluster"
+                  "options": "VM"
                 },
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 65
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Role"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 110
+                    "value": 170
                   }
                 ]
               },
@@ -1559,7 +1547,7 @@ data:
                         "type": "value",
                         "options": {
                           "1": {
-                            "text": "ready",
+                            "text": "up",
                             "index": 0
                           },
                           "0": {
@@ -1806,6 +1794,10 @@ data:
                 },
                 "properties": [
                   {
+                    "id": "custom.width",
+                    "value": 90
+                  },
+                  {
                     "id": "unit",
                     "value": "s"
                   },
@@ -1845,8 +1837,7 @@ data:
                   "Time 4": true,
                   "Time 5": true,
                   "Time 6": true,
-                  "Time": true,
-                  "vm": true
+                  "Time": true
                 },
                 "renameByName": {
                   "Value #A": "State",
@@ -1855,18 +1846,16 @@ data:
                   "Value #D": "Disk",
                   "Value #E": "Pods",
                   "Value #F": "Up for",
-                  "cluster": "Cluster",
-                  "role": "Role"
+                  "vm": "VM"
                 },
                 "indexByName": {
-                  "cluster": 0,
-                  "role": 1,
-                  "Value #A": 2,
+                  "vm": 0,
+                  "Value #A": 1,
+                  "Value #F": 2,
                   "Value #B": 3,
                   "Value #C": 4,
                   "Value #D": 5,
-                  "Value #E": 6,
-                  "Value #F": 7
+                  "Value #E": 6
                 }
               }
             }
