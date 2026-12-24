@@ -60,13 +60,13 @@ data:
       },
       "panels": [
         {
-          "id": 1,
+          "id": 2,
           "type": "stat",
           "title": "",
           "gridPos": {
             "x": 0,
             "y": 0,
-            "w": 5,
+            "w": 24,
             "h": 6
           },
           "datasource": {
@@ -74,184 +74,145 @@ data:
             "uid": "prometheus"
           },
           "targets": [
-            {
-              "refId": "A",
-              "expr": "(sum((count(ALERTS{alertstate=\"firing\",alertname!~\"Watchdog|InfoInhibitor\",audience!=\"workload\"})) or 0 * count(ALERTS) or vector(-1)) != bool 0) + (sum(min_over_time((count(argocd_app_info{sync_status!=\"Synced\"}) or 0 * count(argocd_app_info))[10m:1m]) or vector(-1)) != bool 0) + (sum((count(argocd_app_info{health_status!=\"Healthy\"})) or 0 * count(argocd_app_info) or vector(-1)) != bool 0) + (sum((sum(kube_deployment_status_condition{condition=\"Available\",status=\"false\"})) or 0 * count(kube_deployment_status_condition) or vector(-1)) != bool 0) + (sum((sum(kube_pod_status_phase{phase=~\"Failed|Unknown\"})) or 0 * count(kube_pod_status_phase) or vector(-1)) != bool 0) + (sum((sum(kube_pod_container_status_waiting_reason{reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"})) or 0 * count(kube_pod_status_phase) or vector(-1)) != bool 0) + (sum((sum(longhorn_volume_robustness{state!=\"healthy\"})) or 0 * count(longhorn_volume_robustness) or vector(-1)) != bool 0) + (sum((sum(kube_persistentvolumeclaim_status_phase{phase!=\"Bound\"})) or 0 * count(kube_persistentvolumeclaim_status_phase) or vector(-1)) != bool 0) + (sum((count(certmanager_certificate_ready_status{condition!=\"True\"} == 1)) or 0 * count(certmanager_certificate_ready_status) or vector(-1)) != bool 0) + (sum((sum(externalsecret_status_condition{condition=\"Ready\",status=\"False\"})) or 0 * count(externalsecret_status_condition) or vector(-1)) != bool 0) + (sum((sum(kube_namespace_status_phase{phase=\"Terminating\"})) or 0 * count(kube_namespace_status_phase) or vector(-1)) != bool 0) + (sum((round(sum(increase(controller_runtime_reconcile_errors_total{job=\"crossplane-metrics\"}[5m])))) or 0 * count(up{job=\"crossplane-metrics\"} == 1) or vector(-1)) != bool 0) + (sum((ceil(sum(increase(circuit_breaker_opens_total[5m])))) or 0 * count(up{job=\"crossplane-metrics\"} == 1) or vector(-1)) != bool 0) + (sum((sum(homelab:security_needs_you:count) + sum(homelab:security_overdue:count)) or 0 * count(homelab:security_open:count) or vector(-1)) != bool 0) + (sum((1 - max(max_over_time(probe_success{probe_group=\"internet\"}[2m]))) or vector(-1)) != bool 0) + (sum((1 - min(max_over_time(probe_success{probe_group=\"aws-oidc\"}[5m]))) or vector(-1)) != bool 0) + (sum((1 - min(max_over_time(probe_success{probe_group=\"entra-oidc\"}[5m]))) or vector(-1)) != bool 0) + (sum((1 - min(max_over_time(probe_success{probe_group=\"argocd-webhook\"}[15m]))) or vector(-1)) != bool 0)",
-              "legendFormat": "Problems",
-              "instant": true
-            }
-          ],
-          "options": {
-            "colorMode": "background_solid",
-            "graphMode": "none",
-            "justifyMode": "center",
-            "textMode": "value",
-            "orientation": "auto",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "value": null,
-                    "color": "#237a3b"
-                  },
-                  {
-                    "value": 1,
-                    "color": "#ff3b4a"
-                  }
-                ]
-              },
-              "unit": "suffix: to check",
-              "noValue": "No reading",
-              "mappings": [
-                {
-                  "type": "value",
-                  "options": {
-                    "0": {
-                      "text": "All clear",
-                      "index": 0
-                    }
-                  }
-                }
-              ],
-              "links": [
-                {
-                  "title": "Alerts",
-                  "url": "/d/homelab-alerts/alerts",
-                  "targetBlank": false
-                }
-              ]
-            },
-            "overrides": []
-          },
-          "description": "Counts the checks on the right that are failing or have no reading. Amber tiles do not count. Apps out of sync waits 10 minutes, so a normal deploy stays green."
-        },
-        {
-          "id": 2,
-          "type": "stat",
-          "title": "",
-          "gridPos": {
-            "x": 5,
-            "y": 0,
-            "w": 19,
-            "h": 6
-          },
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "(count(ALERTS{alertstate=\"firing\",alertname!~\"Watchdog|InfoInhibitor\",audience!=\"workload\"})) or 0 * count(ALERTS) or vector(-1)",
-              "legendFormat": "Cluster alerts"
-            },
             {
               "refId": "B",
               "expr": "min_over_time((count(argocd_app_info{sync_status!=\"Synced\"}) or 0 * count(argocd_app_info))[10m:1m]) or vector(-1)",
-              "legendFormat": "Apps out of sync"
+              "legendFormat": "Apps out of sync",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "C",
               "expr": "(count(argocd_app_info{health_status!=\"Healthy\"})) or 0 * count(argocd_app_info) or vector(-1)",
-              "legendFormat": "Apps unhealthy"
+              "legendFormat": "Apps unhealthy",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "D",
               "expr": "(sum(kube_deployment_status_condition{condition=\"Available\",status=\"false\"})) or 0 * count(kube_deployment_status_condition) or vector(-1)",
-              "legendFormat": "Deployments down"
+              "legendFormat": "Deployments down",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "E",
               "expr": "(sum(kube_pod_status_phase{phase=~\"Failed|Unknown\"})) or 0 * count(kube_pod_status_phase) or vector(-1)",
-              "legendFormat": "Pods failed"
+              "legendFormat": "Pods failed",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "F",
               "expr": "(sum(kube_pod_container_status_waiting_reason{reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"})) or 0 * count(kube_pod_status_phase) or vector(-1)",
-              "legendFormat": "Pods stuck"
+              "legendFormat": "Pods stuck",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "G",
               "expr": "(sum(longhorn_volume_robustness{state!=\"healthy\"})) or 0 * count(longhorn_volume_robustness) or vector(-1)",
-              "legendFormat": "Volumes unhealthy"
+              "legendFormat": "Volumes unhealthy",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "H",
               "expr": "(sum(kube_persistentvolumeclaim_status_phase{phase!=\"Bound\"})) or 0 * count(kube_persistentvolumeclaim_status_phase) or vector(-1)",
-              "legendFormat": "Volumes not bound"
+              "legendFormat": "Volumes not bound",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "I",
               "expr": "(count(certmanager_certificate_ready_status{condition!=\"True\"} == 1)) or 0 * count(certmanager_certificate_ready_status) or vector(-1)",
-              "legendFormat": "Certs not ready"
+              "legendFormat": "Certs not ready",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "J",
               "expr": "(sum(externalsecret_status_condition{condition=\"Ready\",status=\"False\"})) or 0 * count(externalsecret_status_condition) or vector(-1)",
-              "legendFormat": "Secrets not synced"
+              "legendFormat": "Secrets not synced",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "K",
               "expr": "(sum(kube_namespace_status_phase{phase=\"Terminating\"})) or 0 * count(kube_namespace_status_phase) or vector(-1)",
-              "legendFormat": "Namespaces stuck deleting"
+              "legendFormat": "Namespaces stuck deleting",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "L",
               "expr": "(round(sum(increase(controller_runtime_reconcile_errors_total{job=\"crossplane-metrics\"}[5m])))) or 0 * count(up{job=\"crossplane-metrics\"} == 1) or vector(-1)",
-              "legendFormat": "Crossplane errors"
+              "legendFormat": "Crossplane errors",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "M",
               "expr": "(ceil(sum(increase(circuit_breaker_opens_total[5m])))) or 0 * count(up{job=\"crossplane-metrics\"} == 1) or vector(-1)",
-              "legendFormat": "Circuit breaker trips"
+              "legendFormat": "Circuit breaker trips",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "N",
-              "expr": "(sum(homelab:security_needs_you:count) + sum(homelab:security_overdue:count)) or 0 * count(homelab:security_open:count) or vector(-1)",
-              "legendFormat": "Security fixes due"
+              "expr": "sum(homelab:security_needs_you:count) or vector(-1)",
+              "legendFormat": "Security to fix now",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "O",
               "expr": "(1 - max(max_over_time(probe_success{probe_group=\"internet\"}[2m]))) or vector(-1)",
-              "legendFormat": "Internet"
+              "legendFormat": "Internet",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "P",
               "expr": "(1 - min(max_over_time(probe_success{probe_group=\"aws-oidc\"}[5m]))) or vector(-1)",
-              "legendFormat": "AWS sign-in"
+              "legendFormat": "AWS sign-in",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "Q",
               "expr": "(1 - min(max_over_time(probe_success{probe_group=\"entra-oidc\"}[5m]))) or vector(-1)",
-              "legendFormat": "Entra sign-in"
+              "legendFormat": "Entra sign-in",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "R",
               "expr": "(1 - min(max_over_time(probe_success{probe_group=\"argocd-webhook\"}[15m]))) or vector(-1)",
-              "legendFormat": "Argo CD webhook"
+              "legendFormat": "Argo CD webhook",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "A",
+              "expr": "(count(ALERTS{alertstate=\"firing\",alertname!~\"Watchdog|InfoInhibitor|ArgoCDAppOutOfSync|ArgoCDAppDegraded|CertificateNotReady|NamespaceStuckTerminating|UpdateReadyToMerge|ProxmoxUpdatesWaiting|SecurityItemsOverdue|NodeRebootDue|AutoMergeBlocked|ExploitedCVERunning|CriticalCVEPublic\",audience!=\"workload\"})) or 0 * count(ALERTS) or vector(-1)",
+              "legendFormat": "Other alerts",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "Y",
               "expr": "count(ALERTS{alertstate=\"firing\",audience=\"workload\"}) or vector(0)",
-              "legendFormat": "Workload alerts"
+              "legendFormat": "Workload alerts",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "Z",
-              "expr": "homelab:security_open:count",
-              "legendFormat": "Security items open"
+              "expr": "sum(homelab:security_waiting:count) or vector(-1)",
+              "legendFormat": "Security fixes waiting",
+              "instant": true,
+              "range": false
             }
           ],
           "options": {
@@ -301,7 +262,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Cluster alerts"
+                  "options": "Other alerts"
                 },
                 "properties": [
                   {
@@ -361,6 +322,16 @@ data:
                         }
                       }
                     ]
+                  },
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "What is not ready",
+                        "url": "/d/homelab-orphans/orphaned-resources?viewPanel=panel-10",
+                        "targetBlank": false
+                      }
+                    ]
                   }
                 ]
               },
@@ -385,6 +356,16 @@ data:
                             "index": 1
                           }
                         }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "What is not ready",
+                        "url": "/d/homelab-orphans/orphaned-resources?viewPanel=panel-10",
+                        "targetBlank": false
                       }
                     ]
                   }
@@ -418,8 +399,8 @@ data:
                     "id": "links",
                     "value": [
                       {
-                        "title": "Pods by Node",
-                        "url": "/d/homelab-pods-by-node",
+                        "title": "What is not ready",
+                        "url": "/d/homelab-orphans/orphaned-resources?viewPanel=panel-10",
                         "targetBlank": false
                       }
                     ]
@@ -490,8 +471,8 @@ data:
                     "id": "links",
                     "value": [
                       {
-                        "title": "Pods by Node",
-                        "url": "/d/homelab-pods-by-node",
+                        "title": "What is not ready",
+                        "url": "/d/homelab-orphans/orphaned-resources?viewPanel=panel-10",
                         "targetBlank": false
                       }
                     ]
@@ -521,6 +502,16 @@ data:
                         }
                       }
                     ]
+                  },
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "What is not ready",
+                        "url": "/d/homelab-orphans/orphaned-resources?viewPanel=panel-10",
+                        "targetBlank": false
+                      }
+                    ]
                   }
                 ]
               },
@@ -545,6 +536,16 @@ data:
                             "index": 1
                           }
                         }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "What is not ready",
+                        "url": "/d/homelab-orphans/orphaned-resources?viewPanel=panel-10",
+                        "targetBlank": false
                       }
                     ]
                   }
@@ -609,6 +610,16 @@ data:
                         }
                       }
                     ]
+                  },
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "What is not ready",
+                        "url": "/d/homelab-orphans/orphaned-resources?viewPanel=panel-10",
+                        "targetBlank": false
+                      }
+                    ]
                   }
                 ]
               },
@@ -633,6 +644,16 @@ data:
                             "index": 1
                           }
                         }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Orphaned Resources",
+                        "url": "/d/homelab-orphans/orphaned-resources",
+                        "targetBlank": false
                       }
                     ]
                   }
@@ -721,7 +742,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Security fixes due"
+                  "options": "Security to fix now"
                 },
                 "properties": [
                   {
@@ -781,6 +802,16 @@ data:
                         }
                       }
                     ]
+                  },
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "When each check failed",
+                        "url": "/d/homelab-mbp/homelab?viewPanel=panel-22",
+                        "targetBlank": false
+                      }
+                    ]
                   }
                 ]
               },
@@ -809,6 +840,16 @@ data:
                             "index": 2
                           }
                         }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "When each check failed",
+                        "url": "/d/homelab-mbp/homelab?viewPanel=panel-22",
+                        "targetBlank": false
                       }
                     ]
                   }
@@ -881,6 +922,16 @@ data:
                         }
                       }
                     ]
+                  },
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Pushes Argo CD received",
+                        "url": "/d/homelab-platform/platform?viewPanel=panel-14",
+                        "targetBlank": false
+                      }
+                    ]
                   }
                 ]
               },
@@ -939,7 +990,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Security items open"
+                  "options": "Security fixes waiting"
                 },
                 "properties": [
                   {
@@ -949,6 +1000,10 @@ data:
                       "steps": [
                         {
                           "value": null,
+                          "color": "#5b6678"
+                        },
+                        {
+                          "value": 0,
                           "color": "#7dff2e"
                         },
                         {
@@ -989,7 +1044,8 @@ data:
                 ]
               }
             ]
-          }
+          },
+          "description": "Each problem shows in one tile. Other alerts counts the firing cluster alerts that no other tile covers."
         },
         {
           "id": 37,
@@ -1239,7 +1295,7 @@ data:
         {
           "id": 8,
           "type": "timeseries",
-          "title": "Cluster space reserved",
+          "title": "Worker space reserved",
           "gridPos": {
             "x": 18,
             "y": 7,
@@ -1400,7 +1456,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum by (vm)(label_replace(label_replace(kube_node_status_condition{condition=\"Ready\",status=\"true\"}, \"vm\", \"$1\", \"node\", \"(.*)\"), \"vm\", \"$1\", \"node\", \"workloads-(.*)\"))",
+              "expr": "sum by (vm, cluster, role)(label_replace(label_replace(label_replace(label_replace(kube_node_status_condition{condition=\"Ready\",status=\"true\"}, \"vm\", \"$1\", \"node\", \"(?:workloads-)?(.*)\"), \"cluster\", \"$1\", \"vm\", \"(.+)-(?:control-plane|worker)-.*\"), \"role\", \"control plane $1\", \"vm\", \".+-control-plane-(.*)\"), \"role\", \"worker $1\", \"vm\", \".+-worker-(.*)\"))",
               "legendFormat": "",
               "format": "table",
               "instant": true
@@ -1465,12 +1521,24 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "VM"
+                  "options": "Cluster"
                 },
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 260
+                    "value": 130
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Role"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 160
                   }
                 ]
               },
@@ -1519,7 +1587,7 @@ data:
                         },
                         {
                           "value": 1,
-                          "color": "#237a3b"
+                          "color": "#7dff2e"
                         }
                       ]
                     }
@@ -1758,6 +1826,16 @@ data:
               }
             },
             {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "vm"
+                  }
+                ]
+              }
+            },
+            {
               "id": "organize",
               "options": {
                 "excludeByName": {
@@ -1767,27 +1845,29 @@ data:
                   "Time 4": true,
                   "Time 5": true,
                   "Time 6": true,
-                  "Time": true
+                  "Time": true,
+                  "vm": true
                 },
                 "renameByName": {
-                  "vm": "VM",
                   "Value #A": "State",
                   "Value #B": "CPU",
                   "Value #C": "Memory",
                   "Value #D": "Disk",
                   "Value #E": "Pods",
-                  "Value #F": "Up for"
+                  "Value #F": "Up for",
+                  "cluster": "Cluster",
+                  "role": "Role"
+                },
+                "indexByName": {
+                  "cluster": 0,
+                  "role": 1,
+                  "Value #A": 2,
+                  "Value #B": 3,
+                  "Value #C": 4,
+                  "Value #D": 5,
+                  "Value #E": 6,
+                  "Value #F": 7
                 }
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "sort": [
-                  {
-                    "field": "VM"
-                  }
-                ]
               }
             }
           ]
@@ -3202,7 +3282,7 @@ data:
                   },
                   {
                     "value": 99.9,
-                    "color": "#237a3b"
+                    "color": "#7dff2e"
                   }
                 ]
               },

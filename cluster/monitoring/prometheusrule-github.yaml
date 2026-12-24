@@ -92,8 +92,9 @@ spec:
         # Blocked means a required check failed or never reported.
         # A check renamed in CI but not in branch protection never reports, so the PR waits forever.
         - alert: AutoMergeBlocked
-          expr: github_exporter_pr_open_blocked > 0
-          for: 12h
+          expr: max by (repo) (github_exporter_pr_open_blocked) > 0
+          # 2d: a blocked PR often clears by itself. The Security dashboard shows yellow until this fires.
+          for: 2d
           labels:
             audience: cluster
             severity: warning

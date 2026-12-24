@@ -44,7 +44,7 @@ data:
                   },
                   {
                     "value": 0,
-                    "color": "#237a3b"
+                    "color": "#7dff2e"
                   },
                   {
                     "color": "#ff3b4a",
@@ -52,13 +52,13 @@ data:
                   }
                 ]
               },
-              "unit": "suffix: to do",
+              "unit": "suffix: to fix now",
               "mappings": [
                 {
                   "type": "value",
                   "options": {
                     "0": {
-                      "text": "All clear",
+                      "text": "Nothing to fix now",
                       "index": 0
                     }
                   }
@@ -67,7 +67,7 @@ data:
               "noValue": "No reading"
             }
           },
-          "description": "Items only a person can clear: a node waiting on a reboot, auto-updates that stopped, a Proxmox, Talos or Kubernetes update to install, a Renovate PR stuck on a failing check, a running CVE that CISA lists as exploited, or anything automation has failed to fix in its window. 0 means nothing needs you.",
+          "description": "Things you can act on today. The red tiles beside this say which. An update still in its 7-day safety wait is not counted.",
           "gridPos": {
             "h": 4,
             "w": 5,
@@ -161,7 +161,7 @@ data:
                       "mode": "absolute",
                       "steps": [
                         {
-                          "color": "#237a3b",
+                          "color": "#7dff2e",
                           "value": 0
                         },
                         {
@@ -198,7 +198,7 @@ data:
                       "mode": "absolute",
                       "steps": [
                         {
-                          "color": "#237a3b",
+                          "color": "#7dff2e",
                           "value": 0
                         },
                         {
@@ -235,7 +235,7 @@ data:
                       "mode": "absolute",
                       "steps": [
                         {
-                          "color": "#237a3b",
+                          "color": "#7dff2e",
                           "value": 0
                         },
                         {
@@ -290,7 +290,7 @@ data:
                       "mode": "absolute",
                       "steps": [
                         {
-                          "color": "#237a3b",
+                          "color": "#7dff2e",
                           "value": 0
                         },
                         {
@@ -1185,7 +1185,7 @@ data:
           "type": "table"
         },
         {
-          "description": "Updates Renovate has found and holds until their wait ends. Most wait 7 days. A CVE fix in source code waits 3 days.\nEach opens its own PR when the hold ends. To open one now, tick its box on the repo's Dependency Dashboard.\nThe waits are in SECURITY.md.",
+          "description": "New releases held back on purpose. A hijacked or broken release (a supply chain attack) is usually pulled within a week.\nMost wait 7 days. A CVE fix in source code waits 3 days.\nEach opens its own PR when the wait ends. To open one now, tick its box on the repo's Dependency Dashboard.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -1267,7 +1267,7 @@ data:
               "refId": "A"
             }
           ],
-          "title": "Updates Found: Waiting Out Renovate's Hold",
+          "title": "Updates in the 7-Day Safety Wait",
           "transformations": [
             {
               "id": "organize",
@@ -1670,7 +1670,7 @@ data:
                 "uid": "prometheus"
               },
               "refId": "B",
-              "expr": "sum(count(count by (image_repository, vuln_id) (homelab:public_vulnerability:info{fixed_version!=\"\", vuln_score=~\"9.*|10.*\"} or homelab:public_vulnerability:info{fixed_version!=\"\", vuln_score=\"\", severity=\"Critical\"})) or vector(0)) or vector(-1)",
+              "expr": "sum(homelab:security_open_critical_public:count) or vector(-1)",
               "legendFormat": "Critical, public sites",
               "instant": true
             },
@@ -1700,8 +1700,8 @@ data:
                 "uid": "prometheus"
               },
               "refId": "J",
-              "expr": "count(max by (update) (github_exporter_renovate_pending{update=~\".*(siderolabs/talos|kubernetes/kubernetes) .*\"})) or 0 * count(github_exporter_renovate_pending) or vector(-1)",
-              "legendFormat": "Talos, K8s updates",
+              "expr": "sum(homelab:security_open_prs_to_merge:count) or vector(-1)",
+              "legendFormat": "PRs to merge",
               "instant": true
             },
             {
@@ -1720,8 +1720,8 @@ data:
                 "uid": "prometheus"
               },
               "refId": "E",
-              "expr": "sum(homelab:security_open_renovate_blocked:count) or vector(-1)",
-              "legendFormat": "PRs blocked",
+              "expr": "label_replace(sum(homelab:security_overdue_renovate_blocked:count) > 0, \"tile\", \"PRs blocked 2+ days\", \"\", \"\") or on() label_replace(sum(homelab:security_open_renovate_blocked:count) or vector(-1), \"tile\", \"PRs blocked\", \"\", \"\")",
+              "legendFormat": "{{tile}}",
               "instant": true
             },
             {
@@ -1730,8 +1730,8 @@ data:
                 "uid": "prometheus"
               },
               "refId": "F",
-              "expr": "sum(homelab:security_overdue:count) or vector(-1)",
-              "legendFormat": "Overdue",
+              "expr": "sum(homelab:security_overdue_node_updates:count) or vector(-1)",
+              "legendFormat": "Debian updates late",
               "instant": true
             },
             {
@@ -1973,7 +1973,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Talos, K8s updates"
+                  "options": "PRs to merge"
                 },
                 "properties": [
                   {
@@ -2104,6 +2104,53 @@ data:
                         },
                         {
                           "value": 1,
+                          "color": "#ffb300"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "PRs blocked 2+ days"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "no reading",
+                            "color": "#5b6678",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#5b6678"
+                        },
+                        {
+                          "value": 0,
+                          "color": "#7dff2e"
+                        },
+                        {
+                          "value": 1,
                           "color": "#ff3b4a"
                         }
                       ]
@@ -2114,7 +2161,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Overdue"
+                  "options": "Debian updates late"
                 },
                 "properties": [
                   {
@@ -2259,7 +2306,7 @@ data:
             ]
           },
           "id": 26,
-          "description": "Red needs you. Exploited means CISA lists the CVE as used in real attacks. Critical means scored 9 or higher, with a fix. Overdue is what automation should have fixed by now. Containers checked is the share whose packages Trivy can read. Proxmox, Talos and Kubernetes updates never install on their own, so each one needs you."
+          "description": "Red means act now.\nExploited: CISA lists the CVE as used in real attacks.\nCritical: scores 9 or higher, and a fix exists.\nPRs to merge: homelab updates, such as Talos, that finished the 7-day safety wait and need your merge.\nPRs blocked: a failing check stops the merge. Yellow often clears by itself. Red after 2 days.\nDebian updates late: nodes with a security update that has waited 3 days. The Nodes table shows which.\nContainers checked: the share whose packages Trivy can read."
         },
         {
           "type": "stat",
@@ -2301,8 +2348,8 @@ data:
                 "uid": "prometheus"
               },
               "refId": "C",
-              "expr": "sum(homelab:security_waiting:count) or vector(-1)",
-              "legendFormat": "Waiting on others",
+              "expr": "count(max by (repo, update) (github_exporter_renovate_pending)) or 0 * count(github_exporter_pr_open) or vector(-1)",
+              "legendFormat": "Updates in 7-day safety wait",
               "instant": true
             },
             {
@@ -2421,7 +2468,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Waiting on others"
+                  "options": "Updates in 7-day safety wait"
                 },
                 "properties": [
                   {
@@ -2548,7 +2595,7 @@ data:
             ]
           },
           "id": 27,
-          "description": "Nothing here needs you. Waiting on others clears by itself, when an image is rebuilt or Renovate finishes its 7-day hold. Oldest and average look back 30 days."
+          "description": "Nothing to do here.\nUpdates in 7-day safety wait: new releases held back on purpose. A hijacked or broken release is usually pulled within a week.\nCritical CVEs with a fix: waiting for the image to be rebuilt.\nOldest and average: look back 30 days."
         }
       ],
       "preload": false,
