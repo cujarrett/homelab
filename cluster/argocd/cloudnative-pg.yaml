@@ -1,0 +1,35 @@
+# CloudNativePG operator. It runs the Postgres behind every private-cloud Sql.
+# Goes in cluster/argocd/ of whichever cluster runs platform/sql.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cloudnative-pg
+  namespace: argocd
+spec:
+  project: cluster
+  source:
+    repoURL: https://cloudnative-pg.io/charts
+    chart: cloudnative-pg
+    targetRevision: 0.30.0
+    helm:
+      releaseName: cloudnative-pg
+      values: |
+        # The memory figures from the operator's own release manifest.
+        resources:
+          requests:
+            cpu: 25m
+            memory: 100Mi
+          limits:
+            memory: 200Mi
+  destination:
+    server: https://kubernetes.default.svc
+    # No istio-injection label here. The API server calls the operator's webhook from outside the mesh.
+    namespace: cnpg-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # The Cluster CRD is too large for a client-side apply.
+      - ServerSideApply=true
