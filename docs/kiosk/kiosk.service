@@ -16,7 +16,8 @@ UtmpIdentifier=tty7
 UtmpMode=user
 ExecStartPre=+/usr/bin/chvt 7
 # Each start takes the script from main. If GitHub is unreachable, the last copy runs.
-ExecStartPre=-/usr/bin/curl -sSf -m 20 -o /home/kiosk/kiosk-browser https://raw.githubusercontent.com/cujarrett/homelab/main/docs/kiosk/kiosk-browser
+# GitHub's API caches a file for up to a minute. Its raw file URLs can lag by five.
+ExecStartPre=-/usr/bin/curl -sSf -m 20 -H "Accept: application/vnd.github.raw" -o /home/kiosk/kiosk-browser https://api.github.com/repos/cujarrett/homelab/contents/docs/kiosk/kiosk-browser
 ExecStart=/usr/bin/cage -s -- /bin/sh /home/kiosk/kiosk-browser
 Restart=always
 RestartSec=5
