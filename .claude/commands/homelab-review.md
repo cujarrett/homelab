@@ -31,7 +31,7 @@ Every security finding names one.
 - Guest: clicks in Launchpad. `launchpad-api` sets every field and size of a guest XR.
 - Tenant team: writes XR fields in its own workspace. Today that is the owner.
 - Workload: code running in a pod, inside the mesh.
-- Internet attacker: reaches only the public sites, through the Cloudflare tunnel. Assume automated scans and floods.
+- Internet attacker: reaches only the public sites, through the Cloudflare tunnel. Assume floods, scans and AI attack tools such as ARTEX.
 - CVE attacker: exploits a flaw in an image, chart or node before the patch lands here.
 - Person in the house: on the home network by Wi-Fi or cable, or standing at the rack.
 
@@ -42,7 +42,8 @@ Delete a line when the thing it covers leaves the code.
 - No quota or replica caps: launchpad-api fixes guest sizes, and slots cap the count.
 - DB passwords from the XR UID: the mesh lets only the bound app reach the database.
 - xrs ApplicationSet can cascade-delete: only WordPress holds data, its volumes are retain, and a revert restores the rest.
-- One Longhorn copy, no backup target: every worker shares node 1's drive until node 2 arrives, and WordPress was backed up by script before the Pi wipe.
+- `slo` on Api and GraphApi, set by nobody: every Api gets the default targets, and the field is there for the first app that needs its own.
+- Two Longhorn copies on one drive: every worker shares node 1's drive until node 2 arrives.
 - Ready stays hard-coded on Topic, Subscription, FederatedGraph and the held Api Deployment: kept small on purpose.
 - Public-cloud Sql and Cache: the owner keeps the public cloud flavors. Their IAM scope is still fair game.
 - Spa userAuth and entraApp: unused, kept as a proof of concept for Launchpad.

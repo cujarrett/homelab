@@ -10,7 +10,7 @@ Runs an API server, such as Go, Node or GraphQL. It binds to data resources and 
 | Service | always | Port 80 to the container `port`. Metrics on `metricsPort`, scraped by Prometheus. |
 | Route | `host` is set | HTTPS on `host`. A public host allows 60 requests a minute on average, burst of 20, per client IP. Every response carries `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` and `X-Frame-Options: DENY`, so a browser renders no page from this host. |
 | Cache | `cache.enabled` is true | Created and deleted with this Api. |
-| Service targets | always | One for requests that succeed and one for response time. The Namespace Overview dashboard shows both. |
+| Service targets | always | One for requests that succeed and one for response time. The Workload dashboard shows both. |
 | Connection policy | always | Lets through only declared traffic. See [Platform Connections](../docs/connections.md). |
 | Entra identity | an interface sets `auth: workload` or `auth: user`, this API consumes another app, or it sets a `private-cloud` `workflowSpaceRef` | An Entra identity for this Api. See [App Configuration](../docs/app-configuration.md). |
 

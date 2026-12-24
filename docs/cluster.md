@@ -172,10 +172,10 @@ Each uses `local-lab-ca-issuer` (a self-signed CA), with TLS on Traefik's `webse
 
 ### How clients resolve
 
-DHCP on both VLANs hands out AdGuard at `192.168.10.53`, so AdGuard filters and logs every client. Check with `scutil --dns` on a Mac.
+AdGuard at `192.168.10.53` answers VLAN 10 and devices on Tailscale. Check with `scutil --dns` on a Mac.
 
-- Default network: `1.1.1.1` is the backup, so the internet still works when AdGuard is down.
-- Off network: Tailscale split DNS sends `local.lab` to AdGuard.
+- Home network: it uses public DNS. The router keeps it out of VLAN 10.
+- Tailscale: split DNS sends `local.lab` to AdGuard.
 - Talos VMs: they ask the UDR7, so a cluster never depends on its own AdGuard to pull images.
 
 ### Public
