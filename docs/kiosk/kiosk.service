@@ -15,7 +15,9 @@ StandardInput=tty-fail
 UtmpIdentifier=tty7
 UtmpMode=user
 ExecStartPre=+/usr/bin/chvt 7
-ExecStart=/usr/bin/cage -s -- /usr/local/bin/kiosk-browser
+# Each start takes the script from main. If GitHub is unreachable, the last copy runs.
+ExecStartPre=-/usr/bin/curl -sSf -m 20 -o /home/kiosk/kiosk-browser https://raw.githubusercontent.com/cujarrett/homelab/main/docs/kiosk/kiosk-browser
+ExecStart=/usr/bin/cage -s -- /bin/sh /home/kiosk/kiosk-browser
 Restart=always
 RestartSec=5
 
