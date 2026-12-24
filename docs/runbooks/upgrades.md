@@ -2,7 +2,7 @@
 
 Renovate opens a PR when Talos or Kubernetes has a new release. It bumps the version in [common.yaml](../../talos/workloads-prod-a/common.yaml). Run the pre-flight before merging, then follow the matching section below.
 
-- **Talos:** the installer image tag, and the version in [talos-upgrade.yaml](../../cluster/tuppr/talos-upgrade.yaml). Merging reboots the nodes that file selects.
+- **Talos:** the installer image tag, and the version in [talos-upgrade.yaml](../../cluster/tuppr/talos-upgrade.yaml). Merging reboots every node, one at a time.
 - **Kubernetes:** the `--kubernetes-version` in the `gen config` comment. No node reboots.
 
 ## Pre-flight
@@ -19,7 +19,7 @@ kubectl get applications.argoproj.io -A
 
 ## Talos
 
-After the merge, tuppr upgrades the selected nodes one at a time. Before each one, it waits until the nodes, etcd and every Longhorn volume are healthy. Follow it, then run [Verification](#verification):
+After the merge, tuppr upgrades every node, one at a time. Before each one, it waits until the nodes, etcd and every Longhorn volume are healthy. Follow it, then run [Verification](#verification):
 
 ```bash
 kubectl get talosupgrade -w
@@ -33,7 +33,7 @@ kubectl annotate talosupgrade workloads-prod-a tuppr.home-operations.com/suspend
 
 ### By hand
 
-For nodes tuppr does not select, or when tuppr is down. Use the image line from [common.yaml](../../talos/workloads-prod-a/common.yaml). It keeps the Image Factory extensions: gVisor, qemu-guest-agent and Longhorn's tools.
+For when tuppr is down. Use the image line from [common.yaml](../../talos/workloads-prod-a/common.yaml). It keeps the Image Factory extensions: gVisor, qemu-guest-agent and Longhorn's tools.
 
 ```bash
 export IMAGE=$(grep -o 'factory.talos.dev/metal-installer/[^ ]*' talos/workloads-prod-a/common.yaml)

@@ -1,4 +1,4 @@
-# tuppr moves the selected nodes to this version, one at a time.
+# tuppr moves every node to this version, one at a time.
 # Renovate bumps it in the same PR as the installer image in talos/workloads-prod-a/common.yaml.
 apiVersion: tuppr.home-operations.com/v1alpha1
 kind: TalosUpgrade
@@ -11,18 +11,15 @@ spec:
   talos:
     # renovate: datasource=github-releases depName=siderolabs/talos
     version: v1.15.0
-  # The first upgrade proves itself on one worker. Without a selector, tuppr upgrades every node.
-  nodeSelector:
-    matchLabels:
-      kubernetes.io/hostname: workloads-prod-a-worker-1
   policy:
     # Two workers can't hold a drained third's pods.
     # See docs/postmortems/postmortem-node-reboot-drain-outage.md.
     nodrain: true
   # Checked before each node. A volume missing a copy goes down if the other copy's node reboots.
+  # Volumes still attaching or detaching after a reboot hold the next node back too.
   healthChecks:
     - apiVersion: longhorn.io/v1beta2
       kind: Volume
       namespace: longhorn-system
-      expr: status.state != "attached" || status.robustness == "healthy"
+      expr: status.state == "detached" || status.robustness == "healthy"
       description: every attached Longhorn volume is healthy
