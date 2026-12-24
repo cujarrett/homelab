@@ -11,5 +11,6 @@ chromium --ozone-platform=wayland --noerrdialogs --disable-infobars --kiosk --in
 
 # Traefik's plain white error page never reloads itself.
 # Exiting makes systemd start this script again, which waits for Grafana.
-while kill -0 $! 2>/dev/null && healthy; do sleep 10; done
+# One failed check can be a network blip, so it takes two in a row.
+while kill -0 $! 2>/dev/null && { healthy || { sleep 5; healthy; }; }; do sleep 10; done
 kill $! 2>/dev/null
