@@ -1,0 +1,55 @@
+# tuppr upgrades Talos when a merged PR changes the version in cluster/tuppr.
+# The Talos API gives this namespace admin on every node, so only tuppr runs here.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tuppr
+  namespace: argocd
+spec:
+  project: cluster
+  sources:
+    - repoURL: ghcr.io/home-operations/charts
+      chart: tuppr
+      targetRevision: 0.5.16
+      helm:
+        releaseName: tuppr
+        values: |
+          resources:
+            requests: {cpu: 10m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          rbac:
+            # The chart's default reads everything, Secrets included.
+            # The health check in cluster/tuppr reads only Longhorn volumes.
+            healthCheckRules:
+              - apiGroups: [longhorn.io]
+                resources: [volumes]
+                verbs: [get, list, watch]
+          monitoring:
+            serviceMonitor:
+              enabled: true
+              labels:
+                release: monitoring
+            prometheusRule:
+              enabled: true
+              labels:
+                release: monitoring
+              additionalRuleLabels:
+                audience: cluster
+    - repoURL: https://github.com/cujarrett/homelab.git
+      targetRevision: main
+      path: cluster/tuppr
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: system-upgrade
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: restricted
+        pod-security.kubernetes.io/warn: restricted
+        pod-security.kubernetes.io/audit: restricted
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
