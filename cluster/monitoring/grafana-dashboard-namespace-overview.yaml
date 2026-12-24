@@ -300,6 +300,398 @@ data:
           "type": "stat"
         },
         {
+          "description": "One row per API, over the last 28 days. Failures left and Slow requests left show how much of the allowance remains. At 0% the API has missed its target. The response time target is 95% of requests.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#f2f2ec"
+              },
+              "custom": {
+                "align": "left",
+                "cellOptions": {
+                  "type": "auto"
+                }
+              },
+              "noValue": "No data yet"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Requests that worked"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percentunit"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 2
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Worked target"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percentunit"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Failures left"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percentunit"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  },
+                  {
+                    "id": "min",
+                    "value": 0
+                  },
+                  {
+                    "id": "max",
+                    "value": 1
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 150
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "thresholds"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#ff3b4a"
+                        },
+                        {
+                          "value": 0.0001,
+                          "color": "#ffb300"
+                        },
+                        {
+                          "value": 0.25,
+                          "color": "#7dff2e"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "gauge",
+                      "mode": "basic",
+                      "valueDisplayMode": "text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Requests fast enough"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percentunit"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Fast enough means under"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "ms"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Slow requests left"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percentunit"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  },
+                  {
+                    "id": "min",
+                    "value": 0
+                  },
+                  {
+                    "id": "max",
+                    "value": 1
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 160
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "thresholds"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#ff3b4a"
+                        },
+                        {
+                          "value": 0.0001,
+                          "color": "#ffb300"
+                        },
+                        {
+                          "value": 0.25,
+                          "color": "#7dff2e"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "gauge",
+                      "mode": "basic",
+                      "valueDisplayMode": "text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "95% faster than, this week"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "ms"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Last week"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "ms"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 24,
+            "x": 0,
+            "y": 3
+          },
+          "id": 16,
+          "options": {
+            "cellHeight": "sm",
+            "showHeader": true,
+            "sortBy": [],
+            "enablePagination": true
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "A",
+              "expr": "max by (api) (api:availability:ratio28d{namespace=\"$namespace\"})",
+              "legendFormat": "",
+              "format": "table",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "B",
+              "expr": "max by (api) (api:availability:target{namespace=\"$namespace\"})",
+              "legendFormat": "",
+              "format": "table",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "C",
+              "expr": "clamp_min(1 - (1 - max by (api) (api:availability:ratio28d{namespace=\"$namespace\"})) / (1 - max by (api) (api:availability:target{namespace=\"$namespace\"})), 0)",
+              "legendFormat": "",
+              "format": "table",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "D",
+              "expr": "max by (api) (api:latency:ratio28d{namespace=\"$namespace\"})",
+              "legendFormat": "",
+              "format": "table",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "E",
+              "expr": "max by (api) (api:latency:target_ms{namespace=\"$namespace\"})",
+              "legendFormat": "",
+              "format": "table",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "F",
+              "expr": "clamp_min(1 - (1 - max by (api) (api:latency:ratio28d{namespace=\"$namespace\"})) / (1 - 0.95), 0)",
+              "legendFormat": "",
+              "format": "table",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "G",
+              "expr": "max by (api) (api:latency_ms:p95_7d{namespace=\"$namespace\"})",
+              "legendFormat": "",
+              "format": "table",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "H",
+              "expr": "max by (api) (api:latency_ms:p95_7d{namespace=\"$namespace\"} offset 7d)",
+              "legendFormat": "",
+              "format": "table",
+              "instant": true
+            }
+          ],
+          "title": "Is each API meeting its targets?",
+          "transformations": [
+            {
+              "id": "joinByField",
+              "options": {
+                "byField": "api",
+                "mode": "outer"
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "Time 1": true,
+                  "Time 2": true,
+                  "Time 3": true,
+                  "Time 4": true,
+                  "Time 5": true,
+                  "Time 6": true,
+                  "Time 7": true,
+                  "Time 8": true
+                },
+                "indexByName": {
+                  "api": 0,
+                  "Value #A": 1,
+                  "Value #B": 2,
+                  "Value #C": 3,
+                  "Value #D": 4,
+                  "Value #E": 5,
+                  "Value #F": 6,
+                  "Value #G": 7,
+                  "Value #H": 8
+                },
+                "renameByName": {
+                  "api": "API",
+                  "Value #A": "Requests that worked",
+                  "Value #B": "Worked target",
+                  "Value #C": "Failures left",
+                  "Value #D": "Requests fast enough",
+                  "Value #E": "Fast enough means under",
+                  "Value #F": "Slow requests left",
+                  "Value #G": "95% faster than, this week",
+                  "Value #H": "Last week"
+                }
+              }
+            }
+          ],
+          "type": "table"
+        },
+        {
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -395,7 +787,7 @@ data:
             "h": 7,
             "w": 8,
             "x": 0,
-            "y": 12
+            "y": 18
           },
           "id": 7,
           "options": {
@@ -454,7 +846,7 @@ data:
                   }
                 ]
               },
-              "unit": "s"
+              "unit": "ms"
             },
             "overrides": [
               {
@@ -508,7 +900,7 @@ data:
             "h": 7,
             "w": 8,
             "x": 8,
-            "y": 12
+            "y": 18
           },
           "id": 8,
           "options": {
@@ -532,23 +924,24 @@ data:
           },
           "targets": [
             {
-              "expr": "histogram_quantile(0.50, sum(rate(traefik_service_request_duration_seconds_bucket{exported_service=~\"(.*-svc-)?$namespace-.*\"}[5m])) by (le))",
+              "expr": "histogram_quantile(0.50, sum(rate(istio_request_duration_milliseconds_bucket{reporter=\"destination\",destination_workload_namespace=\"$namespace\",request_class=~\"app|unknown\"}[$__rate_interval])) by (le))",
               "legendFormat": "p50",
               "refId": "A"
             },
             {
-              "expr": "histogram_quantile(0.95, sum(rate(traefik_service_request_duration_seconds_bucket{exported_service=~\"(.*-svc-)?$namespace-.*\"}[5m])) by (le))",
+              "expr": "histogram_quantile(0.95, sum(rate(istio_request_duration_milliseconds_bucket{reporter=\"destination\",destination_workload_namespace=\"$namespace\",request_class=~\"app|unknown\"}[$__rate_interval])) by (le))",
               "legendFormat": "p95",
               "refId": "B"
             },
             {
-              "expr": "histogram_quantile(0.99, sum(rate(traefik_service_request_duration_seconds_bucket{exported_service=~\"(.*-svc-)?$namespace-.*\"}[5m])) by (le))",
+              "expr": "histogram_quantile(0.99, sum(rate(istio_request_duration_milliseconds_bucket{reporter=\"destination\",destination_workload_namespace=\"$namespace\",request_class=~\"app|unknown\"}[$__rate_interval])) by (le))",
               "legendFormat": "p99",
               "refId": "C"
             }
           ],
           "title": "Response time, slowest 50%, 5% and 1%",
-          "type": "timeseries"
+          "type": "timeseries",
+          "description": "Measured at each app, so calls between apps count too. Metric scrapes and live streams are left out."
         },
         {
           "fieldConfig": {
@@ -624,7 +1017,7 @@ data:
             "h": 7,
             "w": 8,
             "x": 16,
-            "y": 12
+            "y": 18
           },
           "id": 9,
           "options": {
@@ -750,7 +1143,7 @@ data:
             "h": 9,
             "w": 12,
             "x": 12,
-            "y": 19
+            "y": 25
           },
           "id": 10,
           "options": {
@@ -1107,7 +1500,7 @@ data:
             "h": 9,
             "w": 24,
             "x": 0,
-            "y": 3
+            "y": 9
           },
           "id": 12,
           "options": {
@@ -1288,7 +1681,7 @@ data:
             "h": 9,
             "w": 12,
             "x": 0,
-            "y": 19
+            "y": 25
           },
           "id": 15,
           "options": {

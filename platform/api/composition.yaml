@@ -990,6 +990,67 @@ spec:
                     - sourceLabels: [__name__]
                       regex: "go_.*|process_.*|promhttp_.*"
                       action: drop
+            ---
+            # --- Service targets ---
+            # Every Api gets these, so there is no off switch.
+            # request_class comes from the mesh Telemetry in cluster/monitoring/istio-blocked-calls.yaml.
+            {{- $slo := $xr.spec.parameters.slo | default dict }}
+            {{- $mesh := printf "reporter=\"destination\", destination_workload_namespace=\"%s\", destination_workload=\"%s\"" $ns $name }}
+            {{- $appRequests := printf "%s, request_class=~\"app|unknown\"" $mesh }}
+            {{- $scrapes := printf "%s, request_class=\"scrape\"" $mesh }}
+            {{- $up := printf "up{namespace=\"%s\", job=\"%s\"}" $ns $name }}
+            {{- $latencyMs := $slo.latencyMs | default 250 | int }}
+            apiVersion: monitoring.coreos.com/v1
+            kind: PrometheusRule
+            metadata:
+              name: {{ $name }}-slo
+              namespace: {{ $ns }}
+              labels:
+                release: monitoring
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: slo-rules
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              groups:
+                - name: {{ $ns }}-{{ $name }}-slo
+                  interval: 5m
+                  rules:
+                    - record: api:availability:target
+                      expr: vector({{ $slo.availability | default 99.5 }} / 100)
+                      labels: &api { namespace: {{ $ns }}, api: {{ $name }} }
+                    # Each scrape counts as one request, and a failed scrape as one failure.
+                    # A stopped pod serves no requests, so only the scrape shows it was down.
+                    - record: api:availability:ratio28d
+                      expr: |
+                        (
+                          (sum(increase(istio_requests_total{ {{- $appRequests }}, response_code!~"5.."}[28d])) or vector(0))
+                          + sum(sum_over_time({{ $up }}[28d]))
+                        )
+                        /
+                        (
+                          (sum(increase(istio_requests_total{ {{- $appRequests }}}[28d])) or vector(0))
+                          + sum(count_over_time({{ $up }}[28d]))
+                        )
+                      labels: *api
+                    - record: api:latency:target_ms
+                      expr: vector({{ $latencyMs }})
+                      labels: *api
+                    # An Api nobody called is measured on its scrapes, so an exporter has a number too.
+                    - record: api:latency:ratio28d
+                      expr: |
+                        sum(increase(istio_request_duration_milliseconds_bucket{ {{- $appRequests }}, le="{{ $latencyMs }}.0"}[28d]))
+                          / (sum(increase(istio_request_duration_milliseconds_count{ {{- $appRequests }}}[28d])) > 0)
+                        or
+                        sum(increase(istio_request_duration_milliseconds_bucket{ {{- $scrapes }}, le="{{ $latencyMs }}.0"}[28d]))
+                          / (sum(increase(istio_request_duration_milliseconds_count{ {{- $scrapes }}}[28d])) > 0)
+                      labels: *api
+                    # The number to compare week by week.
+                    - record: api:latency_ms:p95_7d
+                      expr: |
+                        histogram_quantile(0.95, sum by (le) (increase(istio_request_duration_milliseconds_bucket{ {{- $appRequests }}}[7d]))) > 0
+                        or
+                        histogram_quantile(0.95, sum by (le) (increase(istio_request_duration_milliseconds_bucket{ {{- $scrapes }}}[7d]))) > 0
+                      labels: *api
             {{- if $host }}
             {{- /* Internal hosts stay off the rate limiter, see the Middleware comment below. */ -}}
             {{- $isPublic := not (hasSuffix ".local.lab" $host) }}

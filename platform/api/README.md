@@ -10,6 +10,7 @@ Runs an API server, such as Go, Node or GraphQL. It binds to data resources and 
 | Service | always | Port 80 to the container `port`. Metrics on `metricsPort`, scraped by Prometheus. |
 | Route | `host` is set | HTTPS on `host`. A public host allows 60 requests a minute on average, burst of 20, per client IP. Every response carries `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` and `X-Frame-Options: DENY`, so a browser renders no page from this host. |
 | Cache | `cache.enabled` is true | Created and deleted with this Api. |
+| Service targets | always | One for requests that succeed and one for response time. The Namespace Overview dashboard shows both. |
 | Connection policy | always | Lets through only declared traffic. See [Platform Connections](../docs/connections.md). |
 | Entra identity | an interface sets `auth: workload` or `auth: user`, this API consumes another app, or it sets a `private-cloud` `workflowSpaceRef` | An Entra identity for this Api. See [App Configuration](../docs/app-configuration.md). |
 
@@ -48,6 +49,8 @@ The connection policy works like this.
 | `subscriptionRef.name` | no | - | `Subscription` this API consumes from. Injects `NATS_URL` and `NATS_CONSUMER`. |
 | `workflowSpaceRef.name` | no | - | `WorkflowSpace` in this namespace. Grants access and injects `TEMPORAL_ADDRESS`, `TEMPORAL_NAMESPACE` and `TEMPORAL_TOKEN_SCOPE`. See [WorkflowSpace](../workflow-space/README.md). |
 | `workflowSpaceRef.backend` | no | `private-cloud` | Must match the `WorkflowSpace` backend. `public-cloud` injects `TEMPORAL_TLS_CERT` and `TEMPORAL_TLS_KEY` instead of `TEMPORAL_TOKEN_SCOPE`. See [WorkflowSpace → public-cloud](../workflow-space/README.md#public-cloud). |
+| `slo.availability` | no | `99.5` | Percent of requests that must succeed over 28 days. Health checks count, so downtime with no visitors still shows. |
+| `slo.latencyMs` | no | `250` | 95% of requests must finish within this many milliseconds, over 28 days. One of `25`, `50`, `100`, `250`, `500`, `1000`, `2500`. |
 | `provides` | no | - | Interfaces this API exposes and who may call each. Without it, no call gets in. Each entry needs `name`, `auth` and `allowedCallers`. Each caller needs `namespace` and `app`. |
 | `provides[].auth` | yes | - | What a caller must prove. `mesh`: workload identity alone, no token. `workload`: an Entra app role in the `roles` claim. `user`: a delegated scope in `scp`, as on-behalf-of produces. |
 | `consumes` | no | - | Every destination this API calls, including its own namespace. Its own `Cache` is allowed automatically. Each entry sets exactly one of `host` (off-platform DNS name), `address` (bare IPv4, such as a LAN device), `app` plus `namespace` (on-platform), or `entraApp` (an outside registration, with `appIdUri`, `role` and `host`). `port` and `protocol` apply to `host` and `address`. A private `address` or an in-cluster service `host` needs the platform team to allow it first. A `host` that resolves to a private address reaches nothing. |

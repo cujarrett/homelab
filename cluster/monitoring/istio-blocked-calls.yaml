@@ -1,4 +1,6 @@
-# Every sidecar logs the calls it blocks, and nothing else. AppCalledBlockedHost reads them.
+# Mesh-wide telemetry. Istio allows one of these, so logs and metrics share it.
+#
+# Logs: every sidecar logs the calls it blocks, and nothing else. AppCalledBlockedHost reads them.
 # BlackHoleCluster: a blocked TLS or TCP call.
 # block_all: a blocked plain HTTP call.
 apiVersion: telemetry.istio.io/v1
@@ -12,3 +14,22 @@ spec:
     - providers: [{ name: envoy }]
       filter:
         expression: 'xds.cluster_name == "BlackHoleCluster" || xds.route_name == "block_all"'
+  # Metrics: request_class says what kind of request it was. The Api service targets read it.
+  # scrape: Prometheus reading /metrics.
+  # stream: a live connection held open for minutes, so its length is not a response time.
+  # app: everything else.
+  metrics:
+    - providers: [{ name: prometheus }]
+      overrides:
+        - match: { metric: REQUEST_COUNT, mode: SERVER }
+          tagOverrides:
+            request_class:
+              value: &requestClass >-
+                request.url_path == "/metrics" ? "scrape" :
+                (("content-type" in response.headers) &&
+                response.headers["content-type"].startsWith("text/event-stream")) ? "stream" :
+                "app"
+        - match: { metric: REQUEST_DURATION, mode: SERVER }
+          tagOverrides:
+            request_class:
+              value: *requestClass

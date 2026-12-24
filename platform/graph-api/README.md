@@ -17,6 +17,8 @@ A change that breaks composition is refused. The router keeps serving the last g
 | `image` | yes | - | Container image, pinned by digest. Managed by CI. |
 | `size` | no | `sm` | Compute tier. `xs`, `sm`, `md` or `lg`. |
 | `replicas` | no | `1` | Number of subgraph replicas. |
+| `slo.availability` | no | `99.5` | Percent of requests that must succeed over 28 days. |
+| `slo.latencyMs` | no | `250` | 95% of requests must finish within this many milliseconds, over 28 days. |
 
 The image must follow these fixed conventions. None of them is a field.
 
