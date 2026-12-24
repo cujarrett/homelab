@@ -14,6 +14,7 @@
 - **Break long YAML values onto short lines.** Use a `>-` block with one list item or clause per line, so a diff shows what changed.
 - **Use `k` in commands shown in chat.** Doc files use `kubectl`.
 - **Run `kubectl` and `k` directly in the terminal.** The local machine has Tailscale and a kubeconfig. Never wrap them in `ssh pi@...`.
+- **Never let a command print a Talos machine config or a Secret's value.** `talosctl patch mc --dry-run`, `talosctl get mc` and `talosctl rotate-ca` all print private keys. Send the output to a file only you can read, and show only lines that hold no secret.
 - **When debugging, show each command inline as you run it,** with what it does and why. The user is learning the workflow.
 - **After changing XRDs or Compositions, remind the user to sync `platform-definitions`** with `argocd app sync platform-definitions --grpc-web`.
 - **Use `foo`, `bar` or `baz` as placeholder names in platform READMEs and XRD examples.** Never put a real instance name, such as `nms-events` or `mattjarrett-com`, in `platform/*/README.md` or in `platform/*/xrd.yaml` description fields.
