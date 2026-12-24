@@ -176,43 +176,6 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Proxmox updates"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "color-background",
-                      "mode": "basic"
-                    }
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "thresholds"
-                    }
-                  },
-                  {
-                    "id": "thresholds",
-                    "value": {
-                      "mode": "absolute",
-                      "steps": [
-                        {
-                          "color": "#7dff2e",
-                          "value": 0
-                        },
-                        {
-                          "color": "#ffb300",
-                          "value": 1
-                        }
-                      ]
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
                   "options": "Reboot needed"
                 },
                 "properties": [
@@ -393,7 +356,7 @@ data:
             }
           ],
           "type": "table",
-          "description": "Debian updates install daily on their own. Proxmox updates wait for you."
+          "description": "Debian updates install daily. Proxmox updates install after 7 days, or the same day when a security advisory names the fix. A reboot happens at 3am."
         },
         {
           "fieldConfig": {
@@ -1983,16 +1946,6 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "refId": "I",
-              "expr": "sum(node_manual_updates_pending) or vector(-1)",
-              "legendFormat": "Proxmox updates",
-              "instant": true
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
               "refId": "J",
               "expr": "sum(homelab:security_open_prs_to_merge:count) or vector(-1)",
               "legendFormat": "PRs to merge",
@@ -2174,53 +2127,6 @@ data:
                 "matcher": {
                   "id": "byName",
                   "options": "Reboots due"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "no reading",
-                            "color": "#5b6678",
-                            "index": 9
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "unit",
-                    "value": "short"
-                  },
-                  {
-                    "id": "thresholds",
-                    "value": {
-                      "mode": "absolute",
-                      "steps": [
-                        {
-                          "value": null,
-                          "color": "#5b6678"
-                        },
-                        {
-                          "value": 0,
-                          "color": "#7dff2e"
-                        },
-                        {
-                          "value": 1,
-                          "color": "#ff3b4a"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Proxmox updates"
                 },
                 "properties": [
                   {
@@ -2651,6 +2557,16 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
+              "refId": "G",
+              "expr": "sum(node_manual_updates_pending) or vector(-1)",
+              "legendFormat": "Proxmox updates in 7-day wait",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "refId": "D",
               "expr": "sum(count(count by (image_repository, vuln_id) (max_over_time(trivy_vulnerability_id{severity=~\"Critical|High|Unknown\", fixed_version!=\"\", resource_kind!=\"Job\"}[7d])) unless count by (image_repository, vuln_id) (trivy_vulnerability_id{severity=~\"Critical|High|Unknown\", fixed_version!=\"\", resource_kind!=\"Job\"})) or vector(0)) or vector(-1)",
               "legendFormat": "CVEs cleared this week",
@@ -2763,6 +2679,33 @@ data:
                 "matcher": {
                   "id": "byName",
                   "options": "Updates in 7-day safety wait"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "no reading",
+                            "color": "#5b6678",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Proxmox updates in 7-day wait"
                 },
                 "properties": [
                   {

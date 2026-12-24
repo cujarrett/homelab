@@ -40,16 +40,14 @@ spec:
         # homelab:security_overdue* = open longer than automation needs. Only the Discord alert uses this.
         - record: homelab:security_open_node_updates:count
           expr: count(node_security_updates_pending > 0) or vector(0)
-        # Proxmox: nothing installs its updates on its own, so each needs a person at once.
-        - record: homelab:security_open_proxmox_updates:count
-          expr: count(max by (node) (node_manual_updates_pending) > 0) or vector(0)
         # PRs to merge: Renovate opened these after the 7-day safety wait, and only a person merges them.
         # excluded: github-exporter's name for a bot PR that does not merge on its own, such as Talos.
         - record: homelab:security_open_prs_to_merge:count
           expr: sum(max by (repo, scope) (github_exporter_pr_open{repo="homelab", author="bot", scope="excluded"})) or vector(0)
+        # 36h: node 1 reboots itself at 3am, so a reboot still due after that needs a person.
         - record: homelab:security_open_node_reboot:count
-          expr: count(node_reboot_required > 0) or vector(0)
-        # The stamp is touched daily, so 2 days stale means the timer is broken.
+          expr: count(min_over_time(node_reboot_required[36h]) > 0) or vector(0)
+        # The stamp is the older of the Debian and Proxmox update jobs. Both run daily, so 2 days stale means one is broken.
         - record: homelab:security_open_unattended_stale:count
           expr: count(time() - node_unattended_upgrades_last_run_timestamp_seconds > 2 * 86400) or vector(0)
         - record: homelab:security_open_image_cves:count
@@ -104,7 +102,6 @@ spec:
             + homelab:security_open_unattended_stale:count
             + homelab:security_overdue_renovate_blocked:count
             + homelab:security_overdue_node_updates:count
-            + homelab:security_open_proxmox_updates:count
             + homelab:security_open_prs_to_merge:count
             + homelab:security_open_kev:count
             + homelab:security_open_critical_public:count
@@ -141,37 +138,23 @@ spec:
             dashboard_url: "https://grafana.local.lab/d/homelab-security"
             summary: "{{ $value }} security item(s) automation has not fixed in time"
             description: >-
-              Debian updates on a node have stopped or sat for 3 days.
+              Debian or Proxmox updates on a node have stopped, or a Debian fix sat for 3 days.
+              For Proxmox, journalctl -t proxmox-updates on the node shows the error.
+              It also stops when a VM restart leaves the cluster unhealthy.
               The Security dashboard's Nodes table shows which node.
-        # unattended-upgrades never reboots, so a due reboot needs a person at once.
+        # proxmox-updates reboots at 3am when the cluster is healthy, so a reboot due for 36h was missed.
         # Same metric as the Security dashboard's Reboots due tile, so both turn red together.
         - alert: NodeRebootDue
-          expr: max by (node) (node_reboot_required) > 0
+          expr: max by (node) (min_over_time(node_reboot_required[36h])) > 0
           labels:
             audience: cluster
             severity: warning
           annotations:
             dashboard_url: "https://grafana.local.lab/d/homelab-security"
-            summary: "Ready now: {{ $labels.node }} needs a reboot to finish its updates"
+            summary: "{{ $labels.node }} missed its 3am reboot, so its updates are not finished"
             description: >-
-              The updates are installed and take effect after the reboot.
+              journalctl -t proxmox-updates on the node shows why.
               A reboot stops every VM on the node, so pick a quiet time.
-        # Trivy never scans the Proxmox host, so a waiting update is the only sign of a fix.
-        # The count can't tell a security fix from a routine one, so every update counts.
-        - alert: ProxmoxUpdatesWaiting
-          expr: max by (node) (node_manual_updates_pending) > 0
-          # waiting: Discord repeats an unchanged alert only monthly. A new count makes it a new alert.
-          labels:
-            waiting: "{{ $value }}"
-            audience: cluster
-            severity: warning
-          annotations:
-            dashboard_url: "https://grafana.local.lab/d/homelab-security"
-            summary: "{{ $labels.node }} has {{ $value }} Proxmox update(s) to install"
-            description: >-
-              Nothing installs these on its own. List them with
-              apt list --upgradable on {{ $labels.node }}.
-              A kernel update also needs a reboot, which stops every VM on the node.
         # Same count as the Security dashboard's PRs to merge tile, so both turn red together.
         - alert: UpdateReadyToMerge
           expr: homelab:security_open_prs_to_merge:count > 0

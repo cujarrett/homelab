@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+# Installs Proxmox updates 7 days after node 1 first sees them, like Renovate does for apps.
+# A fix named in a Proxmox security advisory installs the same day.
+# Then it does the restart the update needs, only while the cluster is healthy.
+#   New kernel: node 1 reboots, which stops every VM.
+#   New QEMU: VMs restart one at a time.
+# Installed at /usr/local/bin/proxmox-updates. proxmox-updates.cron runs it at 3am.
+# Log: journalctl -t proxmox-updates
+import datetime
+import html
+import json
+import os
+import pathlib
+import re
+import shutil
+import ssl
+import subprocess
+import time
+import urllib.parse
+import urllib.request
+
+LISTS = pathlib.Path("/var/lib/apt/lists")
+COPIES = pathlib.Path("/var/lib/proxmox-updates")
+STAMP = pathlib.Path("/var/lib/apt/periodic/proxmox-updates-stamp")
+ADVISORIES = "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/"
+WAIT = datetime.timedelta(days=7)
+# Grafana answers without a login, so node 1 holds no cluster credentials.
+GRAFANA = "https://grafana.local.lab/api/datasources/proxy/uid/prometheus/api/v1/query?"
+LAB_CA = "/usr/local/share/ca-certificates/local-lab-ca.crt"
+# Returns a result only when all of this held for 5 minutes:
+#   every node Ready, every Longhorn volume with both copies, every Deployment at full count,
+#   and no Talos upgrade running.
+HEALTHY = """
+  min(min_over_time(kube_node_status_condition{condition="Ready", status="true"}[5m])) == 1
+  and max(max_over_time(longhorn_volume_robustness{state=~"degraded|faulted"}[5m])) == 0
+  and min(min_over_time(up{job="longhorn-backend"}[5m])) == 1
+  and max(max_over_time(kube_deployment_status_replicas_unavailable[5m])) == 0
+  and max(max_over_time(tuppr_talos_upgrade_phase{phase!~"Completed|Pending|MaintenanceWindow|Failed"}[5m])) == 0
+"""
+
+
+def apt(*args):
+    # --no-remove: an update that would remove a package stops here, and an alert follows.
+    # force-conf: keeps config files edited on this host, since nobody is there to answer.
+    subprocess.run(
+        ["apt-get", "-y", "--no-remove", "-o", "DPkg::Lock::Timeout=1800",
+         "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", *args],
+        check=True, env={**os.environ, "DEBIAN_FRONTEND": "noninteractive"})
+
+
+def fetch(url):
+    with urllib.request.urlopen(url, timeout=30) as reply:
+        return reply.read().decode()
+
+
+def parse_fixes(page):
+    text = html.unescape(re.sub(r"<[^>]+>", "", page))
+    fixes = set(re.findall(r"([a-z0-9][a-z0-9.+-]+) >= (\d[\w.+~:-]*)", text))
+    # Kernel advisories put the version in the name. The series package carries the same version.
+    for series, rest in re.findall(r"proxmox-kernel-(\d+\.\d+)(\.\d+-\d+)-pve", text):
+        fixes.add((f"proxmox-kernel-{series}", series + rest))
+    return fixes
+
+
+def advisory_fixes():
+    # Two pages, so a batch of advisories that starts a new page is still read in full.
+    newest = fetch(ADVISORIES + "latest")
+    last = max(int(n) for n in re.findall(r"149331/page-(\d+)", newest))
+    fixes = parse_fixes(newest) | parse_fixes(fetch(f"{ADVISORIES}page-{last - 1}"))
+    if not fixes:
+        raise SystemExit("No fixes found on the advisory page. Its format may have changed.")
+    return fixes
+
+
+def needs(package, fixed):
+    found = subprocess.run(["dpkg-query", "-W", "-f", "${db:Status-Status} ${Version}", package],
+                           capture_output=True, text=True).stdout.split()
+    return found[:1] == ["installed"] and subprocess.run(
+        ["dpkg", "--compare-versions", found[1], "lt", fixed]).returncode == 0
+
+
+def save_copy(today):
+    copy = COPIES / today.isoformat()
+    if not copy.exists():
+        partial = COPIES / "partial"
+        shutil.rmtree(partial, ignore_errors=True)
+        shutil.copytree(LISTS, partial)
+        partial.rename(copy)
+
+
+def aged_copy(today):
+    # The newest copy that has waited long enough. Older ones are deleted.
+    aged = sorted(c for c in COPIES.glob("20*") if c.name <= (today - WAIT).isoformat())
+    for old in aged[:-1]:
+        shutil.rmtree(old)
+    return aged[-1] if aged else None
+
+
+def healthy():
+    try:
+        with urllib.request.urlopen(GRAFANA + urllib.parse.urlencode({"query": HEALTHY}), timeout=30,
+                                    context=ssl.create_default_context(cafile=LAB_CA)) as reply:
+            return bool(json.load(reply)["data"]["result"])
+    except (OSError, ValueError, KeyError):
+        # Grafana, Prometheus or DNS may sit on the VM that just restarted.
+        return False
+
+
+def wait_until_healthy():
+    deadline = time.monotonic() + 3600
+    while not healthy():
+        if time.monotonic() > deadline:
+            raise SystemExit("The cluster was not healthy for an hour. The remaining VMs keep running as they are.")
+        time.sleep(30)
+
+
+def running_vms():
+    vms = []
+    for pid in pathlib.Path("/run/qemu-server").glob("*.pid"):
+        config = pathlib.Path(f"/etc/pve/qemu-server/{pid.stem}.conf").read_text()
+        name = re.search(r"^name: (.+)$", config, re.M).group(1)
+        program = os.readlink(f"/proc/{pid.read_text().strip()}/exe")
+        # An update deletes the old program, but a running VM keeps using it.
+        vms.append((name, pid.stem, program.endswith(" (deleted)")))
+    # Reverse name order puts workers before the control plane.
+    # Workers then stop while the API is still up, and a QEMU that can't boot costs one worker.
+    return [(vmid, old_qemu) for _, vmid, old_qemu in sorted(vms, reverse=True)]
+
+
+def stop_vm(vmid):
+    # Node 1's own shutdown cuts a VM off after 3 minutes, which is too short for a worker.
+    subprocess.run(["qm", "shutdown", vmid, "--timeout", "900", "--forceStop", "1"], check=True)
+
+
+def reboot_due():
+    # Counts only kernels installed since the last boot, so node 1 never reboots twice for one kernel.
+    boot = time.time() - float(pathlib.Path("/proc/uptime").read_text().split()[0])
+    kernels = pathlib.Path("/boot").glob("vmlinuz-*")
+    return pathlib.Path("/run/reboot-required").exists() or any(k.stat().st_ctime > boot for k in kernels)
+
+
+def reboot_host():
+    wait_until_healthy()
+    for vmid, _ in running_vms():
+        stop_vm(vmid)
+    # Every VM is set to start at boot, on the new QEMU too.
+    STAMP.touch()
+    subprocess.run(["systemctl", "reboot"], check=True)
+
+
+def restart_vms():
+    for vmid, old_qemu in running_vms():
+        if old_qemu:
+            wait_until_healthy()
+            # Stop and start gives the VM a new QEMU. A reboot from inside it keeps the old one.
+            stop_vm(vmid)
+            subprocess.run(["qm", "start", vmid], check=True)
+            # The health check looks back 5 minutes, so it needs time to see the restart.
+            time.sleep(300)
+            wait_until_healthy()
+
+
+def main():
+    today = datetime.date.today()
+    apt("update", "-o", "APT::Update::Error-Mode=any")
+    save_copy(today)
+
+    urgent = sorted({package for package, fixed in advisory_fixes() if needs(package, fixed)})
+    if urgent:
+        apt("install", "--only-upgrade", *urgent)
+
+    copy = aged_copy(today)
+    if copy:
+        # Empty cache paths: the live package cache stays matched to the live lists.
+        apt("full-upgrade", "-o", f"Dir::State::lists={copy}",
+            "-o", "Dir::Cache::pkgcache=", "-o", "Dir::Cache::srcpkgcache=")
+
+    # node-updates-metrics reads the stamp. None for 2 days fires SecurityItemsOverdue.
+    if reboot_due():
+        reboot_host()
+    else:
+        restart_vms()
+        STAMP.touch()
+
+
+if __name__ == "__main__":
+    main()

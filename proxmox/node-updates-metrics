@@ -9,7 +9,10 @@ sec=$(printf "%s\n" "$sim" | grep -c "Debian-Security")
 manual=$(printf "%s\n" "$sim" | grep -c "Proxmox")
 newest=$(ls /boot/vmlinuz-* | sed "s|/boot/vmlinuz-||" | sort -V | tail -1)
 reboot=0; { [ -f /run/reboot-required ] || [ "$(uname -r)" != "$newest" ]; } && reboot=1
-stamp=$(stat -c %Y /var/lib/apt/periodic/unattended-upgrades-stamp 2>/dev/null || echo 0)
+# The older of the two daily jobs, so one alert covers both. 0 means a job has never finished.
+stamp=$(for job in unattended-upgrades proxmox-updates; do
+  stat -c %Y "/var/lib/apt/periodic/$job-stamp" 2>/dev/null || echo 0
+done | sort -n | head -1)
 cat > "$out.tmp" <<M
 node_security_updates_pending{node="$node"} $sec
 node_manual_updates_pending{node="$node"} $manual

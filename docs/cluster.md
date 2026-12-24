@@ -23,6 +23,19 @@ Everything sits on VLAN 10 (`192.168.10.0/24`). Node 1 is a Minisforum MS-A2 wit
 | Switch | Ubiquiti Flex 2.5G | |
 | Display | 7.84" touch display, 1280x400 | Node 1 drives it. See [Kiosk](./kiosk/README.md) |
 
+## Maintenance window
+
+Scheduled work that can cause an outage runs from 3am to 6am Central, every night. Most nights nothing needs a restart.
+
+| Time | Job | What goes down |
+|---|---|---|
+| 3am | [proxmox-updates](../proxmox/proxmox-updates) | New kernel: node 1 reboots, and every site is down for a few minutes. New QEMU: one VM restarts at a time, so apps with one copy blip |
+| 4am to 6am | [tuppr](../cluster/tuppr/talos-upgrade.yaml), after a Talos PR merges | One VM reboots at a time, so apps with one copy blip |
+
+- Both wait until the cluster is healthy, and stop if it stays unhealthy.
+- A new automated job that can cause an outage belongs in this window.
+- App and chart updates that Renovate merges roll out at any hour.
+
 ## Stack
 
 | Layer | Tool | Notes |

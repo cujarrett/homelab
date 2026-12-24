@@ -2,7 +2,7 @@
 
 Renovate opens a PR when Talos or Kubernetes has a new release. It bumps the version in [common.yaml](../../talos/workloads-prod-a/common.yaml). Run the pre-flight before merging, then follow the matching section below.
 
-- **Talos:** the installer image tag, and the version in [talos-upgrade.yaml](../../cluster/tuppr/talos-upgrade.yaml). Merging reboots every node, one at a time.
+- **Talos:** the installer image tag, and the version in [talos-upgrade.yaml](../../cluster/tuppr/talos-upgrade.yaml). After the merge, every node reboots, one at a time, in the [maintenance window](../cluster.md#maintenance-window).
 - **Kubernetes:** the `--kubernetes-version` in the `gen config` comment. No node reboots.
 
 ## Pre-flight
@@ -19,7 +19,7 @@ kubectl get applications.argoproj.io -A
 
 ## Talos
 
-After the merge, tuppr upgrades every node, one at a time. Before each one, it waits until the nodes, etcd and every Longhorn volume are healthy. Follow it, then run [Verification](#verification):
+After the merge, tuppr upgrades every node, one at a time, from 4am to 6am Central. Nodes left at 6am wait for the next night. Before each one, it waits until the nodes, etcd and every Longhorn volume are healthy. Follow it, then run [Verification](#verification):
 
 ```bash
 kubectl get talosupgrade -w
