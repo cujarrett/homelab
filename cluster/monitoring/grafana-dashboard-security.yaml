@@ -328,7 +328,7 @@ data:
             "h": 6,
             "w": 13,
             "x": 0,
-            "y": 47
+            "y": 55
           },
           "id": 7,
           "options": {
@@ -489,7 +489,7 @@ data:
             "h": 6,
             "w": 4,
             "x": 13,
-            "y": 47
+            "y": 55
           },
           "id": 8,
           "options": {
@@ -1481,6 +1481,300 @@ data:
           "type": "table"
         },
         {
+          "description": "One row per open Dependabot alert, in every repo.\nGitHub reads each repo's lockfile, so this covers npm and Go packages that never reach an image, such as build tools.\nA child package is one that another package pulled in.\nRed is critical. Yellow is high. Blue is medium or low.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "fixedColor": "text",
+                "mode": "fixed"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": true,
+                "inspect": false
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "CVE"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "regex",
+                        "options": {
+                          "pattern": "Critical\\|(.*)",
+                          "result": {
+                            "index": 0,
+                            "text": "$1",
+                            "color": "#ff3b4a"
+                          }
+                        }
+                      },
+                      {
+                        "type": "regex",
+                        "options": {
+                          "pattern": "High\\|(.*)",
+                          "result": {
+                            "index": 1,
+                            "text": "$1",
+                            "color": "#ffb300"
+                          }
+                        }
+                      },
+                      {
+                        "type": "regex",
+                        "options": {
+                          "pattern": "Medium\\|(.*)",
+                          "result": {
+                            "index": 2,
+                            "text": "$1",
+                            "color": "#4a82ff"
+                          }
+                        }
+                      },
+                      {
+                        "type": "regex",
+                        "options": {
+                          "pattern": "Low\\|(.*)",
+                          "result": {
+                            "index": 3,
+                            "text": "$1",
+                            "color": "#19e0e6"
+                          }
+                        }
+                      },
+                      {
+                        "type": "regex",
+                        "options": {
+                          "pattern": "Unknown\\|(.*)",
+                          "result": {
+                            "index": 4,
+                            "text": "$1",
+                            "color": "#ff4fd8"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "targetBlank": true,
+                        "title": "${__value.text} on osv.dev",
+                        "url": "https://osv.dev/vulnerability/${__value.text}"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 200
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Direct or child"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "direct": {
+                            "index": 0,
+                            "text": "Direct"
+                          },
+                          "transitive": {
+                            "index": 1,
+                            "text": "Child package"
+                          },
+                          "unknown": {
+                            "index": 2,
+                            "text": "Unknown"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 140
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Where it runs"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "runtime": {
+                            "index": 0,
+                            "text": "Ships in the app"
+                          },
+                          "development": {
+                            "index": 1,
+                            "text": "Build only"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 150
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Repo"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 220
+                  },
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "targetBlank": true,
+                        "title": "Dependabot alerts for ${__value.text}",
+                        "url": "https://github.com/cujarrett/${__value.text}/security/dependabot"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Ecosystem"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 110
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Installed"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 150
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Fixed in"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 150
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 47
+          },
+          "id": 28,
+          "options": {
+            "cellHeight": "sm",
+            "showHeader": true,
+            "sortBy": [
+              {
+                "desc": false,
+                "displayName": "CVE"
+              }
+            ],
+            "enablePagination": true
+          },
+          "targets": [
+            {
+              "expr": "count by (cve, repo, package, relationship, scope, ecosystem, installed_version, fixed_version) (label_join(github_exporter_dependency_alert, \"cve\", \"|\", \"severity\", \"id\"))",
+              "format": "table",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "title": "CVEs in Source Dependencies",
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "Value": true
+                },
+                "indexByName": {
+                  "cve": 0,
+                  "repo": 1,
+                  "package": 2,
+                  "relationship": 3,
+                  "scope": 4,
+                  "ecosystem": 5,
+                  "installed_version": 6,
+                  "fixed_version": 7
+                },
+                "renameByName": {
+                  "cve": "CVE",
+                  "repo": "Repo",
+                  "package": "Vulnerable package",
+                  "relationship": "Direct or child",
+                  "scope": "Where it runs",
+                  "ecosystem": "Ecosystem",
+                  "installed_version": "Installed",
+                  "fixed_version": "Fixed in"
+                }
+              }
+            }
+          ],
+          "type": "table"
+        },
+        {
           "description": "Running containers with no vulnerability report, so nothing else on this dashboard covers them.\nAn Istio sidecar is listed when no report exists for the proxy version it runs. Restarting the workload moves it to the current one.",
           "fieldConfig": {
             "defaults": {
@@ -1506,7 +1800,7 @@ data:
             "h": 6,
             "w": 7,
             "x": 17,
-            "y": 47
+            "y": 55
           },
           "id": 16,
           "options": {
@@ -1581,7 +1875,7 @@ data:
             "h": 11,
             "w": 24,
             "x": 0,
-            "y": 53
+            "y": 61
           },
           "id": 21,
           "options": {
