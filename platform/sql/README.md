@@ -119,7 +119,7 @@ kubectl get secret foo-api-sql -n foo \
   -o go-template='{{range $k,$v := .data}}{{$k}}: {{$v | base64decode}}{{"\n"}}{{end}}'
 
 # Connect to in-cluster Postgres directly (database name = Sql name)
-kubectl exec -it -n foo deploy/foo-db-postgres -- psql -U app -d foo-db
+kubectl exec -it -n foo foo-db-postgres-1 -c postgres -- psql -d foo-db
 
 # RDS instance status (public-cloud backend)
 aws rds describe-db-instances --db-instance-identifier foo-db
