@@ -42,7 +42,7 @@ spec:
             {{- /* An Api in another namespace derives a GUID that matches no role, so its grant fails. */ -}}
             {{- $roleHash := printf "%s/%s/temporal-writer" $ns $name | sha256sum }}
             {{- $roleId := printf "%s-%s-4%s-a%s-%s" (substr 0 8 $roleHash) (substr 8 12 $roleHash) (substr 13 16 $roleHash) (substr 17 20 $roleHash) (substr 20 32 $roleHash) }}
-            {{- /* Ready only when temporal-controller reports Ready. A name clash stays not ready. */ -}}
+            {{- /* Ready only when temporal-namespace-controller reports Ready. A name clash stays not ready. */ -}}
             {{- $ready := "False" }}
             {{- $observed := index (.observed.resources | default dict) "temporal-namespace" }}
             {{- $cloudStatus := dict }}
@@ -59,7 +59,7 @@ spec:
             {{- /* Once created it stays, so a brief not-ready never takes a working worker down. */ -}}
             {{- $cloudReady := or (eq $ready "True") (index (.observed.resources | default dict) "connection") }}
             # --- TemporalNamespace ---
-            # temporal-controller creates it in Temporal, where names are global across workspaces.
+            # temporal-namespace-controller creates it in Temporal, where names are global across workspaces.
             apiVersion: temporal.local.lab/v1alpha1
             kind: TemporalNamespace
             metadata:

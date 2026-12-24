@@ -1,19 +1,19 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: temporal-controller
-  namespace: temporal-controller
+  name: temporal-namespace-controller
+  namespace: temporal-namespace-controller
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: temporal-controller
+      app: temporal-namespace-controller
   template:
     metadata:
       labels:
-        app: temporal-controller
+        app: temporal-namespace-controller
     spec:
-      serviceAccountName: temporal-controller
+      serviceAccountName: temporal-namespace-controller
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
@@ -22,13 +22,13 @@ spec:
           type: RuntimeDefault
       containers:
         - name: manager
-          image: ghcr.io/cujarrett/temporal-controller:main@sha256:3f256a9df619e29d96400c9c9a3c5f398233d7c3ba85758172d0107cf2faec8f
+          image: ghcr.io/cujarrett/temporal-namespace-controller:main@sha256:764b98fc109ad518595a981f93abcf9baa0d9987f2c25b9c0bced2aa225a20b3
           args:
             - --temporal-address=temporal-frontend.temporal.svc.cluster.local:7233
             - --health-probe-bind-address=:8081
             - --leader-elect
             # Sign in to Temporal with an Entra token traded for this pod's SPIFFE SVID.
-            # The client ID is temporal-controller-entra's, from cluster/temporal-controller/entra.yaml.
+            # The client ID is temporal-namespace-controller-entra's, from cluster/temporal-namespace-controller/entra.yaml.
             - --entra-tenant-id=7f4c1900-e63c-456b-ab5f-898189b24ec4
             - --entra-client-id=3b4815e2-c1d2-4f4e-af2d-2b6c0f09015b
             - --temporal-token-scope=api://7f4c1900-e63c-456b-ab5f-898189b24ec4/platform-temporal/.default

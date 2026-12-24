@@ -58,7 +58,7 @@ env_has() { # var
 
 # ---------------------------------------------------------------------------
 echo "== Phase 0: preflight"
-for check in "temporal-controller:temporal-controller:app=temporal-controller" "temporal-frontend:temporal:app.kubernetes.io/component=frontend"; do
+for check in "temporal-namespace-controller:temporal-namespace-controller:app=temporal-namespace-controller" "temporal-frontend:temporal:app.kubernetes.io/component=frontend"; do
   IFS=':' read -r label ns selector <<< "$check"
   if [[ -n "$(kubectl get pods -n "$ns" -l "$selector" --field-selector=status.phase=Running --no-headers 2>/dev/null)" ]]; then
     record preflight "$label running" PASS ""

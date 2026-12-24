@@ -84,7 +84,7 @@ List the XRs that still own a Temporal Cloud namespace, as `namespace/name`.
 kubectl get workflowspaces.platform.local.lab -A -o jsonpath='{range .items[?(@.spec.parameters.backend=="public-cloud")]}{.metadata.namespace}/{.metadata.name}{"\n"}{end}'
 ```
 
-Delete each one, such as `kubectl delete workflowspace foo -n bar`. With the key killed, temporal-controller can't delete the Temporal Cloud side, so delete it in the console too.
+Delete each one, such as `kubectl delete workflowspace foo -n bar`. With the key killed, temporal-namespace-controller can't delete the Temporal Cloud side, so delete it in the console too.
 
 ## Cloudflare
 

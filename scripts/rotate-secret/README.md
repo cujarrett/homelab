@@ -33,7 +33,7 @@ scripts/rotate-secret/rotate-secret.sh /homelab/monitoring/discord-webhook-url
 scripts/rotate-secret/rotate-secret.sh /homelab/apollo-operator-test/apollo-api-key apollo-operator-test/deployment/apollo-operator
 scripts/rotate-secret/rotate-secret.sh /homelab/apollo-operator-prod/apollo-api-key apollo-operator-prod/deployment/apollo-operator
 scripts/rotate-secret/rotate-secret.sh /homelab/kargo/apollo-graph-key
-scripts/rotate-secret/rotate-secret.sh /homelab/temporal-cloud/api-key temporal-controller/deployment/temporal-controller
+scripts/rotate-secret/rotate-secret.sh /homelab/temporal-cloud/api-key temporal-namespace-controller/deployment/temporal-namespace-controller
 scripts/rotate-secret/rotate-secret.sh /homelab/monitoring/temporal-cloud-metrics-api-key
 scripts/rotate-secret/rotate-secret.sh platform/github-exporter/github-exporter-token github-exporter/deployment/github-exporter
 scripts/rotate-secret/rotate-secret.sh platform/my-vinyl/discogs-credentials my-vinyl/deployment/my-vinyl-api

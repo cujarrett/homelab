@@ -92,12 +92,12 @@ trap cleanup EXIT
 
 # ---------------------------------------------------------------------------
 echo "== Phase 0: preflight"
-if [[ -n "$(kubectl get pods -n temporal-controller -l app=temporal-controller --field-selector=status.phase=Running --no-headers 2>/dev/null)" ]]; then
-  record preflight "temporal-controller running" PASS ""
+if [[ -n "$(kubectl get pods -n temporal-namespace-controller -l app=temporal-namespace-controller --field-selector=status.phase=Running --no-headers 2>/dev/null)" ]]; then
+  record preflight "temporal-namespace-controller running" PASS ""
 else
-  record preflight "temporal-controller running" FAIL "no Running pods"
+  record preflight "temporal-namespace-controller running" FAIL "no Running pods"
 fi
-check preflight "platform key synced" kubectl get secret temporal-cloud-api-key -n temporal-controller
+check preflight "platform key synced" kubectl get secret temporal-cloud-api-key -n temporal-namespace-controller
 if [[ "$(egress_value)" == "true" ]]; then
   record preflight "egress switch starts off" FAIL "temporalCloudEnabled is already true"
 else
@@ -208,7 +208,7 @@ echo "== Phase 5: teardown"
 set_egress false
 kubectl delete -f "$MANIFEST" --ignore-not-found --wait=false >/dev/null 2>&1
 if wait_until 300 gone apis.platform.local.lab "$API"; then record teardown "Api deleted" PASS ""; else record teardown "Api deleted" FAIL "timeout 300s"; fi
-# temporal-controller's finalizer holds these until Temporal Cloud finishes deleting the namespace.
+# temporal-namespace-controller's finalizer holds these until Temporal Cloud finishes deleting the namespace.
 if wait_until 900 gone workflowspaces.platform.local.lab "$WF" && wait_until 900 gone temporalnamespaces.temporal.local.lab "$WF"; then
   record teardown "Temporal Cloud namespace gone" PASS ""
 else
