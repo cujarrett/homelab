@@ -6,26 +6,30 @@ Lime, amber and red mean health, and nothing else uses them. They are this palet
 
 Health colors answer "is something wrong?". Every other panel answers "how much?" or "which one?" and gets cyan, blue, magenta or paper white.
 
+Lime is for a pass or fail, such as up, ready or in sync. A healthy bar wears its metric's own color, then turns amber and red.
+
 | Case | Rule |
 |---|---|
-| Health ramp | Lime, amber, red. Only on panels that say something is fine, degrading or broken. |
-| Magnitude | Blue. For counts, rates, durations, bytes, money and uptime. |
+| Pass or fail | Lime, amber, red. Only on panels that say something is fine, degrading or broken. |
+| Usage against a limit | CPU cyan, memory blue, pods magenta, disk paper white. Amber and red near the limit. Any other usage bar starts blue. |
+| Magnitude | A paper white number, or blue bars and lines. For counts, rates, durations, bytes, money and uptime. |
 | Identity | Cyan, blue, magenta and paper white. For telling things apart, such as sites, nodes or series. Four at most on one page. |
 | Never lime | A number that is never "bad". A lime pod count trains the eye to ignore lime. |
 
 ## The palette
 
-Loud, flat color on near black, to match [mattjarrett.dev](https://mattjarrett.dev). The health family never overlaps the others.
+Loud, flat color on near black, to match [mattjarrett.dev](https://mattjarrett.dev) and [Launchpad](https://launchpad.mattjarrett.dev). The health family never overlaps the others.
 
-The dashboards use these exact values. The kiosk pages use their own close shades, set for the small screens.
+Every dashboard and kiosk page uses these exact values.
 
 | Family | Colors | Used for |
 |---|---|---|
-| Health | lime `#7dff2e` → amber `#ffb300` → red `#ff3b4a` | Up/down, ready/not ready, saturation, error rate and capacity remaining. |
-| Magnitude | blue `#4a82ff` | Plain values. A gradient stays inside one color. |
-| Identity | cyan `#19e0e6`, blue `#4a82ff`, magenta `#ff4fd8`, paper white `#f2f2ec` | Per-site, per-node or per-series colors. Gray `#5b6678` for "other" or "free". |
+| Health | lime `#8fff00` → amber `#ffb300` → red `#ff3b4a` | Up/down, ready/not ready, saturation, error rate and capacity remaining. |
+| Magnitude | paper white `#f2f2ec` numbers, blue `#4a82ff` bars and lines | Plain values. A gradient stays inside one color. |
+| Identity | cyan `#19e0e6`, blue `#4a82ff`, magenta `#ff2ec4`, paper white `#f2f2ec` | Per-site, per-node or per-series colors. Gray `#5b6678` for "other" or "free". |
 | No reading | gray `#5b6678` | A health check with no data. Never lime, so a broken check can't look healthy. |
 | Neutral | paper white `#f2f2ec`, `text` | A value with no scale. A name, an ID, or a state that is neither good nor bad. |
+| Kiosk surfaces | card `#1b2330`, unlit segment `#2a3446`, label `#8a97ab` | The tiles, the empty part of a bar and the small text above a number. |
 | Commit type | `feat` blue `#3778f5`, `fix` pink `#e64887`, `docs` purple `#983dbc`, `perf` cyan `#1cb0c2`, any other type slate `#4a4f57` | Which kind of work a change was. Never a scale and never health. Every pair stays apart for colorblind readers, so stacked bars group other types as "other". |
 
 Purple is out of the identity colors. Next to blue it reads as the same color, and colorblind readers see no difference at all.
@@ -64,7 +68,7 @@ Health, so the ramp applies:
 |---|---|
 | Ready counts | Certs ready, deployments available, nodes ready, ArgoCD synced. |
 | Failure counts where only zero is good | Failed pods, out-of-sync apps, terminating namespaces, released PVs. |
-| Saturation against a ceiling | CPU %, memory %, PVC usage, disk usage. |
+| Usage against a ceiling | CPU %, memory %, PVC usage, disk usage. The healthy step takes the metric's own color. |
 | Rates with a budget | Error rate, 5xx rate, success rate, reconcile errors. |
 | Capacity against a hard limit | Guest workspaces against the five fixed slots. |
 | Latency against a target | p99 over a threshold. |
@@ -86,19 +90,19 @@ The panel type sets the mechanism. The rule above sets the family.
 
 | Panel | Health | Magnitude |
 |---|---|---|
-| `stat` | `thresholds` mode with lime/amber/red steps | `color: { mode: fixed, fixedColor: '#4a82ff' }`, no thresholds |
-| `bargauge`, `gauge` | `thresholds` mode with lime/amber/red steps | one fixed color |
-| Table cell background | threshold steps on the field override | one fixed color on the field override |
+| `stat` | `colorMode: value`, `thresholds` mode with lime/amber/red steps | `colorMode: value`, `color: { mode: fixed, fixedColor: '#f2f2ec' }`, no thresholds |
+| `bargauge`, table `gauge` cell | segments (`lcd`), `thresholds` mode with metric color/amber/red steps | segments (`lcd`), one fixed color |
+| Table state cell | `color-text` with threshold steps or mappings on the field override | plain text |
 | `timeseries`, one series | `thresholds` mode with `gradientMode: scheme` | one fixed color |
-| `state-timeline` | dark gray `#2b2f36` when healthy, so only failures show color | an identity color |
+| `state-timeline` | `#2a3446` or dim lime `#8fff0059` when healthy, so failures stand out | an identity color |
 | `timeseries`, a few named series | identity color per series, with dashed amber and red limit lines. No colored background zones | an identity color per series |
 | Kiosk tile | the number takes the health color | a white number, with the page's one accent color on the tile's bar |
 
-Stat panels with `colorMode: background` color the whole tile, so they matter most. A solid green tile is the strongest "all fine" signal on the wall.
+A tile stays dark and only its number takes a color, the same as the kiosk's Health page. One red number then stands out in a row of lime ones.
 
 ## The default that bites
 
-A stat panel with no `color` block gets Grafana's default thresholds: base `green`, `red` at 80. A new count panel then shows a meaningless solid green tile, and turns red at 80.
+A stat panel with no `color` block gets Grafana's default thresholds: base `green`, `red` at 80. A new count panel then shows a meaningless green number, and turns red at 80.
 
 Always set `color` on a magnitude panel. Delete the inherited `thresholds` block too, so the intent is clear in the JSON.
 

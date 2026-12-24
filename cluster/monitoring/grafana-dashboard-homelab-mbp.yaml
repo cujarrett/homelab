@@ -56,7 +56,32 @@ data:
       "title": "Homelab",
       "uid": "homelab-mbp",
       "templating": {
-        "list": []
+        "list": [
+          {
+            "name": "vm",
+            "type": "query",
+            "label": "VM",
+            "hide": 2,
+            "includeAll": true,
+            "multi": true,
+            "datasource": {
+              "type": "prometheus",
+              "uid": "prometheus"
+            },
+            "current": {
+              "text": "All",
+              "value": "$__all"
+            },
+            "query": {
+              "query": "label_values(kube_node_info, node)",
+              "refId": "vm"
+            },
+            "definition": "label_values(kube_node_info, node)",
+            "regex": "/^(?<value>(?:workloads-)?(?<text>.*))$/",
+            "refresh": 2,
+            "sort": 1
+          }
+        ]
       },
       "panels": [
         {
@@ -67,7 +92,7 @@ data:
             "x": 0,
             "y": 0,
             "w": 24,
-            "h": 10
+            "h": 5
           },
           "datasource": {
             "type": "prometheus",
@@ -229,8 +254,8 @@ data:
               "values": false
             },
             "text": {
-              "titleSize": 12,
-              "valueSize": 22
+              "titleSize": 13,
+              "valueSize": 26
             }
           },
           "fieldConfig": {
@@ -247,7 +272,7 @@ data:
                   },
                   {
                     "value": 0,
-                    "color": "#7dff2e"
+                    "color": "#8fff00"
                   },
                   {
                     "value": 1,
@@ -948,7 +973,7 @@ data:
                       "steps": [
                         {
                           "value": null,
-                          "color": "#7dff2e"
+                          "color": "#8fff00"
                         },
                         {
                           "value": 1,
@@ -1004,7 +1029,7 @@ data:
                         },
                         {
                           "value": 0,
-                          "color": "#7dff2e"
+                          "color": "#8fff00"
                         },
                         {
                           "value": 1,
@@ -1048,13 +1073,331 @@ data:
           "description": "Each problem shows in one tile. Other alerts counts the firing cluster alerts that no other tile covers."
         },
         {
+          "id": 39,
+          "type": "row",
+          "title": "Virtual machines",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 5,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Is every VM up?",
+          "description": "How long each VM has been up since its last boot.",
+          "gridPos": {
+            "x": 0,
+            "y": 6,
+            "w": 24,
+            "h": 3
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "textMode": "value_and_name",
+            "orientation": "vertical",
+            "wideLayout": false,
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "text": {
+              "titleSize": 13,
+              "valueSize": 26
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "decimals": 1,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "#ff3b4a"
+                  },
+                  {
+                    "value": 0,
+                    "color": "#8fff00"
+                  }
+                ]
+              },
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "-1": {
+                      "text": "down",
+                      "index": 0
+                    },
+                    "0": {
+                      "text": "up",
+                      "index": 1
+                    }
+                  }
+                }
+              ]
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (vm)(label_replace(sum by (node)(label_replace((time() - node_boot_time_seconds{job=\"node-exporter\"}) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\"}), \"node\", \"$1\", \"nodename\", \"(.*)\")) and on(node) (max by (node)(kube_node_status_condition{condition=\"Ready\",status=\"true\"}) == 1) or on(node) 0 * (max by (node)(kube_node_status_condition{condition=\"Ready\",status=\"true\"}) == 1) or on(node) (max by (node)(kube_node_status_condition{condition=\"Ready\",status=\"true\"}) == 0) - 1, \"vm\", \"$1\", \"node\", \"(?:workloads-)?(.*)\"))",
+              "legendFormat": "{{vm}}, up for",
+              "range": true,
+              "instant": false
+            }
+          ]
+        },
+        {
+          "id": 40,
+          "type": "bargauge",
+          "title": "${vm:text}",
+          "gridPos": {
+            "x": 0,
+            "y": 9,
+            "w": 6,
+            "h": 8
+          },
+          "repeat": "vm",
+          "repeatDirection": "h",
+          "maxPerRow": 4,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "options": {
+            "displayMode": "lcd",
+            "orientation": "horizontal",
+            "valueMode": "text",
+            "namePlacement": "top",
+            "showUnfilled": true,
+            "sizing": "auto",
+            "minVizWidth": 8,
+            "minVizHeight": 10,
+            "maxVizHeight": 300,
+            "text": {
+              "titleSize": 13,
+              "valueSize": 22
+            },
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "decimals": 0,
+              "min": 0,
+              "max": 100,
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "CPU in use"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#19e0e6"
+                        },
+                        {
+                          "value": 80,
+                          "color": "#ffb300"
+                        },
+                        {
+                          "value": 90,
+                          "color": "#ff3b4a"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Memory in use"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#4a82ff"
+                        },
+                        {
+                          "value": 80,
+                          "color": "#ffb300"
+                        },
+                        {
+                          "value": 90,
+                          "color": "#ff3b4a"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Disk in use"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#f2f2ec"
+                        },
+                        {
+                          "value": 80,
+                          "color": "#ffb300"
+                        },
+                        {
+                          "value": 90,
+                          "color": "#ff3b4a"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Pods running, of 110"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#ff2ec4"
+                        },
+                        {
+                          "value": 90,
+                          "color": "#ffb300"
+                        },
+                        {
+                          "value": 105,
+                          "color": "#ff3b4a"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  },
+                  {
+                    "id": "max",
+                    "value": 110
+                  }
+                ]
+              }
+            ]
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * (1 - avg(rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[3m]) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\",nodename=\"$vm\"})))",
+              "legendFormat": "CPU in use",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * sum((1 - node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"}) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\",nodename=\"$vm\"}))",
+              "legendFormat": "Memory in use",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * sum((1 - max by(instance)(node_filesystem_avail_bytes{job=\"node-exporter\",mountpoint=\"/var\"}) / max by(instance)(node_filesystem_size_bytes{job=\"node-exporter\",mountpoint=\"/var\"})) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\",nodename=\"$vm\"}))",
+              "legendFormat": "Disk in use",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "D",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "count(kube_pod_info{node=\"$vm\"} * on(namespace,pod) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1))",
+              "legendFormat": "Pods running, of 110",
+              "instant": true,
+              "range": false
+            }
+          ]
+        },
+        {
           "id": 37,
           "type": "row",
           "title": "Node and cluster",
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 10,
+            "y": 17,
             "w": 24,
             "h": 1
           },
@@ -1066,7 +1409,7 @@ data:
           "title": "CPU used",
           "gridPos": {
             "x": 0,
-            "y": 11,
+            "y": 18,
             "w": 6,
             "h": 6
           },
@@ -1098,12 +1441,12 @@ data:
               "unit": "percent",
               "color": {
                 "mode": "fixed",
-                "fixedColor": "#4a82ff"
+                "fixedColor": "#19e0e6"
               },
               "custom": {
                 "drawStyle": "line",
                 "lineWidth": 2,
-                "fillOpacity": 12,
+                "fillOpacity": 20,
                 "gradientMode": "opacity",
                 "lineInterpolation": "smooth",
                 "showPoints": "never",
@@ -1143,7 +1486,7 @@ data:
           "title": "Memory used",
           "gridPos": {
             "x": 6,
-            "y": 11,
+            "y": 18,
             "w": 6,
             "h": 6
           },
@@ -1180,7 +1523,7 @@ data:
               "custom": {
                 "drawStyle": "line",
                 "lineWidth": 2,
-                "fillOpacity": 12,
+                "fillOpacity": 20,
                 "gradientMode": "opacity",
                 "lineInterpolation": "smooth",
                 "showPoints": "never",
@@ -1221,7 +1564,7 @@ data:
           "title": "CPU temperature",
           "gridPos": {
             "x": 12,
-            "y": 11,
+            "y": 18,
             "w": 6,
             "h": 6
           },
@@ -1253,12 +1596,12 @@ data:
               "unit": "celsius",
               "color": {
                 "mode": "fixed",
-                "fixedColor": "#4a82ff"
+                "fixedColor": "#19e0e6"
               },
               "custom": {
                 "drawStyle": "line",
                 "lineWidth": 2,
-                "fillOpacity": 12,
+                "fillOpacity": 20,
                 "gradientMode": "opacity",
                 "lineInterpolation": "smooth",
                 "showPoints": "never",
@@ -1298,7 +1641,7 @@ data:
           "title": "Worker space reserved",
           "gridPos": {
             "x": 18,
-            "y": 11,
+            "y": 18,
             "w": 6,
             "h": 6
           },
@@ -1417,7 +1760,7 @@ data:
                     "id": "color",
                     "value": {
                       "mode": "fixed",
-                      "fixedColor": "#ff4fd8"
+                      "fixedColor": "#ff2ec4"
                     }
                   }
                 ]
@@ -1427,448 +1770,13 @@ data:
           "description": "Share of the workers that is spoken for. New pods stop fitting when any line reaches 100%. Add a worker before then. Memory and CPU are what pods reserved, often more than they use. Control plane VMs are left out, because apps do not run there."
         },
         {
-          "id": 39,
-          "type": "row",
-          "title": "Virtual machines",
-          "collapsed": false,
-          "gridPos": {
-            "x": 0,
-            "y": 17,
-            "w": 24,
-            "h": 1
-          },
-          "panels": []
-        },
-        {
-          "id": 3,
-          "type": "table",
-          "title": "Is every VM up?",
-          "gridPos": {
-            "x": 0,
-            "y": 18,
-            "w": 24,
-            "h": 7
-          },
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "sum by (vm)(label_replace(kube_node_status_condition{condition=\"Ready\",status=\"true\"}, \"vm\", \"$1\", \"node\", \"(?:workloads-)?(.*)\"))",
-              "legendFormat": "",
-              "format": "table",
-              "instant": true
-            },
-            {
-              "refId": "B",
-              "expr": "sum by (vm)(label_replace(label_replace((100 * (1 - avg by(instance)(rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[3m])))) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\"}), \"vm\", \"$1\", \"nodename\", \"(.*)\"), \"vm\", \"$1\", \"nodename\", \"workloads-(.*)\"))",
-              "legendFormat": "",
-              "format": "table",
-              "instant": true
-            },
-            {
-              "refId": "C",
-              "expr": "sum by (vm)(label_replace(label_replace((100 * (1 - node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"})) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\"}), \"vm\", \"$1\", \"nodename\", \"(.*)\"), \"vm\", \"$1\", \"nodename\", \"workloads-(.*)\"))",
-              "legendFormat": "",
-              "format": "table",
-              "instant": true
-            },
-            {
-              "refId": "D",
-              "expr": "sum by (vm)(label_replace(label_replace((100 * (1 - max by(instance)(node_filesystem_avail_bytes{job=\"node-exporter\",mountpoint=\"/var\"}) / max by(instance)(node_filesystem_size_bytes{job=\"node-exporter\",mountpoint=\"/var\"}))) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\"}), \"vm\", \"$1\", \"nodename\", \"(.*)\"), \"vm\", \"$1\", \"nodename\", \"workloads-(.*)\"))",
-              "legendFormat": "",
-              "format": "table",
-              "instant": true
-            },
-            {
-              "refId": "E",
-              "expr": "sum by (vm)(label_replace(label_replace(count by(node)(kube_pod_info{node!=\"\"} * on(namespace,pod) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1)), \"vm\", \"$1\", \"node\", \"(.*)\"), \"vm\", \"$1\", \"node\", \"workloads-(.*)\"))",
-              "legendFormat": "",
-              "format": "table",
-              "instant": true
-            },
-            {
-              "refId": "F",
-              "expr": "sum by (vm)(label_replace(label_replace((time() - node_boot_time_seconds{job=\"node-exporter\"}) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\"}), \"vm\", \"$1\", \"nodename\", \"(.*)\"), \"vm\", \"$1\", \"nodename\", \"workloads-(.*)\"))",
-              "legendFormat": "",
-              "format": "table",
-              "instant": true
-            }
-          ],
-          "options": {
-            "showHeader": true,
-            "cellHeight": "md",
-            "footer": {
-              "show": false
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "custom": {
-                "align": "left",
-                "cellOptions": {
-                  "type": "auto"
-                }
-              },
-              "color": {
-                "mode": "fixed",
-                "fixedColor": "#f2f2ec"
-              }
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "VM"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 170
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "State"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 60
-                  },
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "1": {
-                            "text": "up",
-                            "index": 0
-                          },
-                          "0": {
-                            "text": "down",
-                            "index": 1
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "thresholds"
-                    }
-                  },
-                  {
-                    "id": "thresholds",
-                    "value": {
-                      "mode": "absolute",
-                      "steps": [
-                        {
-                          "value": null,
-                          "color": "#ff3b4a"
-                        },
-                        {
-                          "value": 1,
-                          "color": "#7dff2e"
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "color-background",
-                      "mode": "basic"
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "CPU"
-                },
-                "properties": [
-                  {
-                    "id": "custom.minWidth",
-                    "value": 80
-                  },
-                  {
-                    "id": "unit",
-                    "value": "percent"
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  },
-                  {
-                    "id": "max",
-                    "value": 100
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "thresholds"
-                    }
-                  },
-                  {
-                    "id": "thresholds",
-                    "value": {
-                      "mode": "absolute",
-                      "steps": [
-                        {
-                          "value": null,
-                          "color": "#7dff2e"
-                        },
-                        {
-                          "value": 70,
-                          "color": "#ffb300"
-                        },
-                        {
-                          "value": 90,
-                          "color": "#ff3b4a"
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "basic",
-                      "valueDisplayMode": "text"
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Memory"
-                },
-                "properties": [
-                  {
-                    "id": "custom.minWidth",
-                    "value": 80
-                  },
-                  {
-                    "id": "unit",
-                    "value": "percent"
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  },
-                  {
-                    "id": "max",
-                    "value": 100
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "thresholds"
-                    }
-                  },
-                  {
-                    "id": "thresholds",
-                    "value": {
-                      "mode": "absolute",
-                      "steps": [
-                        {
-                          "value": null,
-                          "color": "#7dff2e"
-                        },
-                        {
-                          "value": 75,
-                          "color": "#ffb300"
-                        },
-                        {
-                          "value": 90,
-                          "color": "#ff3b4a"
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "basic",
-                      "valueDisplayMode": "text"
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Disk"
-                },
-                "properties": [
-                  {
-                    "id": "custom.minWidth",
-                    "value": 80
-                  },
-                  {
-                    "id": "unit",
-                    "value": "percent"
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  },
-                  {
-                    "id": "max",
-                    "value": 100
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "thresholds"
-                    }
-                  },
-                  {
-                    "id": "thresholds",
-                    "value": {
-                      "mode": "absolute",
-                      "steps": [
-                        {
-                          "value": null,
-                          "color": "#7dff2e"
-                        },
-                        {
-                          "value": 80,
-                          "color": "#ffb300"
-                        },
-                        {
-                          "value": 90,
-                          "color": "#ff3b4a"
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "basic",
-                      "valueDisplayMode": "text"
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Pods"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 70
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Up for"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 90
-                  },
-                  {
-                    "id": "unit",
-                    "value": "s"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 1
-                  }
-                ]
-              }
-            ]
-          },
-          "transformations": [
-            {
-              "id": "joinByField",
-              "options": {
-                "byField": "vm",
-                "mode": "outer"
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "sort": [
-                  {
-                    "field": "vm"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "organize",
-              "options": {
-                "excludeByName": {
-                  "Time 1": true,
-                  "Time 2": true,
-                  "Time 3": true,
-                  "Time 4": true,
-                  "Time 5": true,
-                  "Time 6": true,
-                  "Time": true
-                },
-                "renameByName": {
-                  "Value #A": "State",
-                  "Value #B": "CPU",
-                  "Value #C": "Memory",
-                  "Value #D": "Disk",
-                  "Value #E": "Pods",
-                  "Value #F": "Up for",
-                  "vm": "VM"
-                },
-                "indexByName": {
-                  "vm": 0,
-                  "Value #A": 1,
-                  "Value #F": 2,
-                  "Value #B": 3,
-                  "Value #C": 4,
-                  "Value #D": 5,
-                  "Value #E": 6
-                }
-              }
-            }
-          ]
-        },
-        {
           "id": 11,
           "type": "row",
           "title": "Apps",
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 25,
+            "y": 24,
             "w": 24,
             "h": 1
           },
@@ -1880,7 +1788,7 @@ data:
           "title": "Apps using the most CPU, in cores",
           "gridPos": {
             "x": 0,
-            "y": 26,
+            "y": 25,
             "w": 8,
             "h": 8
           },
@@ -1933,13 +1841,13 @@ data:
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 115
+                    "value": 170
                   },
                   {
                     "id": "custom.cellOptions",
                     "value": {
                       "type": "gauge",
-                      "mode": "basic",
+                      "mode": "lcd",
                       "valueDisplayMode": "text"
                     }
                   },
@@ -1947,7 +1855,7 @@ data:
                     "id": "color",
                     "value": {
                       "mode": "fixed",
-                      "fixedColor": "#4a82ff"
+                      "fixedColor": "#19e0e6"
                     }
                   },
                   {
@@ -2024,7 +1932,7 @@ data:
           "title": "Apps using the most memory",
           "gridPos": {
             "x": 8,
-            "y": 26,
+            "y": 25,
             "w": 8,
             "h": 8
           },
@@ -2077,13 +1985,13 @@ data:
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 125
+                    "value": 170
                   },
                   {
                     "id": "custom.cellOptions",
                     "value": {
                       "type": "gauge",
-                      "mode": "basic",
+                      "mode": "lcd",
                       "valueDisplayMode": "text"
                     }
                   },
@@ -2091,7 +1999,7 @@ data:
                     "id": "color",
                     "value": {
                       "mode": "fixed",
-                      "fixedColor": "#19e0e6"
+                      "fixedColor": "#4a82ff"
                     }
                   },
                   {
@@ -2168,7 +2076,7 @@ data:
           "title": "Apps closest to a CPU or memory limit",
           "gridPos": {
             "x": 16,
-            "y": 26,
+            "y": 25,
             "w": 8,
             "h": 8
           },
@@ -2221,13 +2129,13 @@ data:
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 110
+                    "value": 170
                   },
                   {
                     "id": "custom.cellOptions",
                     "value": {
                       "type": "gauge",
-                      "mode": "basic",
+                      "mode": "lcd",
                       "valueDisplayMode": "text"
                     }
                   },
@@ -2244,7 +2152,7 @@ data:
                       "steps": [
                         {
                           "value": null,
-                          "color": "#7dff2e"
+                          "color": "#4a82ff"
                         },
                         {
                           "value": 70,
@@ -2336,7 +2244,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 34,
+            "y": 33,
             "w": 24,
             "h": 1
           },
@@ -2348,7 +2256,7 @@ data:
           "title": "Network by node, in (up), out (down)",
           "gridPos": {
             "x": 0,
-            "y": 35,
+            "y": 34,
             "w": 6,
             "h": 7
           },
@@ -2389,7 +2297,7 @@ data:
               "custom": {
                 "drawStyle": "line",
                 "lineWidth": 2,
-                "fillOpacity": 12,
+                "fillOpacity": 20,
                 "gradientMode": "opacity",
                 "lineInterpolation": "smooth",
                 "showPoints": "never",
@@ -2441,7 +2349,7 @@ data:
                     "id": "color",
                     "value": {
                       "mode": "fixed",
-                      "fixedColor": "#ff4fd8"
+                      "fixedColor": "#ff2ec4"
                     }
                   }
                 ]
@@ -2486,7 +2394,7 @@ data:
           "title": "Disk by node, write (up), read (down)",
           "gridPos": {
             "x": 6,
-            "y": 35,
+            "y": 34,
             "w": 6,
             "h": 7
           },
@@ -2527,7 +2435,7 @@ data:
               "custom": {
                 "drawStyle": "line",
                 "lineWidth": 2,
-                "fillOpacity": 12,
+                "fillOpacity": 20,
                 "gradientMode": "opacity",
                 "lineInterpolation": "smooth",
                 "showPoints": "never",
@@ -2579,7 +2487,7 @@ data:
                     "id": "color",
                     "value": {
                       "mode": "fixed",
-                      "fixedColor": "#ff4fd8"
+                      "fixedColor": "#ff2ec4"
                     }
                   }
                 ]
@@ -2624,7 +2532,7 @@ data:
           "title": "Disk free",
           "gridPos": {
             "x": 12,
-            "y": 35,
+            "y": 34,
             "w": 3,
             "h": 7
           },
@@ -2673,7 +2581,7 @@ data:
                   },
                   {
                     "value": 200000000000,
-                    "color": "#7dff2e"
+                    "color": "#8fff00"
                   }
                 ]
               },
@@ -2688,7 +2596,7 @@ data:
           "title": "Fullest volumes",
           "gridPos": {
             "x": 15,
-            "y": 35,
+            "y": 34,
             "w": 9,
             "h": 7
           },
@@ -2741,13 +2649,13 @@ data:
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 110
+                    "value": 170
                   },
                   {
                     "id": "custom.cellOptions",
                     "value": {
                       "type": "gauge",
-                      "mode": "basic",
+                      "mode": "lcd",
                       "valueDisplayMode": "text"
                     }
                   },
@@ -2764,7 +2672,7 @@ data:
                       "steps": [
                         {
                           "value": null,
-                          "color": "#7dff2e"
+                          "color": "#f2f2ec"
                         },
                         {
                           "value": 80,
@@ -2855,7 +2763,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 42,
+            "y": 41,
             "w": 24,
             "h": 1
           },
@@ -2867,7 +2775,7 @@ data:
           "title": "When each check failed",
           "gridPos": {
             "x": 0,
-            "y": 43,
+            "y": 42,
             "w": 12,
             "h": 13
           },
@@ -2918,7 +2826,7 @@ data:
                   },
                   {
                     "value": 0,
-                    "color": "#2b2f36"
+                    "color": "#2a3446"
                   },
                   {
                     "value": 1,
@@ -2947,7 +2855,7 @@ data:
                       "steps": [
                         {
                           "value": null,
-                          "color": "#2b2f36"
+                          "color": "#2a3446"
                         },
                         {
                           "value": 1,
@@ -3001,7 +2909,7 @@ data:
                   },
                   {
                     "value": 99.9,
-                    "color": "#7dff2e"
+                    "color": "#8fff00"
                   }
                 ]
               },
@@ -3010,7 +2918,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 43,
+            "y": 42,
             "w": 3,
             "h": 3
           },
@@ -3077,7 +2985,7 @@ data:
           },
           "gridPos": {
             "x": 15,
-            "y": 43,
+            "y": 42,
             "w": 3,
             "h": 3
           },
@@ -3144,7 +3052,7 @@ data:
           },
           "gridPos": {
             "x": 18,
-            "y": 43,
+            "y": 42,
             "w": 3,
             "h": 3
           },
@@ -3195,7 +3103,7 @@ data:
           },
           "gridPos": {
             "x": 21,
-            "y": 43,
+            "y": 42,
             "w": 3,
             "h": 3
           },
@@ -3275,7 +3183,7 @@ data:
                   },
                   {
                     "value": 99.9,
-                    "color": "#7dff2e"
+                    "color": "#8fff00"
                   }
                 ]
               },
@@ -3284,7 +3192,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 46,
+            "y": 45,
             "w": 12,
             "h": 5
           },
@@ -3397,7 +3305,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 51,
+            "y": 50,
             "w": 12,
             "h": 5
           },
