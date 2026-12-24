@@ -31,7 +31,7 @@ The connection policy works like this.
 | `port` | no | `8080` | Port the container listens on. The Service exposes it on 80. |
 | `metricsPort` | no | `9090` | Prometheus metrics port. Set it to `port` if one port serves both. |
 | `scrapeInterval` | no | `60s` | Metrics scrape interval. Lower it for short-lived state changes. |
-| `replicas` | no | `1` | Number of replicas. |
+| `replicas` | no | `1` | Number of replicas, 5 at most. |
 | `size` | no | `sm` | Compute tier: `xs=25m/100m CPU, 32Mi/64Mi mem` · `sm=50m/200m CPU, 64Mi/128Mi mem` · `md=100m/500m CPU, 128Mi/256Mi mem` · `lg=250m/1000m CPU, 256Mi/512Mi mem`. |
 | `host` | no | - | Hostname clients call, under `local.lab` (homelab network) or `mattjarrett.dev` (internet). No route without it. A new public name needs the platform team to add it before it resolves. |
 | `callsClusterApi` | no | `false` | Set when this API calls the cluster's own control API, such as to watch platform resources. Keeps those long-lived connections direct. |
