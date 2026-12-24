@@ -1,0 +1,17 @@
+# Only tuppr's namespace may call the Talos API on port 50000.
+# tuppr's Talos login is a Secret that Traefik and other controllers can read.
+# enableDefaultDeny false: every other outbound call stays as it was.
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: talos-api-access
+spec:
+  endpointSelector:
+    matchExpressions:
+      - {key: "k8s:io.kubernetes.pod.namespace", operator: NotIn, values: [system-upgrade]}
+  enableDefaultDeny:
+    egress: false
+  egressDeny:
+    - toEntities: [host, remote-node, kube-apiserver]
+      toPorts:
+        - ports: [{port: "50000", protocol: TCP}]
