@@ -243,6 +243,9 @@ spec:
                 # IAM DB Auth: the sidecar exchanges the SVID for STS credentials, then the app
                 # calls rds generate-db-auth-token using those credentials as its password.
                 iamDatabaseAuthenticationEnabled: true
+                tags:
+                  App: {{ $name }}
+                  Namespace: {{ $ns }}
               writeConnectionSecretToRef:
                 name: {{ $ns }}-{{ $name }}-rds-conn
             {{- $sqlInlinePolicy := dict "Version" "2012-10-17" "Statement" (list (dict "Effect" "Allow" "Action" "rds-db:connect" "Resource" (printf "arn:aws:rds-db:%s:%s:dbuser/*/app" $region $awsAccountId))) | toJson }}
