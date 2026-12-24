@@ -1115,6 +1115,247 @@ data:
             "x": 0,
             "y": 20
           },
+          "id": 120,
+          "panels": [],
+          "title": "How good are releases? (DORA)",
+          "type": "row"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "DORA deployment frequency. New app images that went live in the last 30 days. The Repo filter does not apply.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
+              },
+              "decimals": 0,
+              "unit": "short",
+              "noValue": "No releases"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 0,
+            "y": 21
+          },
+          "id": 121,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "value"
+          },
+          "targets": [
+            {
+              "expr": "count((max by (namespace, image_spec) (last_over_time(kube_pod_container_info{namespace=~\"$workload\",image_spec=~\"ghcr.io/cujarrett/.+\"}[30d])) unless max by (namespace, image_spec) (last_over_time(kube_pod_container_info{namespace=~\"$workload\",image_spec=~\"ghcr.io/cujarrett/.+\"}[1d] offset 30d))))",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "title": "Releases, 30d",
+          "type": "stat"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "DORA lead time for changes. Half of releases are faster than this, from the push to main until the first pod is ready. Covers the last 30 days. The Repo filter does not apply.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
+              },
+              "decimals": 1,
+              "unit": "s",
+              "noValue": "No reading"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 6,
+            "y": 21
+          },
+          "id": 122,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "value"
+          },
+          "targets": [
+            {
+              "expr": "quantile(0.5, (min by (namespace, sha) (label_replace(min by (namespace, pod) (min_over_time(kube_pod_status_ready_time{namespace=~\"$workload\"}[30d])) * on (namespace, pod) group_right () max by (namespace, pod, image_spec) (last_over_time(kube_pod_container_info{namespace=~\"$workload\",image_spec=~\"ghcr.io/cujarrett/.+:sha-.+\"}[30d])), \"sha\", \"$1\", \"image_spec\", \".+:sha-([0-9a-f]{7}).*\")) - on (sha) group_left () max by (sha) (label_replace(max_over_time(github_exporter_push_run_created_timestamp_seconds[30d]), \"sha\", \"$1\", \"sha\", \"([0-9a-f]{7}).*\"))))",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "title": "Push to live, typical",
+          "type": "stat"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "DORA change failure rate. Share of releases in the last 30 days where a deployment was down or stuck within 30 minutes of going live. The Repo filter does not apply.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "decimals": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "#5b6678"
+                  },
+                  {
+                    "value": 0,
+                    "color": "#7dff2e"
+                  },
+                  {
+                    "value": 0.05,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 0.15,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              },
+              "unit": "percentunit",
+              "noValue": "No releases"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 12,
+            "y": 21
+          },
+          "id": 123,
+          "options": {
+            "colorMode": "background_solid",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "value"
+          },
+          "targets": [
+            {
+              "expr": "(count(max_over_time(((max by (namespace, image_spec) (kube_pod_container_info{namespace=~\"$workload\",image_spec=~\"ghcr.io/cujarrett/.+\"}) unless max by (namespace, image_spec) (last_over_time(kube_pod_container_info{namespace=~\"$workload\",image_spec=~\"ghcr.io/cujarrett/.+\"}[1d] offset 30m))) and on (namespace) (max by (namespace) (kube_deployment_status_condition{namespace=~\"$workload\",condition=~\"Available|Progressing\",status=\"false\"}) == 1))[30d:1m])) or 0 * count((max by (namespace, image_spec) (last_over_time(kube_pod_container_info{namespace=~\"$workload\",image_spec=~\"ghcr.io/cujarrett/.+\"}[30d])) unless max by (namespace, image_spec) (last_over_time(kube_pod_container_info{namespace=~\"$workload\",image_spec=~\"ghcr.io/cujarrett/.+\"}[1d] offset 30d))))) / count((max by (namespace, image_spec) (last_over_time(kube_pod_container_info{namespace=~\"$workload\",image_spec=~\"ghcr.io/cujarrett/.+\"}[30d])) unless max by (namespace, image_spec) (last_over_time(kube_pod_container_info{namespace=~\"$workload\",image_spec=~\"ghcr.io/cujarrett/.+\"}[1d] offset 30d))))",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "title": "Releases that broke an app",
+          "type": "stat"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "DORA time to restore. Average time a deployment stayed down or stuck, from any cause, over the last 30 days. The Repo filter does not apply.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "decimals": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "#7dff2e"
+                  },
+                  {
+                    "value": 3600,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 86400,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              },
+              "unit": "s",
+              "noValue": "No breaks"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 18,
+            "y": 21
+          },
+          "id": 124,
+          "options": {
+            "colorMode": "background_solid",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "value"
+          },
+          "targets": [
+            {
+              "expr": "60 * sum(sum_over_time((max by (namespace) (kube_deployment_status_condition{namespace=~\"$workload\",condition=~\"Available|Progressing\",status=\"false\"}))[30d:1m])) / (sum(ceil(changes((max by (namespace) (kube_deployment_status_condition{namespace=~\"$workload\",condition=~\"Available|Progressing\",status=\"false\"}))[30d:1m]) / 2)) > 0)",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "title": "Time to fix a break",
+          "type": "stat"
+        },
+        {
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 25
+          },
           "id": 101,
           "panels": [],
           "title": "How much ships?",
@@ -1211,7 +1452,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 21
+            "y": 26
           },
           "id": 93,
           "options": {
@@ -1343,7 +1584,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 21
+            "y": 26
           },
           "id": 99,
           "options": {
@@ -1389,7 +1630,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 29
+            "y": 34
           },
           "id": 102,
           "panels": [],
@@ -1652,7 +1893,7 @@ data:
             "h": 13,
             "w": 24,
             "x": 0,
-            "y": 30
+            "y": 35
           },
           "id": 70,
           "options": {
@@ -1798,7 +2039,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 43
+            "y": 48
           },
           "id": 103,
           "panels": [],
@@ -1818,7 +2059,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 44
+            "y": 49
           },
           "fieldConfig": {
             "defaults": {
@@ -1874,7 +2115,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 44
+            "y": 49
           },
           "fieldConfig": {
             "defaults": {
@@ -1930,7 +2171,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 44
+            "y": 49
           },
           "fieldConfig": {
             "defaults": {
@@ -1986,7 +2227,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 44
+            "y": 49
           },
           "fieldConfig": {
             "defaults": {
@@ -2042,7 +2283,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 48
+            "y": 53
           },
           "interval": "1d",
           "fieldConfig": {
@@ -2204,7 +2445,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 48
+            "y": 53
           },
           "fieldConfig": {
             "defaults": {
@@ -2412,7 +2653,7 @@ data:
             "h": 14,
             "w": 24,
             "x": 0,
-            "y": 56
+            "y": 61
           },
           "fieldConfig": {
             "defaults": {
@@ -2690,6 +2931,33 @@ data:
             "skipUrlSync": false,
             "sort": 1,
             "type": "query"
+          },
+          {
+            "name": "workload",
+            "regex": "/dest_namespace=\"([^\"]+)\"/",
+            "hide": 2,
+            "type": "query",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "prometheus"
+            },
+            "query": {
+              "query": "query_result(count by (dest_namespace) (argocd_app_info{project=\"workloads\",dest_namespace!~\"guest-.*\"}))",
+              "refId": "workload"
+            },
+            "definition": "query_result(count by (dest_namespace) (argocd_app_info{project=\"workloads\",dest_namespace!~\"guest-.*\"}))",
+            "refresh": 1,
+            "sort": 1,
+            "multi": true,
+            "includeAll": true,
+            "current": {
+              "text": [
+                "All"
+              ],
+              "value": [
+                "$__all"
+              ]
+            }
           },
           {
             "name": "month",
