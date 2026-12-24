@@ -3,7 +3,7 @@
 # monitoring namespace: Prometheus, Grafana, Loki, Alloy and Alertmanager talk to each other.
 # Traefik: the grafana.local.lab and prometheus.local.lab routes.
 # homelab-stats: reads Prometheus and Loki for mattjarrett.dev and jerks.mattjarrett.dev.
-# launchpad-api: reads Loki for the sandbox map on the Launchpad home page.
+# launchpad-api: reads Loki for the sandbox map, and Prometheus for the usual speed of each data store.
 # Control-plane node: the API server reaching the operator webhook.
 # 10.244.0.0/24: the control-plane node's pod range. Its traffic to other nodes' pods leaves from there.
 # Kubelet probes come from the pod's own node, which Cilium always allows.
@@ -50,6 +50,8 @@ spec:
             matchLabels:
               app.kubernetes.io/instance: launchpad-api
       ports:
+        - protocol: TCP
+          port: 9090
         - protocol: TCP
           port: 3100
     - from:
