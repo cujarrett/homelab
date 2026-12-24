@@ -1,13 +1,14 @@
 ---
-description: Weekly review of the platform by five reviewers (security, Kubernetes API, CNCF, developer, grug). Writes new findings to local-only/todo.md, then offers options for the top five.
+description: Weekly review of the platform, cluster and Launchpad by five reviewers (security, Kubernetes API, CNCF, developer, grug). Writes new findings to local-only/todo.md, then offers options for the top five.
 ---
 
-Review the homelab platform and write a todo list. Done means every new finding sits in
+Review the platform, cluster and Launchpad code, and write a todo list. Done means every new finding sits in
 `local-only/todo.md` with evidence and a fix, and nothing is changed yet.
 
 ## Scope
 - `platform/` (XRDs, compositions, docs), `cluster/` (Kyverno, Argo, monitoring rules)
 - `launchpad-api/render.go` and `homelab-workspaces`, where they touch platform fields
+- `talos/` and `proxmox/`, for the security engineer only
 - The live cluster, read-only
 - Memory sizes belong to `/memory-review`. Leave them out.
 
@@ -16,7 +17,7 @@ Line 3 of `local-only/todo.md` reads `Last review: <date> <sha>`.
 - No such line: review everything.
 - Otherwise review only what changed since.
   ```bash
-  git log --stat <sha>..HEAD -- platform cluster
+  git log --stat <sha>..HEAD -- platform cluster talos proxmox
   git -C ../launchpad-api log --oneline --since=<date> -- render.go
   git -C ../homelab-workspaces log --oneline --since=<date>
   ```
@@ -30,6 +31,9 @@ Every security finding names one.
 - Guest: clicks in Launchpad. `launchpad-api` sets every field and size of a guest XR.
 - Tenant team: writes XR fields in its own workspace. Today that is the owner.
 - Workload: code running in a pod, inside the mesh.
+- Internet attacker: reaches only the public sites, through the Cloudflare tunnel. Assume automated scans and floods.
+- CVE attacker: exploits a flaw in an image, chart or node before the patch lands here.
+- Person in the house: on the home network by Wi-Fi or cable, or standing at the rack.
 
 ## Decided
 Never re-raise these. Raise one only if the reason below no longer holds, and say what changed.
@@ -56,6 +60,11 @@ Each pass forgets the others, so two reviewers may disagree. Write both down.
 
 1. Security engineer: tenant breakout, injection through XR fields, unchecked images or
    egress, auth rules that admit more than they claim. Say which actor does it and what they get.
+   Answer these three every week from the live system, even when no code changed:
+   - Internet attacker: which hostnames are public, what sits behind each, and what stops a flood or a login guess?
+   - CVE attacker: if one public pod is taken over today, what can it reach? How many days does a critical fix take to land?
+   - Person in the house: which admin pages, node ports and APIs answer from the home network, and which need no login?
+   Single CVEs belong to `/cve-check`, and site logs to `/security-log-review`.
 2. Kubernetes API reviewer: does each XRD behave like a good Kubernetes resource?
    - Ready and status conditions that tell the truth
    - Fields that cannot change safely, with no validation rule to stop the change
@@ -93,7 +102,12 @@ Each pass forgets the others, so two reviewers may disagree. Write both down.
 - Set line 3 to `Last review: <today> <HEAD sha>`
 
 ## Then
+Grug votes on every finding from the other four:
+- A fix that adds lines needs Grug's yes. Without it, offer the smallest cut or accept the risk.
+- Grug cannot veto a fix for a tenant breakout or lost data. Grug can only ask for a smaller one.
+
 Pick the top five by worst case. Ties go to the smaller fix.
+Grug's best cut always takes one of the five places.
 Prove each one first, with `crossplane render`, a live `k get` or a server-side dry run.
 An item that stays inferred gives its place to the next one.
 

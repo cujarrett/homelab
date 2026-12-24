@@ -22,6 +22,8 @@ Spawn one subagent, so the panel deliberates away from this conversation. Give i
 ## Rules of the room
 - Each member opens with their position and their strongest reason.
 - They rebut each other until they converge or hit a disagreement that facts cannot settle.
+- An option that adds complexity needs Grug's yes, unless it prevents a security hole or lost data.
+  Without that yes, the room picks a simpler option or escalates.
 - Converged: a group decision. Dissent is recorded, one line per dissenter.
 - Not converged, or the call turns on the owner's taste, money or risk appetite: an escalation.
 
