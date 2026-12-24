@@ -72,6 +72,19 @@ spec:
                     values:
                       available: '{.available}'
                       price_cents: '{.price}'
+              # endoflife.date's release list. KubernetesSupportEnding reads it.
+              # isEoas turns true about two months before support ends.
+              releases:
+                metrics:
+                  - name: product_release
+                    type: object
+                    help: One of a product's six newest minor versions.
+                    path: '{.result.releases[0:6]}'
+                    labels:
+                      version: '{.name}'
+                      end_of_support: '{.eolFrom}'
+                    values:
+                      support_ending: '{.isEoas}'
         serviceMonitor:
           enabled: true
           defaults:
@@ -97,6 +110,11 @@ spec:
               url: https://store.minisforum.com/products/minisforum-ms-a2-workstation.js
               module: shopify
               interval: 5m
+              scrapeTimeout: 30s
+            - name: kubernetes-releases
+              url: https://endoflife.date/api/v1/products/kubernetes/
+              module: releases
+              interval: 1h
               scrapeTimeout: 30s
         resources:
           requests:

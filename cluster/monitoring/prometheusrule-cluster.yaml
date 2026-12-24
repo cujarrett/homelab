@@ -139,3 +139,19 @@ spec:
               Find the pod with kubectl top pod -n {{ $labels.namespace }} --containers.
               Then check what changed, such as a version bump in the last day.
               No errors in its logs points at garbage collection, so compare its memory with any GOMEMLIMIT.
+
+        # Fires about two months before the date. json-exporter reads it hourly from endoflife.date.
+        - alert: KubernetesSupportEnding
+          expr: |
+            max by (version, end_of_support) (max_over_time(product_release_support_ending[3h])) == 1
+            and on (version)
+            label_replace(kubernetes_build_info, "version", "$1", "git_version", "v([0-9]+[.][0-9]+)[.].*")
+          labels:
+            audience: cluster
+            severity: warning
+          annotations:
+            summary: "Upgrade Kubernetes: {{ $labels.version }} loses support on {{ $labels.end_of_support }}"
+            description: >-
+              Check that Istio supports the next version at
+              https://istio.io/latest/docs/releases/supported-releases/.
+              Then follow docs/runbooks/upgrades.md.
