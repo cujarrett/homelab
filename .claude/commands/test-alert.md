@@ -26,7 +26,7 @@ kubectl exec -n monitoring $POD -c alertmanager -- \
 
 Pass the rule's own labels too, such as `audience=workload`. The route depends on them, not the name. In zsh, a label list held in one variable stays one argument, so write labels out.
 
-`monitoring/discord/discord` means the cluster channel. `monitoring/discord/discord-workload` means the workload channel. `null` means it is dropped. That is expected only for `Watchdog`, `InfoInhibitor`, the three k3s `Kube*Down` alerts, and `TargetDown` in sandbox namespaces (`demo1-5`, `guest-*`, `platform-e2e`).
+`monitoring/discord/discord` means the cluster channel. `monitoring/discord/discord-workload` means the workload channel. `null` means it is dropped. That is expected only for `Watchdog`, `InfoInhibitor`, the three k3s `Kube*Down` alerts, and `TargetDown` in sandbox namespaces (`guest-*`, `platform-e2e`).
 
 To see the whole tree: `amtool config routes --alertmanager.url=http://localhost:9093`.
 
