@@ -329,7 +329,15 @@ EOF
 )
 ```
 
-Check it from fleet-hub. `JOINED` and `AVAILABLE` both read `True`:
+The agent then asks fleet-hub for its certificate, and a person approves that first request. Check the name before approving:
+
+```bash
+CLUSTER=workloads-prod-a
+kubectl --kubeconfig ~/.kube/fleet-hub get csr -l open-cluster-management.io/cluster-name=$CLUSTER
+kubectl --kubeconfig ~/.kube/fleet-hub certificate approve $(kubectl --kubeconfig ~/.kube/fleet-hub get csr -l open-cluster-management.io/cluster-name=$CLUSTER -o name)
+```
+
+`JOINED` and `AVAILABLE` then both read `True`:
 
 ```bash
 kubectl --kubeconfig ~/.kube/fleet-hub get managedclusters

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Writes apt and reboot state for node_exporter to serve.
+# Writes apt and reboot state for node_exporter to serve, and whether files here match git.
 # Installed at /usr/local/bin/node-updates-metrics. /etc/cron.d/node-updates-metrics runs it every 15 minutes.
 # Metric names match cluster/monitoring/prometheusrule-security.yaml.
 node=$(hostname)
@@ -13,10 +13,26 @@ reboot=0; { [ -f /run/reboot-required ] || [ "$(uname -r)" != "$newest" ]; } && 
 stamp=$(for job in unattended-upgrades proxmox-updates; do
   stat -c %Y "/var/lib/apt/periodic/$job-stamp" 2>/dev/null || echo 0
 done | sort -n | head -1)
+# Files here are copied by hand. 1 means this node lacks the copy on main.
+# A file GitHub does not return is left out, so an outage there reports nothing.
+drift=$(while read -r file dest; do
+  want=$(curl -fsS -m 10 "https://raw.githubusercontent.com/cujarrett/homelab/main/$file" 2>/dev/null) || continue
+  differs=1; [ "$want" = "$(cat "$dest" 2>/dev/null)" ] && differs=0
+  echo "node_file_differs_from_git{node=\"$node\",file=\"$file\"} $differs"
+done <<F
+proxmox/52homelab-unattended /etc/apt/apt.conf.d/52homelab-unattended
+proxmox/cluster.fw /etc/pve/firewall/cluster.fw
+proxmox/node-updates-metrics /usr/local/bin/node-updates-metrics
+proxmox/proxmox-updates /usr/local/bin/proxmox-updates
+proxmox/proxmox-updates.cron /etc/cron.d/proxmox-updates
+docs/kiosk/kiosk.service /etc/systemd/system/kiosk.service
+F
+)
 cat > "$out.tmp" <<M
 node_security_updates_pending{node="$node"} $sec
 node_manual_updates_pending{node="$node"} $manual
 node_reboot_required{node="$node"} $reboot
 node_unattended_upgrades_last_run_timestamp_seconds{node="$node"} $stamp
+$drift
 M
 mv "$out.tmp" "$out"

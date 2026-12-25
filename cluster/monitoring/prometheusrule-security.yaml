@@ -155,6 +155,21 @@ spec:
             description: >-
               journalctl -t proxmox-updates on the node shows why.
               A reboot stops every VM on the node, so pick a quiet time.
+        # Files on a Proxmox node are copied by hand, so a merged change can be left off the node.
+        # up without the metric: the script itself is missing, old or cannot reach GitHub.
+        - alert: NodeFileDiffersFromGit
+          expr: |
+            max by (instance, file) (node_file_differs_from_git) == 1
+            or up{job="proxmox-hosts"} == 1 unless on (instance) node_file_differs_from_git
+          for: 1h
+          labels:
+            audience: cluster
+            severity: warning
+          annotations:
+            summary: "{{ $labels.instance }} does not match git{{ with $labels.file }}: {{ . }}{{ end }}"
+            description: >-
+              Copy the file from main to the node. proxmox/node-updates-metrics lists where each one goes.
+              With no file named, copy that script to /usr/local/bin first.
         # Same count as the Security dashboard's PRs to merge tile, so both turn red together.
         - alert: UpdateReadyToMerge
           expr: homelab:security_open_prs_to_merge:count > 0
