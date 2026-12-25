@@ -41,13 +41,13 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "clamp_min(sum(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"})/1073741824 - sum(node_zfs_arc_size{job=\"proxmox-hosts\"})/1073741824 - sum(node_memory_MemTotal_bytes{job=\"node-exporter\"})/1073741824, 0)",
+              "expr": "clamp_min(sum(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"})/1073741824 - sum(node_zfs_arc_size{job=\"proxmox-hosts\"})/1073741824 - sum(node_memory_MemTotal_bytes{job=~\"node-exporter|fleet-hub\"})/1073741824, 0)",
               "legendFormat": "Free",
               "instant": true
             },
             {
               "refId": "B",
-              "expr": "floor(clamp_min(sum(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"})/1073741824 - sum(node_zfs_arc_size{job=\"proxmox-hosts\"})/1073741824 - sum(node_memory_MemTotal_bytes{job=\"node-exporter\"})/1073741824, 0) / (max(node_memory_MemTotal_bytes{job=\"node-exporter\"})/1073741824))",
+              "expr": "floor(clamp_min(sum(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"})/1073741824 - sum(node_zfs_arc_size{job=\"proxmox-hosts\"})/1073741824 - sum(node_memory_MemTotal_bytes{job=~\"node-exporter|fleet-hub\"})/1073741824, 0) / (max(node_memory_MemTotal_bytes{job=\"node-exporter\"})/1073741824))",
               "legendFormat": "Fit",
               "instant": true
             },
@@ -947,7 +947,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "label_replace(label_replace(sum by (nodename)((node_memory_MemTotal_bytes{job=\"node-exporter\"} - node_memory_MemAvailable_bytes{job=\"node-exporter\"}) * on(instance) group_left(nodename) node_uname_info{job=\"node-exporter\"})/1073741824, \"part\", \"$1\", \"nodename\", \"workloads-prod-a-(.*)\") or label_replace(sum by (nodename)((node_memory_MemAvailable_bytes{job=\"node-exporter\"}) * on(instance) group_left(nodename) node_uname_info{job=\"node-exporter\"})/1073741824, \"part\", \"$1 spare\", \"nodename\", \"workloads-prod-a-(.*)\") or label_replace(sum(node_zfs_arc_size{job=\"proxmox-hosts\"})/1073741824, \"part\", \"Disk cache\", \"\", \"\") or label_replace(96 - sum(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"})/1073741824, \"part\", \"Hardware\", \"\", \"\") or label_replace(clamp_min(clamp_min(sum(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"})/1073741824 - sum(node_zfs_arc_size{job=\"proxmox-hosts\"})/1073741824 - sum(node_memory_MemTotal_bytes{job=\"node-exporter\"})/1073741824, 0) - 1.4, 0), \"part\", \"Free\", \"\", \"\") or label_replace(vector(0.35), \"part\", \"gap0\", \"\", \"\") or label_replace(vector(0.35), \"part\", \"gap1\", \"\", \"\") or label_replace(vector(0.35), \"part\", \"gap2\", \"\", \"\") or label_replace(vector(0.35), \"part\", \"gap3\", \"\", \"\"), \"box\", \"node-1\", \"\", \"\")",
+              "expr": "label_replace(label_replace(sum by (nodename)((node_memory_MemTotal_bytes{job=\"node-exporter\"} - node_memory_MemAvailable_bytes{job=\"node-exporter\"}) * on(instance) group_left(nodename) node_uname_info{job=\"node-exporter\"})/1073741824, \"part\", \"$1\", \"nodename\", \"workloads-prod-a-(.*)\") or label_replace(sum by (nodename)((node_memory_MemAvailable_bytes{job=\"node-exporter\"}) * on(instance) group_left(nodename) node_uname_info{job=\"node-exporter\"})/1073741824, \"part\", \"$1 spare\", \"nodename\", \"workloads-prod-a-(.*)\") or label_replace(sum(node_memory_MemTotal_bytes{job=\"fleet-hub\"} - node_memory_MemAvailable_bytes{job=\"fleet-hub\"})/1073741824, \"part\", \"fleet-hub\", \"\", \"\") or label_replace(sum(node_memory_MemAvailable_bytes{job=\"fleet-hub\"})/1073741824, \"part\", \"fleet-hub spare\", \"\", \"\") or label_replace(sum(node_zfs_arc_size{job=\"proxmox-hosts\"})/1073741824, \"part\", \"Disk cache\", \"\", \"\") or label_replace(96 - sum(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"})/1073741824, \"part\", \"Hardware\", \"\", \"\") or label_replace(clamp_min(clamp_min(sum(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"})/1073741824 - sum(node_zfs_arc_size{job=\"proxmox-hosts\"})/1073741824 - sum(node_memory_MemTotal_bytes{job=~\"node-exporter|fleet-hub\"})/1073741824, 0) - 1.75, 0), \"part\", \"Free\", \"\", \"\") or label_replace(vector(0.35), \"part\", \"gap0\", \"\", \"\") or label_replace(vector(0.35), \"part\", \"gap1\", \"\", \"\") or label_replace(vector(0.35), \"part\", \"gap2\", \"\", \"\") or label_replace(vector(0.35), \"part\", \"gap3\", \"\", \"\") or label_replace(vector(0.35), \"part\", \"gap4\", \"\", \"\"), \"box\", \"node-1\", \"\", \"\")",
               "format": "table",
               "instant": true
             }
@@ -978,9 +978,12 @@ data:
                   "worker-3": 10,
                   "worker-3 spare": 11,
                   "gap3": 12,
-                  "Disk cache": 13,
-                  "Hardware": 14,
-                  "Free": 15
+                  "fleet-hub": 13,
+                  "fleet-hub spare": 14,
+                  "gap4": 15,
+                  "Disk cache": 16,
+                  "Hardware": 17,
+                  "Free": 18
                 }
               }
             }
@@ -1256,6 +1259,67 @@ data:
               {
                 "matcher": {
                   "id": "byName",
+                  "options": "fleet-hub"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#f2f2ec"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "fleet-hub spare"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#9a9a94"
+                    }
+                  },
+                  {
+                    "id": "custom.hideFrom",
+                    "value": {
+                      "legend": true,
+                      "tooltip": false,
+                      "viz": false
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "gap4"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "transparent"
+                    }
+                  },
+                  {
+                    "id": "custom.hideFrom",
+                    "value": {
+                      "legend": true,
+                      "tooltip": false,
+                      "viz": false
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
                   "options": "Disk cache"
                 },
                 "properties": [
@@ -1357,8 +1421,14 @@ data:
             },
             {
               "refId": "D",
-              "expr": "clamp_min(sum(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"})/1073741824 - sum(node_zfs_arc_size{job=\"proxmox-hosts\"})/1073741824 - sum(node_memory_MemTotal_bytes{job=\"node-exporter\"})/1073741824, 0)",
+              "expr": "clamp_min(sum(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"})/1073741824 - sum(node_zfs_arc_size{job=\"proxmox-hosts\"})/1073741824 - sum(node_memory_MemTotal_bytes{job=~\"node-exporter|fleet-hub\"})/1073741824, 0)",
               "legendFormat": "FreeMem",
+              "instant": true
+            },
+            {
+              "refId": "E",
+              "expr": "sum(node_memory_MemTotal_bytes{job=\"fleet-hub\"})/1073741824",
+              "legendFormat": "FleetHub",
               "instant": true
             }
           ],
@@ -1432,7 +1502,7 @@ data:
                     "color": {
                       "fixed": "#8a97ab"
                     },
-                    "size": 13,
+                    "size": 12,
                     "align": "left",
                     "valign": "top"
                   },
@@ -1453,8 +1523,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 2.597,
-                    "right": 83.604,
+                    "left": 2.425,
+                    "right": 80.675,
                     "top": 4.0,
                     "height": 20.0
                   },
@@ -1472,7 +1542,7 @@ data:
                     "color": {
                       "fixed": "#f2f2ec"
                     },
-                    "size": 22,
+                    "size": 20,
                     "align": "left",
                     "valign": "middle"
                   },
@@ -1493,8 +1563,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 2.597,
-                    "right": 85.552,
+                    "left": 2.425,
+                    "right": 82.175,
                     "top": 22.0,
                     "height": 32.0
                   },
@@ -1532,8 +1602,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 17.695,
-                    "right": 81.331,
+                    "left": 15.725,
+                    "right": 83.301,
                     "top": 6.0,
                     "height": 44.0
                   },
@@ -1550,7 +1620,7 @@ data:
                     "color": {
                       "fixed": "#8a97ab"
                     },
-                    "size": 13,
+                    "size": 12,
                     "align": "left",
                     "valign": "top"
                   },
@@ -1571,8 +1641,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 19.968,
-                    "right": 66.234,
+                    "left": 17.825,
+                    "right": 68.975,
                     "top": 4.0,
                     "height": 20.0
                   },
@@ -1590,7 +1660,7 @@ data:
                     "color": {
                       "fixed": "#f2f2ec"
                     },
-                    "size": 22,
+                    "size": 20,
                     "align": "left",
                     "valign": "middle"
                   },
@@ -1611,8 +1681,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 19.968,
-                    "right": 68.182,
+                    "left": 17.825,
+                    "right": 70.475,
                     "top": 22.0,
                     "height": 32.0
                   },
@@ -1650,8 +1720,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 31.494,
-                    "right": 67.532,
+                    "left": 27.425,
+                    "right": 71.601,
                     "top": 6.0,
                     "height": 44.0
                   },
@@ -1668,7 +1738,7 @@ data:
                     "color": {
                       "fixed": "#8a97ab"
                     },
-                    "size": 13,
+                    "size": 12,
                     "align": "left",
                     "valign": "top"
                   },
@@ -1689,8 +1759,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 33.766,
-                    "right": 52.435,
+                    "left": 29.525,
+                    "right": 57.275,
                     "top": 4.0,
                     "height": 20.0
                   },
@@ -1708,7 +1778,7 @@ data:
                     "color": {
                       "fixed": "#f2f2ec"
                     },
-                    "size": 22,
+                    "size": 20,
                     "align": "left",
                     "valign": "middle"
                   },
@@ -1729,8 +1799,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 33.766,
-                    "right": 54.383,
+                    "left": 29.525,
+                    "right": 58.775,
                     "top": 22.0,
                     "height": 32.0
                   },
@@ -1768,8 +1838,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 45.292,
-                    "right": 53.734,
+                    "left": 39.125,
+                    "right": 59.901,
                     "top": 6.0,
                     "height": 44.0
                   },
@@ -1786,7 +1856,7 @@ data:
                     "color": {
                       "fixed": "#8a97ab"
                     },
-                    "size": 13,
+                    "size": 12,
                     "align": "left",
                     "valign": "top"
                   },
@@ -1807,8 +1877,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 47.565,
-                    "right": 38.636,
+                    "left": 41.225,
+                    "right": 45.575,
                     "top": 4.0,
                     "height": 20.0
                   },
@@ -1826,7 +1896,7 @@ data:
                     "color": {
                       "fixed": "#f2f2ec"
                     },
-                    "size": 22,
+                    "size": 20,
                     "align": "left",
                     "valign": "middle"
                   },
@@ -1847,8 +1917,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 47.565,
-                    "right": 40.584,
+                    "left": 41.225,
+                    "right": 47.075,
                     "top": 22.0,
                     "height": 32.0
                   },
@@ -1857,6 +1927,124 @@ data:
                 {
                   "type": "rectangle",
                   "name": "sw4",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 50.825,
+                    "right": 48.201,
+                    "top": 6.0,
+                    "height": 44.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "ll4",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "fleet-hub"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 12,
+                    "align": "left",
+                    "valign": "top"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 52.925,
+                    "right": 33.375,
+                    "top": 4.0,
+                    "height": 20.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "lv4",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "FleetHub",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 20,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 52.925,
+                    "right": 34.875,
+                    "top": 22.0,
+                    "height": 32.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "sw5",
                   "config": {
                     "text": {
                       "mode": "fixed",
@@ -1886,8 +2074,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 59.091,
-                    "right": 39.935,
+                    "left": 63.025,
+                    "right": 36.001,
                     "top": 6.0,
                     "height": 44.0
                   },
@@ -1895,7 +2083,7 @@ data:
                 },
                 {
                   "type": "text",
-                  "name": "ll4",
+                  "name": "ll5",
                   "config": {
                     "text": {
                       "mode": "fixed",
@@ -1925,8 +2113,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 61.364,
-                    "right": 24.838,
+                    "left": 65.125,
+                    "right": 20.475,
                     "top": 5.0,
                     "height": 20.0
                   },
@@ -1934,7 +2122,7 @@ data:
                 },
                 {
                   "type": "metric-value",
-                  "name": "lv4",
+                  "name": "lv5",
                   "config": {
                     "text": {
                       "mode": "field",
@@ -1944,7 +2132,7 @@ data:
                     "color": {
                       "fixed": "#f2f2ec"
                     },
-                    "size": 22,
+                    "size": 20,
                     "align": "left",
                     "valign": "middle"
                   },
@@ -1965,8 +2153,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 61.364,
-                    "right": 26.786,
+                    "left": 65.125,
+                    "right": 21.975,
                     "top": 22.0,
                     "height": 32.0
                   },
@@ -1974,7 +2162,7 @@ data:
                 },
                 {
                   "type": "rectangle",
-                  "name": "sw5",
+                  "name": "sw6",
                   "config": {
                     "text": {
                       "mode": "fixed",
@@ -2004,8 +2192,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 72.89,
-                    "right": 26.136,
+                    "left": 75.925,
+                    "right": 23.101,
                     "top": 6.0,
                     "height": 44.0
                   },
@@ -2013,7 +2201,7 @@ data:
                 },
                 {
                   "type": "text",
-                  "name": "ll5",
+                  "name": "ll6",
                   "config": {
                     "text": {
                       "mode": "fixed",
@@ -2022,7 +2210,7 @@ data:
                     "color": {
                       "fixed": "#8a97ab"
                     },
-                    "size": 13,
+                    "size": 12,
                     "align": "left",
                     "valign": "top"
                   },
@@ -2043,8 +2231,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 75.162,
-                    "right": 11.039,
+                    "left": 78.025,
+                    "right": 7.575,
                     "top": 4.0,
                     "height": 20.0
                   },
@@ -2052,7 +2240,7 @@ data:
                 },
                 {
                   "type": "metric-value",
-                  "name": "lv5",
+                  "name": "lv6",
                   "config": {
                     "text": {
                       "mode": "field",
@@ -2062,7 +2250,7 @@ data:
                     "color": {
                       "fixed": "#f2f2ec"
                     },
-                    "size": 22,
+                    "size": 20,
                     "align": "left",
                     "valign": "middle"
                   },
@@ -2083,8 +2271,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 75.162,
-                    "right": 12.987,
+                    "left": 78.025,
+                    "right": 9.075,
                     "top": 22.0,
                     "height": 32.0
                   },
@@ -2092,7 +2280,7 @@ data:
                 },
                 {
                   "type": "rectangle",
-                  "name": "sw6",
+                  "name": "sw7",
                   "config": {
                     "text": {
                       "mode": "fixed",
@@ -2122,8 +2310,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 86.688,
-                    "right": 12.338,
+                    "left": 88.825,
+                    "right": 10.201,
                     "top": 6.0,
                     "height": 44.0
                   },
@@ -2131,7 +2319,7 @@ data:
                 },
                 {
                   "type": "text",
-                  "name": "ll6",
+                  "name": "ll7",
                   "config": {
                     "text": {
                       "mode": "fixed",
@@ -2140,7 +2328,7 @@ data:
                     "color": {
                       "fixed": "#8a97ab"
                     },
-                    "size": 13,
+                    "size": 12,
                     "align": "left",
                     "valign": "top"
                   },
@@ -2161,8 +2349,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 88.961,
-                    "right": -2.76,
+                    "left": 90.925,
+                    "right": -3.625,
                     "top": 4.0,
                     "height": 20.0
                   },
@@ -2170,7 +2358,7 @@ data:
                 },
                 {
                   "type": "metric-value",
-                  "name": "lv6",
+                  "name": "lv7",
                   "config": {
                     "text": {
                       "mode": "field",
@@ -2180,7 +2368,7 @@ data:
                     "color": {
                       "fixed": "#f2f2ec"
                     },
-                    "size": 22,
+                    "size": 20,
                     "align": "left",
                     "valign": "middle"
                   },
@@ -2201,8 +2389,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 88.961,
-                    "right": -0.812,
+                    "left": 90.925,
+                    "right": -2.125,
                     "top": 22.0,
                     "height": 32.0
                   },
