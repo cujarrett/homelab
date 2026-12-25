@@ -46,10 +46,14 @@ cat > "$ext/touch.js" <<EOF
 // Grafana docks its side menu on a screen this wide. This keeps it closed.
 localStorage.setItem('grafana.navigation.docked', 'false');
 
+// The buttons, and the lists they open.
+const menu = '[data-testid="data-testid dashboard controls"], #grafana-portal-container';
 let touched = 0, moved = Date.now(), path = location.pathname;
-addEventListener('click', () => {
+addEventListener('click', (tap) => {
   touched = Date.now();
-  document.documentElement.classList.add('kiosk-touched');
+  // A tap on the page shows the buttons, and the next tap on the page hides them.
+  const root = document.documentElement.classList;
+  root.toggle('kiosk-touched', !root.contains('kiosk-touched') || !!tap.target.closest(menu));
 }, true);
 setInterval(() => {
   const now = Date.now();

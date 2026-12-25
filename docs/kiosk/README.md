@@ -9,7 +9,7 @@ The pages and the playlist live in Grafana's ConfigMaps. See [docs/cluster.md](.
 
 ## Touch
 
-A tap anywhere shows Grafana's buttons over the top right of the page. They hide 20 seconds after the last touch.
+A tap anywhere shows Grafana's buttons over the top right of the page. A tap on the page hides them, and so does 20 seconds without a touch.
 
 - **Back and next:** move through the playlist.
 - **Time range:** changes the page on screen.
