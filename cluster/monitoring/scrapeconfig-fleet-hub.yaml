@@ -12,3 +12,25 @@ spec:
   scrapeInterval: 30s
   staticConfigs:
     - targets: ["192.168.10.140:9100"]
+      labels:
+        node: fleet-hub-control-plane-1
+---
+# kube-state-metrics on fleet-hub.
+# The fleet_hub_ prefix keeps its pods out of every workloads-prod-a query and alert.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: fleet-hub-pods
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  jobName: fleet-hub-pods
+  scrapeInterval: 30s
+  staticConfigs:
+    - targets: ["192.168.10.140:30080"]
+  metricRelabelings:
+    - sourceLabels: [__name__]
+      regex: (kube_.+)
+      targetLabel: __name__
+      replacement: fleet_hub_$1

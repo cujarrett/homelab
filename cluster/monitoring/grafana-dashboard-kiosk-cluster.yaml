@@ -25,32 +25,7 @@ data:
       },
       "refresh": "30s",
       "templating": {
-        "list": [
-          {
-            "name": "vm",
-            "type": "query",
-            "label": "VM",
-            "hide": 2,
-            "includeAll": true,
-            "multi": true,
-            "datasource": {
-              "type": "prometheus",
-              "uid": "prometheus"
-            },
-            "current": {
-              "text": "All",
-              "value": "$__all"
-            },
-            "query": {
-              "query": "label_values(kube_node_info, node)",
-              "refId": "vm"
-            },
-            "definition": "label_values(kube_node_info, node)",
-            "regex": "/^(?<value>(?:workloads-)?(?<text>.*))$/",
-            "refresh": 2,
-            "sort": 1
-          }
-        ]
+        "list": []
       },
       "panels": [
         {
@@ -80,7 +55,7 @@ data:
             },
             {
               "refId": "K",
-              "expr": "count(kube_node_info)",
+              "expr": "count(kube_node_info) + count(up{job=\"fleet-hub\"})",
               "legendFormat": "VMs",
               "instant": true,
               "range": false
@@ -890,6 +865,35 @@ data:
                         "x": -1,
                         "y": 0
                       },
+                      "targetName": "fleet-hub arrow",
+                      "color": {
+                        "field": "ready fleet-hub-control-plane-1",
+                        "fixed": "#5b6678"
+                      },
+                      "size": {
+                        "fixed": 2,
+                        "min": 1,
+                        "max": 10
+                      },
+                      "path": "straight",
+                      "lineStyle": {
+                        "style": "dashed",
+                        "animate": true
+                      },
+                      "direction": {
+                        "mode": "fixed",
+                        "fixed": "forward"
+                      }
+                    },
+                    {
+                      "source": {
+                        "x": 1.15,
+                        "y": 0
+                      },
+                      "target": {
+                        "x": -1,
+                        "y": 0
+                      },
                       "targetName": "control plane arrow",
                       "color": {
                         "field": "ready workloads-prod-a-control-plane-1",
@@ -1038,7 +1042,7 @@ data:
                   },
                   "placement": {
                     "left": 126,
-                    "top": 8,
+                    "top": 63.5,
                     "width": 140,
                     "height": 26
                   }
@@ -1062,7 +1066,7 @@ data:
                   },
                   "placement": {
                     "left": 126,
-                    "top": 33,
+                    "top": 87.5,
                     "width": 110,
                     "height": 22
                   }
@@ -1073,7 +1077,7 @@ data:
                   "config": {},
                   "placement": {
                     "left": 114,
-                    "top": 31,
+                    "top": 85.5,
                     "width": 4,
                     "height": 4
                   }
@@ -1095,7 +1099,7 @@ data:
                   },
                   "placement": {
                     "left": 126,
-                    "top": 84,
+                    "top": 125.0,
                     "width": 140,
                     "height": 26
                   }
@@ -1119,7 +1123,7 @@ data:
                   },
                   "placement": {
                     "left": 126,
-                    "top": 109,
+                    "top": 149.0,
                     "width": 110,
                     "height": 22
                   }
@@ -1130,7 +1134,7 @@ data:
                   "config": {},
                   "placement": {
                     "left": 114,
-                    "top": 107,
+                    "top": 147.0,
                     "width": 4,
                     "height": 4
                   }
@@ -1152,7 +1156,7 @@ data:
                   },
                   "placement": {
                     "left": 126,
-                    "top": 160,
+                    "top": 186.5,
                     "width": 140,
                     "height": 26
                   }
@@ -1176,7 +1180,7 @@ data:
                   },
                   "placement": {
                     "left": 126,
-                    "top": 185,
+                    "top": 210.5,
                     "width": 110,
                     "height": 22
                   }
@@ -1187,7 +1191,7 @@ data:
                   "config": {},
                   "placement": {
                     "left": 114,
-                    "top": 183,
+                    "top": 208.5,
                     "width": 4,
                     "height": 4
                   }
@@ -1209,7 +1213,7 @@ data:
                   },
                   "placement": {
                     "left": 126,
-                    "top": 236,
+                    "top": 248.0,
                     "width": 140,
                     "height": 26
                   }
@@ -1233,7 +1237,7 @@ data:
                   },
                   "placement": {
                     "left": 126,
-                    "top": 261,
+                    "top": 272.0,
                     "width": 110,
                     "height": 22
                   }
@@ -1244,7 +1248,64 @@ data:
                   "config": {},
                   "placement": {
                     "left": 114,
-                    "top": 259,
+                    "top": 270.0,
+                    "width": 4,
+                    "height": 4
+                  }
+                },
+                {
+                  "type": "text",
+                  "name": "fleet-hub",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "fleet-hub"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 20,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "placement": {
+                    "left": 126,
+                    "top": 2.0,
+                    "width": 140,
+                    "height": 26
+                  }
+                },
+                {
+                  "type": "metric-value",
+                  "name": "fleet-hub pods",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "pods fleet-hub-control-plane-1",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "field": "pods fleet-hub-control-plane-1",
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 15,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "placement": {
+                    "left": 126,
+                    "top": 26.0,
+                    "width": 110,
+                    "height": 22
+                  }
+                },
+                {
+                  "type": "rectangle",
+                  "name": "fleet-hub arrow",
+                  "config": {},
+                  "placement": {
+                    "left": 114,
+                    "top": 24.0,
                     "width": 4,
                     "height": 4
                   }
@@ -1324,7 +1385,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "sum by(node)(kubelet_running_pods) or 0 * max by(node)(last_over_time(kube_node_info[15m]))",
+              "expr": "sum by(node)(kubelet_running_pods) or 0 * max by(node)(last_over_time(kube_node_info[15m])) or count by(node)(fleet_hub_kube_pod_info * on(namespace,pod) group_left() (fleet_hub_kube_pod_status_phase{phase=\"Running\"} == 1)) or 0 * max by(node)(last_over_time(up{job=\"fleet-hub\"}[15m]))",
               "legendFormat": "pods {{node}}",
               "instant": true,
               "range": false
@@ -1335,7 +1396,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "max by(node)(kube_node_status_condition{condition=\"Ready\",status=\"true\"})",
+              "expr": "max by(node)(kube_node_status_condition{condition=\"Ready\",status=\"true\"} or up{job=\"fleet-hub\"})",
               "legendFormat": "ready {{node}}",
               "instant": true,
               "range": false
@@ -1344,92 +1405,14 @@ data:
           "id": 2
         },
         {
-          "type": "timeseries",
+          "type": "stat",
           "title": "",
           "transparent": true,
           "gridPos": {
             "x": 5,
             "y": 2,
-            "w": 5,
-            "h": 2
-          },
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "maxDataPoints": 180,
-          "options": {
-            "legend": {
-              "showLegend": false
-            },
-            "tooltip": {
-              "mode": "multi"
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "lineInterpolation": "smooth",
-                "lineWidth": 2,
-                "fillOpacity": 45,
-                "gradientMode": "opacity",
-                "showPoints": "never",
-                "axisPlacement": "hidden",
-                "axisSoftMax": 60
-              },
-              "unit": "percent",
-              "decimals": 0,
-              "min": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "#19e0e6",
-                    "value": null
-                  },
-                  {
-                    "color": "#ffb300",
-                    "value": 80
-                  },
-                  {
-                    "color": "#ff3b4a",
-                    "value": 90
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "expr": "100 * (1 - avg by(nodename)(rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[$__rate_interval]) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\",nodename=\"$vm\"})))",
-              "legendFormat": "CPU in use",
-              "instant": false,
-              "range": true
-            }
-          ],
-          "repeat": "vm",
-          "repeatDirection": "v",
-          "id": 3
-        },
-        {
-          "type": "stat",
-          "title": "",
-          "transparent": true,
-          "gridPos": {
-            "x": 10,
-            "y": 2,
-            "w": 2,
-            "h": 2
+            "w": 7,
+            "h": 8
           },
           "datasource": {
             "type": "prometheus",
@@ -1437,11 +1420,11 @@ data:
           },
           "options": {
             "colorMode": "value",
-            "graphMode": "none",
+            "graphMode": "area",
             "justifyMode": "auto",
             "textMode": "value_and_name",
             "orientation": "horizontal",
-            "wideLayout": false,
+            "wideLayout": true,
             "reduceOptions": {
               "calcs": [
                 "lastNotNull"
@@ -1466,7 +1449,7 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "#f2f2ec",
+                    "color": "#19e0e6",
                     "value": null
                   },
                   {
@@ -1478,7 +1461,10 @@ data:
                     "value": 90
                   }
                 ]
-              }
+              },
+              "displayName": "CPU",
+              "min": 0,
+              "max": 100
             },
             "overrides": []
           },
@@ -1489,54 +1475,53 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "100 * (1 - avg by(nodename)(rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[3m]) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\",nodename=\"$vm\"})))",
-              "legendFormat": "CPU",
-              "instant": true,
-              "range": false
+              "expr": "100 * (1 - avg by(nodename)(rate(node_cpu_seconds_total{job=~\"node-exporter|fleet-hub\",mode=\"idle\"}[3m]) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=~\"node-exporter|fleet-hub\"})))",
+              "legendFormat": "{{nodename}}",
+              "instant": false,
+              "range": true
             }
           ],
-          "repeat": "vm",
-          "repeatDirection": "v",
-          "id": 4
+          "id": 3,
+          "maxDataPoints": 1440
         },
         {
-          "type": "timeseries",
+          "type": "stat",
           "title": "",
           "transparent": true,
           "gridPos": {
             "x": 12,
             "y": 2,
-            "w": 5,
-            "h": 2
+            "w": 7,
+            "h": 8
           },
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "maxDataPoints": 180,
           "options": {
-            "legend": {
-              "showLegend": false
+            "colorMode": "value",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "textMode": "value_and_name",
+            "orientation": "horizontal",
+            "wideLayout": true,
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
             },
-            "tooltip": {
-              "mode": "multi"
+            "text": {
+              "titleSize": 13,
+              "valueSize": 30
             }
           },
           "fieldConfig": {
             "defaults": {
+              "noValue": "–",
               "color": {
                 "mode": "thresholds"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "lineInterpolation": "smooth",
-                "lineWidth": 2,
-                "fillOpacity": 45,
-                "gradientMode": "opacity",
-                "showPoints": "never",
-                "axisPlacement": "hidden",
-                "axisSoftMin": 40,
-                "axisSoftMax": 85
               },
               "unit": "percent",
               "decimals": 0,
@@ -1556,7 +1541,10 @@ data:
                     "value": 90
                   }
                 ]
-              }
+              },
+              "displayName": "Memory",
+              "min": 0,
+              "max": 100
             },
             "overrides": []
           },
@@ -1567,93 +1555,14 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "100 * sum by(nodename)((1 - node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"}) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\",nodename=\"$vm\"}))",
-              "legendFormat": "Memory in use",
+              "expr": "100 * sum by(nodename)((1 - node_memory_MemAvailable_bytes{job=~\"node-exporter|fleet-hub\"} / node_memory_MemTotal_bytes{job=~\"node-exporter|fleet-hub\"}) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=~\"node-exporter|fleet-hub\"}))",
+              "legendFormat": "{{nodename}}",
               "instant": false,
               "range": true
             }
           ],
-          "repeat": "vm",
-          "repeatDirection": "v",
-          "id": 5
-        },
-        {
-          "type": "stat",
-          "title": "",
-          "transparent": true,
-          "gridPos": {
-            "x": 17,
-            "y": 2,
-            "w": 2,
-            "h": 2
-          },
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "options": {
-            "colorMode": "value",
-            "graphMode": "none",
-            "justifyMode": "auto",
-            "textMode": "value_and_name",
-            "orientation": "horizontal",
-            "wideLayout": false,
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "text": {
-              "titleSize": 13,
-              "valueSize": 30
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "noValue": "–",
-              "color": {
-                "mode": "thresholds"
-              },
-              "unit": "percent",
-              "decimals": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "#f2f2ec",
-                    "value": null
-                  },
-                  {
-                    "color": "#ffb300",
-                    "value": 80
-                  },
-                  {
-                    "color": "#ff3b4a",
-                    "value": 90
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "expr": "100 * sum by(nodename)((1 - node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"}) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\",nodename=\"$vm\"}))",
-              "legendFormat": "Memory",
-              "instant": true,
-              "range": false
-            }
-          ],
-          "repeat": "vm",
-          "repeatDirection": "v",
-          "id": 6
+          "id": 5,
+          "maxDataPoints": 1440
         },
         {
           "type": "stat",

@@ -30,10 +30,10 @@ data:
             "name": "pod_state",
             "type": "constant",
             "hide": 2,
-            "query": "min by (namespace,pod)( kube_pod_status_phase{phase=\"Running\"} * 3 == 3 or kube_pod_status_phase{phase=\"Pending\"} * 2 == 2 or kube_pod_status_phase{phase=\"Failed\"} == 1 or (max by (namespace,pod)(kube_pod_status_ready{condition=\"false\"}) * on(namespace,pod) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1)) * 2 == 2 or max by (namespace,pod)(kube_pod_container_status_waiting_reason{reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"}) == 1)",
+            "query": "min by (job,namespace,pod)( {__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Running\"} * 3 == 3 or {__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Pending\"} * 2 == 2 or {__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Failed\"} == 1 or (max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_status_ready\",condition=\"false\"}) * on(job,namespace,pod) group_left() ({__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Running\"} == 1)) * 2 == 2 or max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_container_status_waiting_reason\",reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"}) == 1)",
             "current": {
-              "text": "min by (namespace,pod)( kube_pod_status_phase{phase=\"Running\"} * 3 == 3 or kube_pod_status_phase{phase=\"Pending\"} * 2 == 2 or kube_pod_status_phase{phase=\"Failed\"} == 1 or (max by (namespace,pod)(kube_pod_status_ready{condition=\"false\"}) * on(namespace,pod) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1)) * 2 == 2 or max by (namespace,pod)(kube_pod_container_status_waiting_reason{reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"}) == 1)",
-              "value": "min by (namespace,pod)( kube_pod_status_phase{phase=\"Running\"} * 3 == 3 or kube_pod_status_phase{phase=\"Pending\"} * 2 == 2 or kube_pod_status_phase{phase=\"Failed\"} == 1 or (max by (namespace,pod)(kube_pod_status_ready{condition=\"false\"}) * on(namespace,pod) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1)) * 2 == 2 or max by (namespace,pod)(kube_pod_container_status_waiting_reason{reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"}) == 1)"
+              "text": "min by (job,namespace,pod)( {__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Running\"} * 3 == 3 or {__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Pending\"} * 2 == 2 or {__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Failed\"} == 1 or (max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_status_ready\",condition=\"false\"}) * on(job,namespace,pod) group_left() ({__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Running\"} == 1)) * 2 == 2 or max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_container_status_waiting_reason\",reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"}) == 1)",
+              "value": "min by (job,namespace,pod)( {__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Running\"} * 3 == 3 or {__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Pending\"} * 2 == 2 or {__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Failed\"} == 1 or (max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_status_ready\",condition=\"false\"}) * on(job,namespace,pod) group_left() ({__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Running\"} == 1)) * 2 == 2 or max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_container_status_waiting_reason\",reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"}) == 1)"
             }
           }
         ]
@@ -73,7 +73,7 @@ data:
               "refId": "D",
               "instant": true,
               "legendFormat": "Restarts",
-              "expr": "round(sum(increase(kube_pod_container_status_restarts_total[1h]))) or vector(0)"
+              "expr": "round(sum(increase({__name__=~\"(fleet_hub_)?kube_pod_container_status_restarts_total\"}[1h]))) or vector(0)"
             }
           ],
           "fieldConfig": {
@@ -969,7 +969,7 @@ data:
               "refId": "B",
               "instant": true,
               "legendFormat": "{{node}}",
-              "expr": "count by (node)(($pod_state) * on(namespace,pod) group_left(node) max by (namespace,pod,node)(kube_pod_info))"
+              "expr": "count by (node)(($pod_state) * on(job,namespace,pod) group_left(node) max by (job,namespace,pod,node)({__name__=~\"(fleet_hub_)?kube_pod_info\"}))"
             },
             {
               "refId": "C",
@@ -984,7 +984,7 @@ data:
               {
                 "matcher": {
                   "id": "byRegexp",
-                  "options": "^workloads.*"
+                  "options": "^(workloads|fleet-hub).*"
                 },
                 "properties": [
                   {
@@ -1070,8 +1070,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 0.632,
-                    "right": 79.474,
+                    "left": 16.339,
+                    "right": 63.658,
                     "top": 10.9,
                     "height": 43.6
                   },
@@ -1110,8 +1110,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 0.526,
-                    "right": 80.0,
+                    "left": 16.339,
+                    "right": 64.974,
                     "top": 10.9,
                     "height": 43.6
                   },
@@ -1128,7 +1128,7 @@ data:
                     "color": {
                       "fixed": "#f2f2ec"
                     },
-                    "size": 20,
+                    "size": 15,
                     "align": "left",
                     "valign": "middle"
                   },
@@ -1149,8 +1149,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 21.684,
-                    "right": 53.158,
+                    "left": 37.392,
+                    "right": 42.605,
                     "top": 10.9,
                     "height": 43.6
                   },
@@ -1189,8 +1189,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 21.579,
-                    "right": 59.211,
+                    "left": 37.392,
+                    "right": 49.184,
                     "top": 10.9,
                     "height": 43.6
                   },
@@ -1207,7 +1207,7 @@ data:
                     "color": {
                       "fixed": "#f2f2ec"
                     },
-                    "size": 20,
+                    "size": 15,
                     "align": "left",
                     "valign": "middle"
                   },
@@ -1228,8 +1228,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 48.0,
-                    "right": 26.842,
+                    "left": 58.445,
+                    "right": 21.553,
                     "top": 10.9,
                     "height": 43.6
                   },
@@ -1268,8 +1268,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 47.895,
-                    "right": 32.895,
+                    "left": 58.445,
+                    "right": 28.132,
                     "top": 10.9,
                     "height": 43.6
                   },
@@ -1286,7 +1286,7 @@ data:
                     "color": {
                       "fixed": "#f2f2ec"
                     },
-                    "size": 20,
+                    "size": 15,
                     "align": "left",
                     "valign": "middle"
                   },
@@ -1307,8 +1307,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 74.316,
-                    "right": 0.526,
+                    "left": 79.497,
+                    "right": 0.5,
                     "top": 10.9,
                     "height": 43.6
                   },
@@ -1347,8 +1347,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 74.211,
-                    "right": 6.579,
+                    "left": 79.497,
+                    "right": 7.079,
                     "top": 10.9,
                     "height": 43.6
                   },
@@ -1387,8 +1387,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 41.053,
-                    "right": 52.632,
+                    "left": 51.603,
+                    "right": 42.605,
                     "top": 10.9,
                     "height": 43.6
                   },
@@ -1427,8 +1427,8 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 67.368,
-                    "right": 26.316,
+                    "left": 72.655,
+                    "right": 21.553,
                     "top": 10.9,
                     "height": 43.6
                   },
@@ -1467,8 +1467,87 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 93.684,
-                    "right": 0.0,
+                    "left": 93.708,
+                    "right": 0.5,
+                    "top": 10.9,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "label hub",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "fleet-hub"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 15,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 0.55,
+                    "right": 84.711,
+                    "top": 10.9,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "count hub",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "fleet-hub-control-plane-1",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 16,
+                    "align": "right",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 0.55,
+                    "right": 86.026,
                     "top": 10.9,
                     "height": 43.6
                   },
@@ -1479,12 +1558,73 @@ data:
           }
         },
         {
-          "id": 3,
+          "id": 7,
           "type": "stat",
           "title": "",
           "transparent": true,
           "gridPos": {
             "x": 5,
+            "y": 2,
+            "w": 3,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "instant": true,
+              "format": "table",
+              "expr": "sort($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"fleet-hub-control-plane-1\"}) or topk(scalar(60 - count($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"fleet-hub-control-plane-1\"}))), {__name__=~\"(fleet_hub_)?kube_pod_info\",node!=\"fleet-hub-control-plane-1\"} * 0))"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#1b2330",
+                    "value": null
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 1
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 2
+                  },
+                  {
+                    "color": "#ff2ec4",
+                    "value": 3
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "background_solid",
+            "graphMode": "none",
+            "textMode": "none",
+            "orientation": "auto",
+            "reduceOptions": {
+              "values": true,
+              "limit": 60,
+              "calcs": [],
+              "fields": "/^Value$/"
+            }
+          }
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 8,
             "y": 2,
             "w": 4,
             "h": 8
@@ -1494,7 +1634,7 @@ data:
               "refId": "A",
               "instant": true,
               "format": "table",
-              "expr": "sort($pod_state * on(namespace,pod) group_left() max by (namespace,pod)(kube_pod_info{node=\"workloads-prod-a-control-plane-1\"}) or topk(scalar(80 - count($pod_state * on(namespace,pod) group_left() max by (namespace,pod)(kube_pod_info{node=\"workloads-prod-a-control-plane-1\"}))), kube_pod_info{node!=\"workloads-prod-a-control-plane-1\"} * 0))"
+              "expr": "sort($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"workloads-prod-a-control-plane-1\"}) or topk(scalar(80 - count($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"workloads-prod-a-control-plane-1\"}))), {__name__=~\"(fleet_hub_)?kube_pod_info\",node!=\"workloads-prod-a-control-plane-1\"} * 0))"
             }
           ],
           "fieldConfig": {
@@ -1545,9 +1685,9 @@ data:
           "title": "",
           "transparent": true,
           "gridPos": {
-            "x": 9,
+            "x": 12,
             "y": 2,
-            "w": 5,
+            "w": 4,
             "h": 8
           },
           "targets": [
@@ -1555,7 +1695,7 @@ data:
               "refId": "A",
               "instant": true,
               "format": "table",
-              "expr": "sort($pod_state * on(namespace,pod) group_left() max by (namespace,pod)(kube_pod_info{node=\"workloads-prod-a-worker-1\"}) or topk(scalar(110 - count($pod_state * on(namespace,pod) group_left() max by (namespace,pod)(kube_pod_info{node=\"workloads-prod-a-worker-1\"}))), kube_pod_info{node!=\"workloads-prod-a-worker-1\"} * 0))"
+              "expr": "sort($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"workloads-prod-a-worker-1\"}) or topk(scalar(108 - count($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"workloads-prod-a-worker-1\"}))), {__name__=~\"(fleet_hub_)?kube_pod_info\",node!=\"workloads-prod-a-worker-1\"} * 0))"
             }
           ],
           "fieldConfig": {
@@ -1594,7 +1734,7 @@ data:
             "orientation": "auto",
             "reduceOptions": {
               "values": true,
-              "limit": 110,
+              "limit": 108,
               "calcs": [],
               "fields": "/^Value$/"
             }
@@ -1606,9 +1746,9 @@ data:
           "title": "",
           "transparent": true,
           "gridPos": {
-            "x": 14,
+            "x": 16,
             "y": 2,
-            "w": 5,
+            "w": 4,
             "h": 8
           },
           "targets": [
@@ -1616,7 +1756,7 @@ data:
               "refId": "A",
               "instant": true,
               "format": "table",
-              "expr": "sort($pod_state * on(namespace,pod) group_left() max by (namespace,pod)(kube_pod_info{node=\"workloads-prod-a-worker-2\"}) or topk(scalar(110 - count($pod_state * on(namespace,pod) group_left() max by (namespace,pod)(kube_pod_info{node=\"workloads-prod-a-worker-2\"}))), kube_pod_info{node!=\"workloads-prod-a-worker-2\"} * 0))"
+              "expr": "sort($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"workloads-prod-a-worker-2\"}) or topk(scalar(108 - count($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"workloads-prod-a-worker-2\"}))), {__name__=~\"(fleet_hub_)?kube_pod_info\",node!=\"workloads-prod-a-worker-2\"} * 0))"
             }
           ],
           "fieldConfig": {
@@ -1655,7 +1795,7 @@ data:
             "orientation": "auto",
             "reduceOptions": {
               "values": true,
-              "limit": 110,
+              "limit": 108,
               "calcs": [],
               "fields": "/^Value$/"
             }
@@ -1667,9 +1807,9 @@ data:
           "title": "",
           "transparent": true,
           "gridPos": {
-            "x": 19,
+            "x": 20,
             "y": 2,
-            "w": 5,
+            "w": 4,
             "h": 8
           },
           "targets": [
@@ -1677,7 +1817,7 @@ data:
               "refId": "A",
               "instant": true,
               "format": "table",
-              "expr": "sort($pod_state * on(namespace,pod) group_left() max by (namespace,pod)(kube_pod_info{node=\"workloads-prod-a-worker-3\"}) or topk(scalar(110 - count($pod_state * on(namespace,pod) group_left() max by (namespace,pod)(kube_pod_info{node=\"workloads-prod-a-worker-3\"}))), kube_pod_info{node!=\"workloads-prod-a-worker-3\"} * 0))"
+              "expr": "sort($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"workloads-prod-a-worker-3\"}) or topk(scalar(108 - count($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"workloads-prod-a-worker-3\"}))), {__name__=~\"(fleet_hub_)?kube_pod_info\",node!=\"workloads-prod-a-worker-3\"} * 0))"
             }
           ],
           "fieldConfig": {
@@ -1716,7 +1856,7 @@ data:
             "orientation": "auto",
             "reduceOptions": {
               "values": true,
-              "limit": 110,
+              "limit": 108,
               "calcs": [],
               "fields": "/^Value$/"
             }
