@@ -44,3 +44,34 @@ kind: KubeNodeConfig
 taints:
   node-role.kubernetes.io/control-plane:
     $patch: delete
+---
+# Talos's default logs every request, which fills prod's ten 100 MB files in about 90 minutes.
+# These rules keep what a break-in would touch, which is about 3 days on prod.
+apiVersion: v1alpha1
+kind: KubeAuditPolicyConfig
+configuration:
+  apiVersion: audit.k8s.io/v1
+  kind: Policy
+  omitStages: [RequestReceived]
+  rules:
+    # The API server calling itself.
+    - level: None
+      users: ["system:apiserver"]
+    # People. The admin kubeconfig is in this group.
+    - level: Metadata
+      userGroups: ["system:masters"]
+    - level: Metadata
+      resources:
+        - group: ""
+          resources: [pods/exec, pods/attach, pods/portforward, pods/ephemeralcontainers, serviceaccounts/token]
+    - level: Metadata
+      verbs: [get, list, create, update, patch, delete, deletecollection]
+      resources:
+        - group: ""
+          resources: [secrets]
+    - level: Metadata
+      verbs: [create, update, patch, delete, deletecollection]
+      resources:
+        - group: rbac.authorization.k8s.io
+        - group: admissionregistration.k8s.io
+    - level: None
