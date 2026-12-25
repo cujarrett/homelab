@@ -75,7 +75,7 @@ Nodes, IPs and SSH are in [Cluster → Hardware](./docs/cluster.md#hardware). Im
 | Resize a StatefulSet PVC | [Cluster → Resizing a StatefulSet PVC](./docs/cluster.md#resizing-a-statefulset-pvc) |
 | Add an ArgoCD Application or a Helm chart source | [Cluster → AppProjects](./docs/cluster.md#appprojects) |
 | Change the rack display | [Kiosk](./docs/kiosk/README.md) |
-| Change a Renovate wait, or decide whether a CVE fix skips it | [Security → Dependency updates](./SECURITY.md#dependency-updates) |
+| Change a Renovate wait, or decide whether a CVE fix skips it | [Security → Dependency updates](./docs/SECURITY.md#dependency-updates) |
 | Change a TLS version, a key exchange or a curve list on Traefik, istiod, SSH or a Go service | [Post-Quantum](./docs/post-quantum.md) |
 
 ## Crossplane Platform
@@ -125,7 +125,7 @@ All homelab Go services share one layout. [.claude/assets/new-go-api/](./.claude
 - **Graceful shutdown** through `signal.NotifyContext`.
 - **A `/healthz` route on every app.** The Api startup and readiness probes hit it.
 - **CI:** `.github/workflows/ci.yml` runs `test`, then `build-and-push` through the shared [build-image.yml](./.github/workflows/build-image.yml), then `deploy`, which updates the image tag in `homelab-workspaces`.
-- **Renovate:** `renovate.json` extends the shared preset at `github>cujarrett/homelab//.github/renovate-shared`. Policy lives in the preset.
+- **Renovate:** `.github/renovate.json` extends the shared preset at `github>cujarrett/homelab//.github/renovate-shared`. Policy lives in the preset.
 - **Per-repo `AGENTS.md`:** carries that repo's conventions. An agent working there never sees this file.
 
 ## Common Commands

@@ -8,26 +8,30 @@ Homelab 2.0 is four Minisforum MS-A2 nodes in a 6U maple rack, running Proxmox V
 
 Node 1 runs every app now, and one more node arrives about every two weeks. [The plan](https://github.com/cujarrett/homelab/issues/135) has the design, and [the setup checklist](https://github.com/cujarrett/homelab/issues/148) has the progress.
 
-[How I built it (you can too)](https://mattjarrett.dev/homelab/) · [What runs on it](https://github.com/cujarrett/homelab-workspaces) · [Blog about it](https://mattjarrett.dev/blog) · [Nothing here is Novel](./docs/nothing-novel.md)
+[How I built it (you can too)](https://mattjarrett.dev/homelab/) · [What runs on it](https://github.com/cujarrett/homelab-workspaces) · [Blog about it](https://mattjarrett.dev/blog) · [Security](./docs/SECURITY.md) · [Nothing here is Novel](./docs/nothing-novel.md)
 
 ## Platform Stack
 
 | Layer | Technology |
 |---|---|
-| **Nodes** | Proxmox VE on 4× MS-A2. Every cluster runs on Talos Linux VMs |
-| **Clusters** | One per job: cluster-builder, fleet-hub, platform-services, two prod app clusters, test, and a GPU cluster |
-| **Storage** | Longhorn on each worker's own disk, 3 copies of data that is kept |
-| **GitOps** | Argo CD, cluster state driven from this repo |
-| **Observability** | Prometheus + Grafana + Alertmanager + Loki, plus temperature and power per node |
-| **Ingress + TLS** | Traefik + cert-manager (local CA for `*.local.lab`, Let's Encrypt for public) |
-| **DNS** | AdGuard Home, wildcard `*.local.lab` for devices on Tailscale |
-| **CNI** | Cilium, in place of kube-proxy, enforcing NetworkPolicy |
-| **Service Mesh** | Istio, sidecar mesh for workload mTLS |
-| **Tunnel** | Cloudflare Tunnel, zero-trust public ingress, no exposed firewall ports |
+| **Nodes** | [Proxmox VE](https://www.proxmox.com/en/products/proxmox-virtual-environment/overview) on 4× MS-A2. Every cluster runs on [Talos Linux](https://www.talos.dev/) VMs |
+| **Clusters** | One per job: fleet-hub, platform-services, two prod app clusters, test, and an AI cluster with GPU |
+| **Fleet** | On fleet-hub, [Cluster API](https://cluster-api.sigs.k8s.io/) builds clusters from git. [Open Cluster Management](https://open-cluster-management.io/) picks which clusters run each app |
+| **Storage** | [Longhorn](https://longhorn.io/) on each worker's own disk, 3 copies of data that is kept |
+| **GitOps** | [Argo CD](https://argoproj.github.io/cd/), cluster state driven from this repo |
+| **Promotion** | [Kargo](https://kargo.io/), moves a release from test to prod after its checks pass |
+| **Observability** | [Prometheus](https://prometheus.io/) + [Grafana](https://grafana.com/oss/grafana/) + [Alertmanager](https://prometheus.io/docs/alerting/latest/alertmanager/) + [Loki](https://grafana.com/oss/loki/), plus temperature and power per node |
+| **Ingress + TLS** | [Traefik](https://traefik.io/traefik) + [cert-manager](https://cert-manager.io/) (local CA for `*.local.lab`, Let's Encrypt for public) |
+| **DNS** | [AdGuard Home](https://adguard.com/en/adguard-home/overview.html), wildcard `*.local.lab` for devices on [Tailscale](https://tailscale.com/) |
+| **CNI** | [Cilium](https://cilium.io/), in place of kube-proxy, enforcing NetworkPolicy |
+| **Service Mesh** | [Istio](https://istio.io/), sidecar mesh for workload mTLS |
+| **Tunnel** | [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/), zero-trust public ingress, no exposed firewall ports |
 | **Remote Access** | Tailscale on each Proxmox node, and a subnet router in the prod cluster |
-| **Workload Identity** | SPIRE, SPIFFE identity per pod, published over OIDC so AWS and Entra trust it |
-| **Platform API** | Crossplane, XRDs and Compositions expose self-service infrastructure APIs |
-| **Supply Chain** | [SLSA Build Level 3](./platform/docs/image-provenance.md), every image built here has signed provenance, checked by Kyverno |
+| **Workload Identity** | [SPIRE](https://spiffe.io/), SPIFFE identity per pod, published over OIDC so AWS and Entra trust it |
+| **Platform API** | [Crossplane](https://www.crossplane.io/), XRDs and Compositions expose self-service infrastructure APIs |
+| **Shared Services** | [CloudNativePG](https://cloudnative-pg.io/) for Postgres, [NATS JetStream](https://docs.nats.io/nats-concepts/jetstream) for messaging, [Temporal](https://temporal.io/) for workflows |
+| **Secrets** | [External Secrets](https://external-secrets.io/), read from AWS Parameter Store |
+| **Supply Chain** | [SLSA Build Level 3](./platform/docs/image-provenance.md), every image built here has signed provenance, checked by [Kyverno](https://kyverno.io/) |
 
 ## Hardware
 

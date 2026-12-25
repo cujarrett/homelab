@@ -142,7 +142,7 @@ To shut one off, add it to `platform-egress-denials`. Then remove the host from 
 
 ## Admission checks
 
-Kyverno refuses what a CEL rule on the XRD cannot check. The policies are in [Security → Guardrails](../../SECURITY.md#guardrails).
+Kyverno refuses what a CEL rule on the XRD cannot check. The policies are in [Security → Guardrails](../../docs/SECURITY.md#guardrails).
 
 ## Built but unused
 

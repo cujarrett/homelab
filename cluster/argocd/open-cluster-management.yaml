@@ -1,0 +1,29 @@
+# Joins this cluster to fleet-hub. The agent calls fleet-hub and applies the work it finds there.
+# The agent can grant itself any right here, so whoever controls fleet-hub controls this cluster.
+# First join: docs/cluster.md, "Join a cluster to fleet-hub".
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: open-cluster-management
+  namespace: argocd
+spec:
+  project: cluster
+  source:
+    repoURL: https://open-cluster-management.io/helm-charts
+    chart: klusterlet
+    targetRevision: 1.4.0
+    helm:
+      releaseName: klusterlet
+      values: |
+        klusterlet:
+          clusterName: workloads-prod-a
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: open-cluster-management
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

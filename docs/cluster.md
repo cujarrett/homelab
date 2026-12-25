@@ -129,6 +129,7 @@ Cluster tools:
 | `temporal-namespace-controller` | temporal-namespace-controller | Creates, corrects and deletes Temporal namespaces from `TemporalNamespace` resources |
 | `platform-exporter` | platform-exporter | Platform metrics, scraped through `platform-exporter-servicemonitor` |
 | `reloader` | Stakater Reloader | Restarts a workload when a ConfigMap it names changes |
+| `open-cluster-management` | The fleet-hub agent | Its operator also creates `open-cluster-management-agent`, which runs the agent. See [Join a cluster to fleet-hub](#join-a-cluster-to-fleet-hub) |
 | `system-upgrade` | tuppr | Upgrades Talos when a version PR merges. Pods here can get admin on every node |
 
 More on some namespaces:
@@ -302,7 +303,34 @@ Five projects group the Applications. Each limits which source repos its apps ma
 | Project | Allowed source repos | Contents |
 |---|---|---|
 | `platform` | homelab git, `argoproj.github.io/argo-helm`, `charts.crossplane.io/stable` | ArgoCD, Crossplane, compositions, bootstrap |
-| `cluster` | homelab git, `nats-io.github.io/k8s/helm/charts`, `charts.jetstack.io`, `spiffe.github.io/helm-charts-hardened`, `charts.external-secrets.io`, `blob.istio.io/istio-release/charts`, `kyverno.github.io/kyverno`, `stakater.github.io/stakater-charts`, `charts.longhorn.io`, `registry-1.docker.io/apollograph`, `go.temporal.io/helm-charts`, `ghcr.io/akuity/kargo-charts`, `ghcr.io/home-operations/charts`, `argoproj.github.io/argo-helm` | Longhorn, Traefik, cert-manager, AdGuard, Cloudflare, NATS and NACK, SPIRE, Istio, Kyverno, External Secrets, Reloader, Apollo operator, Temporal, temporal-namespace-controller, Kargo, Argo Rollouts, tuppr, node-sysctls, node-updates, the blog |
+| `cluster` | homelab git, `nats-io.github.io/k8s/helm/charts`, `charts.jetstack.io`, `spiffe.github.io/helm-charts-hardened`, `charts.external-secrets.io`, `blob.istio.io/istio-release/charts`, `kyverno.github.io/kyverno`, `stakater.github.io/stakater-charts`, `charts.longhorn.io`, `registry-1.docker.io/apollograph`, `go.temporal.io/helm-charts`, `ghcr.io/akuity/kargo-charts`, `ghcr.io/home-operations/charts`, `argoproj.github.io/argo-helm`, `open-cluster-management.io/helm-charts` | Longhorn, Traefik, cert-manager, AdGuard, Cloudflare, NATS and NACK, SPIRE, Istio, Kyverno, External Secrets, Reloader, Apollo operator, Temporal, temporal-namespace-controller, Kargo, Argo Rollouts, tuppr, the fleet-hub agent, node-sysctls, node-updates, the blog |
 | `observability` | homelab git, `prometheus-community.github.io/helm-charts`, `grafana.github.io/helm-charts`, `aquasecurity.github.io/helm-charts` | kube-prometheus-stack, Loki, Alloy, platform-exporter, Trivy operator, blackbox and json exporters |
 | `workloads` | homelab-workspaces git | Every workspace app, one Application per homelab-workspaces directory |
 | `graph-pr` | homelab git | One environment per open subgraph PR, made by the `graph-pr` ApplicationSet from [pr-chart](../platform/federated-graph/pr-chart/). Deploys only to `graph-pr-*` |
+
+### Join a cluster to fleet-hub
+
+fleet-hub lists its clusters in [fleet-hub/open-cluster-management/clusters.yaml](../fleet-hub/open-cluster-management/clusters.yaml). Each cluster runs an agent that calls fleet-hub, from [cluster/argocd/open-cluster-management.yaml](../cluster/argocd/open-cluster-management.yaml).
+
+The agent's first call needs a token from fleet-hub. The token lasts one hour. After joining, the agent uses its own certificate and renews it.
+
+Run this once for each new cluster, with `kubectl` pointed at that cluster:
+
+```bash
+HUB="kubectl --kubeconfig $HOME/.kube/fleet-hub -n open-cluster-management"
+kubectl create secret generic bootstrap-hub-kubeconfig -n open-cluster-management-agent --from-file=kubeconfig=<(cat <<EOF
+apiVersion: v1
+kind: Config
+clusters: [{name: hub, cluster: {server: "https://192.168.10.130:6443", certificate-authority-data: $(eval $HUB get cm kube-root-ca.crt -o "'jsonpath={.data.ca\.crt}'" | base64 | tr -d '\n')}}]
+users: [{name: agent, user: {token: $(eval $HUB create token agent-registration-bootstrap --duration=1h)}}]
+contexts: [{name: hub, context: {cluster: hub, user: agent}}]
+current-context: hub
+EOF
+)
+```
+
+Check it from fleet-hub. `JOINED` and `AVAILABLE` both read `True`:
+
+```bash
+kubectl --kubeconfig ~/.kube/fleet-hub get managedclusters
+```

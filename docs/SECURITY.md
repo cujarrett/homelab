@@ -27,37 +27,37 @@ The Tailscale access policy lives in the [Tailscale console](https://login.tails
 
 # Guardrails
 
-Kyverno is a policy engine. It checks each object before the cluster accepts it and denies anything that breaks a rule. All rules are in [cluster/kyverno/](./cluster/kyverno/).
+Kyverno is a policy engine. It checks each object before the cluster accepts it and denies anything that breaks a rule. All rules are in [cluster/kyverno/](../cluster/kyverno/).
 
 | Rule | Policy |
 |---|---|
-| Apps run only images this account built from main, with signed provenance (SLSA Build Level 3) | [image-provenance](./cluster/kyverno/image-provenance.yaml), [image-registry](./cluster/kyverno/image-registry.yaml) |
-| Every pod in an app namespace comes from the platform, so it gets a mesh proxy | [workload-ownership](./cluster/kyverno/workload-ownership.yaml), [namespace-posture](./cluster/kyverno/namespace-posture.yaml) |
-| App namespaces run only internal Services | [service-types](./cluster/kyverno/service-types.yaml) |
-| A workspace owns only its own namespace | [workspace-rbac](./cluster/kyverno/workspace-rbac.yaml) |
-| One namespace owns each hostname | [host-ownership](./cluster/kyverno/host-ownership.yaml) |
-| Only approved apps may call the Kubernetes API | [cluster-api-access](./cluster/kyverno/cluster-api-access.yaml) |
-| An app may name only real Apis and ConfigMaps in `consumes`, `apiProxies` and `configFrom` | [reference-integrity](./cluster/kyverno/reference-integrity.yaml) |
-| One namespace owns each NATS stream | [stream-ownership](./cluster/kyverno/stream-ownership.yaml) |
-| No app may declare a host on the egress denial list | [egress-denials](./cluster/kyverno/egress-denials.yaml) |
+| Apps run only images this account built from main, with signed provenance (SLSA Build Level 3) | [image-provenance](../cluster/kyverno/image-provenance.yaml), [image-registry](../cluster/kyverno/image-registry.yaml) |
+| Every pod in an app namespace comes from the platform, so it gets a mesh proxy | [workload-ownership](../cluster/kyverno/workload-ownership.yaml), [namespace-posture](../cluster/kyverno/namespace-posture.yaml) |
+| App namespaces run only internal Services | [service-types](../cluster/kyverno/service-types.yaml) |
+| A workspace owns only its own namespace | [workspace-rbac](../cluster/kyverno/workspace-rbac.yaml) |
+| One namespace owns each hostname | [host-ownership](../cluster/kyverno/host-ownership.yaml) |
+| Only approved apps may call the Kubernetes API | [cluster-api-access](../cluster/kyverno/cluster-api-access.yaml) |
+| An app may name only real Apis and ConfigMaps in `consumes`, `apiProxies` and `configFrom` | [reference-integrity](../cluster/kyverno/reference-integrity.yaml) |
+| One namespace owns each NATS stream | [stream-ownership](../cluster/kyverno/stream-ownership.yaml) |
+| No app may declare a host on the egress denial list | [egress-denials](../cluster/kyverno/egress-denials.yaml) |
 
 # Secrets, patching and alerts
 
 | Area | How | More |
 |---|---|---|
-| Secrets | Cluster credentials come from AWS Parameter Store. None are committed | [External Secrets](./docs/external-secrets.md) |
-| Workload identity | Pods trade a SPIFFE ID for short-lived AWS and Entra credentials. No cloud keys are stored | [Platform Workload Identity](./platform/docs/workload-identity.md) |
-| Encryption | Public TLS, the mesh and SSH use a post-quantum key exchange | [Post-Quantum](./docs/post-quantum.md) |
+| Secrets | Cluster credentials come from AWS Parameter Store. None are committed | [External Secrets](./external-secrets.md) |
+| Workload identity | Pods trade a SPIFFE ID for short-lived AWS and Entra credentials. No cloud keys are stored | [Platform Workload Identity](../platform/docs/workload-identity.md) |
+| Encryption | Public TLS, the mesh and SSH use a post-quantum key exchange | [Post-Quantum](./post-quantum.md) |
 | Dependencies | Renovate merges updates after a 7-day wait. An exploited or critical CVE on a public image can skip it. An alert fires when a repo stays on an old base image | [Dependency updates](#dependency-updates) |
-| Nodes | unattended-upgrades installs Debian updates on node 1 daily. [proxmox-updates](./proxmox/proxmox-updates) installs Proxmox updates after 7 days, or the same day when a Proxmox security advisory names the fix. It restarts VMs or node 1 when an update needs it, in the [maintenance window](./docs/cluster.md#maintenance-window). Discord hears when either job stops or a reboot is overdue. Talos and Kubernetes updates need a person to merge. Discord hears about a Talos or Kubernetes update when its 7-day wait ends and its PR opens. Talos VMs patch through [Talos upgrades](./docs/runbooks/upgrades.md) | [node-updates-metrics](./proxmox/node-updates-metrics) |
-| Scanning | Trivy scans every running image for CVEs | [trivy-operator](./cluster/argocd/trivy-operator.yaml) |
-| Alerts | Discord hears when a site answers a scanner probe, an exploited CVE runs, or an image goes unscanned | [Probe alerts](./cluster/monitoring/lokirule-security.yaml), [CVE alerts](./cluster/monitoring/prometheusrule-security.yaml) |
+| Nodes | unattended-upgrades installs Debian updates on node 1 daily. [proxmox-updates](../proxmox/proxmox-updates) installs Proxmox updates after 7 days, or the same day when a Proxmox security advisory names the fix. It restarts VMs or node 1 when an update needs it, in the [maintenance window](./cluster.md#maintenance-window). Discord hears when either job stops or a reboot is overdue. Talos and Kubernetes updates need a person to merge. Discord hears about a Talos or Kubernetes update when its 7-day wait ends and its PR opens. Talos VMs patch through [Talos upgrades](./runbooks/upgrades.md) | [node-updates-metrics](../proxmox/node-updates-metrics) |
+| Scanning | Trivy scans every running image for CVEs | [trivy-operator](../cluster/argocd/trivy-operator.yaml) |
+| Alerts | Discord hears when a site answers a scanner probe, an exploited CVE runs, or an image goes unscanned | [Probe alerts](../cluster/monitoring/lokirule-security.yaml), [CVE alerts](../cluster/monitoring/prometheusrule-security.yaml) |
 
 # Dependency updates
 
 Renovate opens dependency updates for every repo. It waits 7 days after a release, then merges on its own. Hijacked or broken releases are usually pulled within that week, before they reach the cluster.
 
-Every repo extends the [shared preset](./.github/renovate-shared.json) with one line. This repo adds cluster-only rules in [renovate.json](./renovate.json). Each rule's `description` says why it waits less, or why a person merges it.
+Every repo extends the [shared preset](../.github/renovate-shared.json) with one line. This repo adds cluster-only rules in [renovate.json](../.github/renovate.json). Each rule's `description` says why it waits less, or why a person merges it.
 
 ```json
 { "extends": ["github>cujarrett/homelab//.github/renovate-shared"] }
@@ -77,7 +77,7 @@ Two alerts catch an update that never lands. `RenovateUpdateHeld` fires when an 
 Renovate's own CVE fixes for code packages wait 3 days. An image CVE fix can skip the 7-day wait only when all three hold:
 
 - The CVE is exploited or scores 9+.
-- The image is [public](./docs/cluster.md#public). cloudflared and Traefik count.
+- The image is [public](./cluster.md#public). cloudflared and Traefik count.
 - The running process loads the vulnerable code.
 
 `ExploitedCVERunning` and `CriticalCVEPublic` flag candidates. Run `/cve-check <CVE>` to decide.
@@ -94,4 +94,4 @@ These sources show whether a fixed version exists.
 | [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | Whether someone is already exploiting it |
 | Upstream release notes | Third-party images and charts pinned in this repo |
 
-A major version still waits for a person, even when it carries a fix. A CVE in code that never runs goes on the ignore list in [trivy-operator.yaml](./cluster/argocd/trivy-operator.yaml). Each entry says why the code never runs and sets a date for a fresh look.
+A major version still waits for a person, even when it carries a fix. A CVE in code that never runs goes on the ignore list in [trivy-operator.yaml](../cluster/argocd/trivy-operator.yaml). Each entry says why the code never runs and sets a date for a fresh look.
