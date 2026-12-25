@@ -1,0 +1,36 @@
+# Keeps the list of clusters and hands work to them.
+# Each cluster runs an agent that calls in here, so this holds no login for any of them.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: open-cluster-management
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://open-cluster-management.io/helm-charts
+      chart: cluster-manager
+      targetRevision: 1.4.0
+      helm:
+        releaseName: cluster-manager
+        values: |
+          # fleet-hub has one node.
+          replicaCount: 1
+          # The account a new cluster's agent uses for its first call.
+          createBootstrapSA: true
+    - repoURL: https://github.com/cujarrett/homelab.git
+      targetRevision: main
+      path: fleet-hub/open-cluster-management
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: open-cluster-management
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # The operator installs the cluster CRDs after it starts, so the first try can be too early.
+    retry:
+      limit: 5
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
