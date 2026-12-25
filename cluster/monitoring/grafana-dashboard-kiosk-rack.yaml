@@ -1,0 +1,1100 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-kiosk-rack
+  namespace: monitoring
+  annotations:
+    grafana_folder: Kiosk
+  labels:
+    grafana_dashboard: "1"
+data:
+  kiosk-rack.json: |-
+    {
+      "uid": "kiosk-rack",
+      "title": "Kiosk: Rack",
+      "tags": [
+        "kiosk"
+      ],
+      "schemaVersion": 42,
+      "editable": false,
+      "graphTooltip": 0,
+      "timepicker": {
+        "hidden": true
+      },
+      "time": {
+        "from": "now-24h",
+        "to": "now"
+      },
+      "refresh": "30s",
+      "templating": {
+        "list": []
+      },
+      "panels": [
+        {
+          "type": "canvas",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 8,
+            "h": 10
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max(node_hwmon_temp_celsius{job=\"proxmox-hosts\",chip=~\".*:18_3\",sensor=\"temp1\"})",
+              "legendFormat": "Temp",
+              "instant": true
+            },
+            {
+              "refId": "B",
+              "expr": "sum(rate(node_rapl_package_joules_total{job=\"proxmox-hosts\"}[2m]))",
+              "legendFormat": "Power",
+              "instant": true
+            },
+            {
+              "refId": "C",
+              "expr": "max(time() - node_boot_time_seconds{job=\"proxmox-hosts\"})",
+              "legendFormat": "Up",
+              "instant": true
+            },
+            {
+              "refId": "D",
+              "expr": "100 - avg(rate(node_cpu_seconds_total{job=\"proxmox-hosts\",mode=\"idle\"}[2m])) * 100",
+              "legendFormat": "CPU",
+              "instant": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#f2f2ec"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Temp"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "celsius"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#f2f2ec",
+                          "value": null
+                        },
+                        {
+                          "color": "#ffb300",
+                          "value": 80
+                        },
+                        {
+                          "color": "#ff3b4a",
+                          "value": 85
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "thresholds"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Power"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "watt"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Up"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "s"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "CPU"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percent"
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "inlineEditing": false,
+            "showAdvancedTypes": true,
+            "panZoom": false,
+            "infinitePan": false,
+            "root": {
+              "type": "frame",
+              "name": "root",
+              "elements": [
+                {
+                  "type": "text",
+                  "name": "brand",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "homelab"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 28,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 4,
+                    "top": 0.0,
+                    "width": 160,
+                    "height": 49.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "ellipse",
+                  "name": "dot",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "center",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#19e0e6"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 150,
+                    "top": 17.5,
+                    "width": 14,
+                    "height": 14
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "page",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Rack"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 26,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 176,
+                    "top": 0.0,
+                    "width": 420,
+                    "height": 49.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "card",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "center",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#141a24"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 20
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 0.0,
+                    "right": 0.0,
+                    "top": 60.1,
+                    "height": 309.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "node",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "node-1"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 30,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 22,
+                    "top": 75.7,
+                    "width": 240,
+                    "height": 44.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "spec",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Ryzen 9 9955HX  ·  96 GB  ·  Proxmox VE"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 22,
+                    "top": 113.6,
+                    "width": 380,
+                    "height": 26.7
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "uplbl",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "up"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "right",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "right",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "right": 102,
+                    "width": 60,
+                    "top": 80.2,
+                    "height": 35.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "up",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Up",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 16,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "right",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "right": 6,
+                    "width": 90,
+                    "top": 80.2,
+                    "height": 35.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "tile0",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "center",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#1b2330"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 16
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 4.369,
+                    "right": 51.456,
+                    "top": 153.7,
+                    "height": 198.3
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "acc0",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "center",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#19e0e6"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 4.369,
+                    "right": 51.456,
+                    "top": 153.7,
+                    "height": 5.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "l0",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "CPU temperature"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 15,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 8.252,
+                    "right": 53.398,
+                    "top": 169.3,
+                    "height": 26.7
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "v0",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Temp",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "field": "Temp",
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 44,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 7.282,
+                    "right": 53.398,
+                    "top": 196.0,
+                    "height": 142.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "tile1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "center",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#1b2330"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 16
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 51.456,
+                    "right": 4.369,
+                    "top": 153.7,
+                    "height": 198.3
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "acc1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "center",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#ff2ec4"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 51.456,
+                    "right": 4.369,
+                    "top": 153.7,
+                    "height": 5.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "l1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "CPU power"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 15,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 55.34,
+                    "right": 6.311,
+                    "top": 169.3,
+                    "height": 26.7
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "v1",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Power",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 44,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 54.369,
+                    "right": 6.311,
+                    "top": 196.0,
+                    "height": 142.6
+                  },
+                  "links": []
+                }
+              ],
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              }
+            }
+          },
+          "id": 1
+        },
+        {
+          "type": "gauge",
+          "title": "Memory",
+          "transparent": true,
+          "gridPos": {
+            "x": 8,
+            "y": 0,
+            "w": 6,
+            "h": 10
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(1 - sum(node_memory_MemAvailable_bytes{job=\"proxmox-hosts\"}) / sum(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"})) * 100",
+              "legendFormat": "Used",
+              "range": true
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "shape": "circle",
+            "barShape": "rounded",
+            "endpointMarker": "glow",
+            "barWidthFactor": 0.5,
+            "segmentCount": 24,
+            "segmentSpacing": 0.35,
+            "sparkline": true,
+            "textMode": "value",
+            "showThresholdMarkers": false,
+            "showThresholdLabels": false,
+            "sizing": "auto",
+            "orientation": "auto",
+            "effects": {
+              "barGlow": true,
+              "centerGlow": true,
+              "gradient": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100,
+              "decimals": 0,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#4a82ff",
+                    "value": null
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 80
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 90
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "id": 2
+        },
+        {
+          "type": "bargauge",
+          "title": "CPU, each of 32 threads",
+          "transparent": true,
+          "gridPos": {
+            "x": 14,
+            "y": 0,
+            "w": 10,
+            "h": 7
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "100 - rate(node_cpu_seconds_total{job=\"proxmox-hosts\",mode=\"idle\"}[1m]) * 100",
+              "legendFormat": "{{cpu}}",
+              "range": true
+            }
+          ],
+          "options": {
+            "displayMode": "lcd",
+            "orientation": "vertical",
+            "valueMode": "hidden",
+            "namePlacement": "hidden",
+            "showUnfilled": true,
+            "sizing": "auto",
+            "minVizWidth": 4,
+            "minVizHeight": 10,
+            "maxVizHeight": 300,
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#19e0e6",
+                    "value": null
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 70
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 90
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "id": 3
+        },
+        {
+          "type": "timeseries",
+          "title": "Temperature and power, 6h",
+          "transparent": true,
+          "gridPos": {
+            "x": 14,
+            "y": 7,
+            "w": 10,
+            "h": 3
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max(node_hwmon_temp_celsius{job=\"proxmox-hosts\",chip=~\".*:18_3\",sensor=\"temp1\"})",
+              "legendFormat": "Temp",
+              "range": true
+            },
+            {
+              "refId": "B",
+              "expr": "sum(rate(node_rapl_package_joules_total{job=\"proxmox-hosts\"}[2m]))",
+              "legendFormat": "Power",
+              "range": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 3,
+                "fillOpacity": 25,
+                "gradientMode": "opacity",
+                "lineInterpolation": "smooth",
+                "showPoints": "never",
+                "spanNulls": true,
+                "axisPlacement": "right",
+                "axisBorderShow": false,
+                "axisSoftMin": 0,
+                "barAlignment": 0,
+                "stacking": {
+                  "mode": "none"
+                },
+                "pointSize": 4
+              },
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#19e0e6"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Temp"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#19e0e6"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Power"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#ff2ec4"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Temp"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "celsius"
+                  },
+                  {
+                    "id": "custom.axisSoftMin",
+                    "value": 40
+                  },
+                  {
+                    "id": "custom.axisSoftMax",
+                    "value": 90
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Power"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "watt"
+                  },
+                  {
+                    "id": "custom.axisPlacement",
+                    "value": "left"
+                  },
+                  {
+                    "id": "custom.axisSoftMin",
+                    "value": 0
+                  },
+                  {
+                    "id": "custom.axisSoftMax",
+                    "value": 60
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "legend": {
+              "showLegend": false,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "timeFrom": "6h",
+          "hideTimeOverride": true,
+          "id": 4
+        }
+      ]
+    }

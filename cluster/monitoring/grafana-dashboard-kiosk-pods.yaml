@@ -1,0 +1,1729 @@
+# This page, the Cluster page and the Homelab dashboard name each VM, so a new VM is added to each by hand.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-kiosk-pods
+  namespace: monitoring
+  annotations:
+    grafana_folder: Kiosk
+  labels:
+    grafana_dashboard: "1"
+data:
+  kiosk-pods.json: |-
+    {
+      "uid": "kiosk-pods",
+      "title": "Kiosk: Pods",
+      "tags": [
+        "kiosk"
+      ],
+      "schemaVersion": 42,
+      "editable": false,
+      "graphTooltip": 0,
+      "timepicker": {
+        "hidden": true
+      },
+      "time": {
+        "from": "now-1h",
+        "to": "now"
+      },
+      "refresh": "30s",
+      "templating": {
+        "list": [
+          {
+            "name": "pod_state",
+            "type": "constant",
+            "hide": 2,
+            "query": "min by (namespace,pod)( kube_pod_status_phase{phase=\"Running\"} * 3 == 3 or kube_pod_status_phase{phase=\"Pending\"} * 2 == 2 or kube_pod_status_phase{phase=\"Failed\"} == 1 or (max by (namespace,pod)(kube_pod_status_ready{condition=\"false\"}) * on(namespace,pod) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1)) * 2 == 2 or max by (namespace,pod)(kube_pod_container_status_waiting_reason{reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"}) == 1)",
+            "current": {
+              "text": "min by (namespace,pod)( kube_pod_status_phase{phase=\"Running\"} * 3 == 3 or kube_pod_status_phase{phase=\"Pending\"} * 2 == 2 or kube_pod_status_phase{phase=\"Failed\"} == 1 or (max by (namespace,pod)(kube_pod_status_ready{condition=\"false\"}) * on(namespace,pod) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1)) * 2 == 2 or max by (namespace,pod)(kube_pod_container_status_waiting_reason{reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"}) == 1)",
+              "value": "min by (namespace,pod)( kube_pod_status_phase{phase=\"Running\"} * 3 == 3 or kube_pod_status_phase{phase=\"Pending\"} * 2 == 2 or kube_pod_status_phase{phase=\"Failed\"} == 1 or (max by (namespace,pod)(kube_pod_status_ready{condition=\"false\"}) * on(namespace,pod) group_left() (kube_pod_status_phase{phase=\"Running\"} == 1)) * 2 == 2 or max by (namespace,pod)(kube_pod_container_status_waiting_reason{reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"}) == 1)"
+            }
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "canvas",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 5,
+            "h": 10
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "instant": true,
+              "legendFormat": "Running",
+              "expr": "count(($pod_state) == 3) or vector(0)"
+            },
+            {
+              "refId": "B",
+              "instant": true,
+              "legendFormat": "Starting",
+              "expr": "count(($pod_state) == 2) or vector(0)"
+            },
+            {
+              "refId": "C",
+              "instant": true,
+              "legendFormat": "Failed",
+              "expr": "count(($pod_state) == 1) or vector(0)"
+            },
+            {
+              "refId": "D",
+              "instant": true,
+              "legendFormat": "Restarts",
+              "expr": "round(sum(increase(kube_pod_container_status_restarts_total[1h]))) or vector(0)"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#f2f2ec"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Starting"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#5b6678",
+                          "value": null
+                        },
+                        {
+                          "color": "#ffb300",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "thresholds"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Failed"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#5b6678",
+                          "value": null
+                        },
+                        {
+                          "color": "#ff3b4a",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "thresholds"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Restarts"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#5b6678",
+                          "value": null
+                        },
+                        {
+                          "color": "#ffb300",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "thresholds"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "inlineEditing": false,
+            "showAdvancedTypes": true,
+            "panZoom": false,
+            "infinitePan": false,
+            "root": {
+              "type": "frame",
+              "name": "root",
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "elements": [
+                {
+                  "type": "text",
+                  "name": "brand",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "homelab"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 28,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 4,
+                    "top": 0.0,
+                    "width": 160,
+                    "height": 48.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "ellipse",
+                  "name": "dot",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#ff2ec4"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 150,
+                    "top": 17.0,
+                    "width": 14,
+                    "height": 14
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "page",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Pods"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 26,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 176,
+                    "top": 0.0,
+                    "width": 200,
+                    "height": 48.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "card0",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#141a24"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 18
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 0.0,
+                    "right": 52.846,
+                    "top": 58.9,
+                    "height": 147.1
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "bar0",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#ff2ec4"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 5.691,
+                    "right": 82.114,
+                    "top": 74.1,
+                    "height": 5.4
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "t0",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Pods running"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "top"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 5.691,
+                    "right": 55.285,
+                    "top": 87.2,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "v0",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Running",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 50,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 4.878,
+                    "right": 54.472,
+                    "top": 130.8,
+                    "height": 67.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "card1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#141a24"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 18
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 50.407,
+                    "right": 2.439,
+                    "top": 58.9,
+                    "height": 147.1
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "bar1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#ffb300"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 56.098,
+                    "right": 31.707,
+                    "top": 74.1,
+                    "height": 5.4
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "t1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Pods starting"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "top"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 56.098,
+                    "right": 4.878,
+                    "top": 87.2,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "v1",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Starting",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec",
+                      "field": "Starting"
+                    },
+                    "size": 50,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 55.285,
+                    "right": 4.065,
+                    "top": 130.8,
+                    "height": 67.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "card2",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#141a24"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 18
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 0.0,
+                    "right": 52.846,
+                    "top": 216.9,
+                    "height": 147.1
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "bar2",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#ff3b4a"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 5.691,
+                    "right": 82.114,
+                    "top": 232.1,
+                    "height": 5.4
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "t2",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Pods failed"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "top"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 5.691,
+                    "right": 55.285,
+                    "top": 245.2,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "v2",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Failed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec",
+                      "field": "Failed"
+                    },
+                    "size": 50,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 4.878,
+                    "right": 54.472,
+                    "top": 288.8,
+                    "height": 67.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "card3",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#141a24"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 18
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 50.407,
+                    "right": 2.439,
+                    "top": 216.9,
+                    "height": 147.1
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "bar3",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#ff2ec4"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 56.098,
+                    "right": 31.707,
+                    "top": 232.1,
+                    "height": 5.4
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "t3",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Restarts in the last hour"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "top"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 56.098,
+                    "right": 4.878,
+                    "top": 245.2,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "v3",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Restarts",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec",
+                      "field": "Restarts"
+                    },
+                    "size": 50,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 55.285,
+                    "right": 4.065,
+                    "top": 288.8,
+                    "height": 67.6
+                  },
+                  "links": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 5,
+            "y": 0,
+            "w": 19,
+            "h": 2
+          },
+          "targets": [
+            {
+              "refId": "B",
+              "instant": true,
+              "legendFormat": "{{node}}",
+              "expr": "count by (node)(($pod_state) * on(namespace,pod) group_left(node) max by (namespace,pod,node)(kube_pod_info))"
+            },
+            {
+              "refId": "C",
+              "instant": true,
+              "legendFormat": "limit {{node}}",
+              "expr": "max by (node)(kube_node_status_allocatable{resource=\"pods\"})"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "^workloads.*"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "none"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "^limit .*"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "prefix:of "
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "inlineEditing": false,
+            "showAdvancedTypes": true,
+            "panZoom": false,
+            "infinitePan": false,
+            "root": {
+              "type": "frame",
+              "name": "root",
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "elements": [
+                {
+                  "type": "text",
+                  "name": "label0",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "control plane"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 15,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 0.632,
+                    "right": 79.474,
+                    "top": 10.9,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "count0",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "workloads-prod-a-control-plane-1",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 16,
+                    "align": "right",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 0.526,
+                    "right": 80.0,
+                    "top": 10.9,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "label1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "worker 1"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 20,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 21.684,
+                    "right": 53.158,
+                    "top": 10.9,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "count1",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "workloads-prod-a-worker-1",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 16,
+                    "align": "right",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 21.579,
+                    "right": 59.211,
+                    "top": 10.9,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "label2",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "worker 2"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 20,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 48.0,
+                    "right": 26.842,
+                    "top": 10.9,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "count2",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "workloads-prod-a-worker-2",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 16,
+                    "align": "right",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 47.895,
+                    "right": 32.895,
+                    "top": 10.9,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "label3",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "worker 3"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 20,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 74.316,
+                    "right": 0.526,
+                    "top": 10.9,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "count3",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "workloads-prod-a-worker-3",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 16,
+                    "align": "right",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 74.211,
+                    "right": 6.579,
+                    "top": 10.9,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "limit1",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "limit workloads-prod-a-worker-1",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 16,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 41.053,
+                    "right": 52.632,
+                    "top": 10.9,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "limit2",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "limit workloads-prod-a-worker-2",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 16,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 67.368,
+                    "right": 26.316,
+                    "top": 10.9,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "limit3",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "limit workloads-prod-a-worker-3",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 16,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 93.684,
+                    "right": 0.0,
+                    "top": 10.9,
+                    "height": 43.6
+                  },
+                  "links": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 5,
+            "y": 2,
+            "w": 4,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "instant": true,
+              "format": "table",
+              "expr": "sort_desc($pod_state * on(namespace,pod) group_left() max by (namespace,pod)(kube_pod_info{node=\"workloads-prod-a-control-plane-1\"}) or topk(scalar(60 - count($pod_state * on(namespace,pod) group_left() max by (namespace,pod)(kube_pod_info{node=\"workloads-prod-a-control-plane-1\"}))), kube_pod_info{node!=\"workloads-prod-a-control-plane-1\"} * 0))"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#1b2330",
+                    "value": null
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 1
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 2
+                  },
+                  {
+                    "color": "#ff2ec4",
+                    "value": 3
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "background_solid",
+            "graphMode": "none",
+            "textMode": "none",
+            "orientation": "auto",
+            "reduceOptions": {
+              "values": true,
+              "limit": 60,
+              "calcs": [],
+              "fields": "/^Value$/"
+            }
+          }
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 9,
+            "y": 2,
+            "w": 5,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "instant": true,
+              "format": "table",
+              "expr": "sort_desc($pod_state * on(namespace,pod) group_left() max by (namespace,pod)(kube_pod_info{node=\"workloads-prod-a-worker-1\"}) or topk(scalar(110 - count($pod_state * on(namespace,pod) group_left() max by (namespace,pod)(kube_pod_info{node=\"workloads-prod-a-worker-1\"}))), kube_pod_info{node!=\"workloads-prod-a-worker-1\"} * 0))"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#1b2330",
+                    "value": null
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 1
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 2
+                  },
+                  {
+                    "color": "#ff2ec4",
+                    "value": 3
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "background_solid",
+            "graphMode": "none",
+            "textMode": "none",
+            "orientation": "auto",
+            "reduceOptions": {
+              "values": true,
+              "limit": 110,
+              "calcs": [],
+              "fields": "/^Value$/"
+            }
+          }
+        },
+        {
+          "id": 5,
+          "type": "stat",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 14,
+            "y": 2,
+            "w": 5,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "instant": true,
+              "format": "table",
+              "expr": "sort_desc($pod_state * on(namespace,pod) group_left() max by (namespace,pod)(kube_pod_info{node=\"workloads-prod-a-worker-2\"}) or topk(scalar(110 - count($pod_state * on(namespace,pod) group_left() max by (namespace,pod)(kube_pod_info{node=\"workloads-prod-a-worker-2\"}))), kube_pod_info{node!=\"workloads-prod-a-worker-2\"} * 0))"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#1b2330",
+                    "value": null
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 1
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 2
+                  },
+                  {
+                    "color": "#ff2ec4",
+                    "value": 3
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "background_solid",
+            "graphMode": "none",
+            "textMode": "none",
+            "orientation": "auto",
+            "reduceOptions": {
+              "values": true,
+              "limit": 110,
+              "calcs": [],
+              "fields": "/^Value$/"
+            }
+          }
+        },
+        {
+          "id": 6,
+          "type": "stat",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 19,
+            "y": 2,
+            "w": 5,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "instant": true,
+              "format": "table",
+              "expr": "sort_desc($pod_state * on(namespace,pod) group_left() max by (namespace,pod)(kube_pod_info{node=\"workloads-prod-a-worker-3\"}) or topk(scalar(110 - count($pod_state * on(namespace,pod) group_left() max by (namespace,pod)(kube_pod_info{node=\"workloads-prod-a-worker-3\"}))), kube_pod_info{node!=\"workloads-prod-a-worker-3\"} * 0))"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#1b2330",
+                    "value": null
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 1
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 2
+                  },
+                  {
+                    "color": "#ff2ec4",
+                    "value": 3
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "background_solid",
+            "graphMode": "none",
+            "textMode": "none",
+            "orientation": "auto",
+            "reduceOptions": {
+              "values": true,
+              "limit": 110,
+              "calcs": [],
+              "fields": "/^Value$/"
+            }
+          }
+        }
+      ]
+    }

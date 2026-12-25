@@ -1,0 +1,2036 @@
+# This page, the Pods page and the Homelab dashboard name each VM, so a new VM is added to each by hand.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-kiosk-cluster
+  namespace: monitoring
+  annotations:
+    grafana_folder: Kiosk
+  labels:
+    grafana_dashboard: "1"
+data:
+  kiosk-cluster.json: |-
+    {
+      "uid": "kiosk-cluster",
+      "title": "Kiosk: Cluster",
+      "tags": [
+        "kiosk"
+      ],
+      "schemaVersion": 42,
+      "editable": false,
+      "graphTooltip": 0,
+      "timepicker": {
+        "hidden": true
+      },
+      "time": {
+        "from": "now-24h",
+        "to": "now"
+      },
+      "refresh": "30s",
+      "templating": {
+        "list": [
+          {
+            "name": "vm",
+            "type": "query",
+            "label": "VM",
+            "hide": 2,
+            "includeAll": true,
+            "multi": true,
+            "datasource": {
+              "type": "prometheus",
+              "uid": "prometheus"
+            },
+            "current": {
+              "text": "All",
+              "value": "$__all"
+            },
+            "query": {
+              "query": "label_values(kube_node_info, node)",
+              "refId": "vm"
+            },
+            "definition": "label_values(kube_node_info, node)",
+            "regex": "/^(?<value>(?:workloads-)?(?<text>.*))$/",
+            "refresh": 2,
+            "sort": 1
+          }
+        ]
+      },
+      "panels": [
+        {
+          "type": "canvas",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 24,
+            "h": 2
+          },
+          "targets": [
+            {
+              "refId": "I",
+              "expr": "max(node_hwmon_temp_celsius{job=\"proxmox-hosts\",chip=~\".*:18_3\",sensor=\"temp1\"})",
+              "legendFormat": "Temp",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "J",
+              "expr": "sum(rate(node_rapl_package_joules_total{job=\"proxmox-hosts\"}[2m]))",
+              "legendFormat": "Power",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "K",
+              "expr": "count(kube_node_info)",
+              "legendFormat": "VMs",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "L",
+              "expr": "time() - min(kube_node_created)",
+              "legendFormat": "Age",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "M",
+              "expr": "count by (k8s, talos)(label_replace(label_replace(kube_node_info, \"k8s\", \"$1\", \"kubelet_version\", \"(.*)\"), \"talos\", \"$1\", \"os_image\", \"Talos \\\\((.*)\\\\)\"))",
+              "legendFormat": "",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#f2f2ec"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "/^Temp$/"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "celsius"
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "thresholds"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#f2f2ec",
+                          "value": null
+                        },
+                        {
+                          "color": "#ffb300",
+                          "value": 80
+                        },
+                        {
+                          "color": "#ff3b4a",
+                          "value": 85
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "/^Power$/"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "watt"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "/^Age$/"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "s"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "inlineEditing": false,
+            "showAdvancedTypes": true,
+            "panZoom": false,
+            "infinitePan": false,
+            "root": {
+              "type": "frame",
+              "name": "root",
+              "elements": [
+                {
+                  "type": "text",
+                  "name": "brand",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "homelab"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 28,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 4,
+                    "top": 0.0,
+                    "width": 160,
+                    "height": 48.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "ellipse",
+                  "name": "dot",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "center",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#4a82ff"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 150,
+                    "top": 17.0,
+                    "width": 14,
+                    "height": 14
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "page",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Cluster"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 26,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 176,
+                    "top": 0.0,
+                    "width": 200,
+                    "height": 48.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "k8sl",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Kubernetes"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 15,
+                    "align": "right",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "right",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "right": 374,
+                    "width": 96,
+                    "top": 8.7,
+                    "height": 32.7
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "k8sv",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "k8s",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 16,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "right",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "right": 298,
+                    "width": 70,
+                    "top": 8.7,
+                    "height": 32.7
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "tall",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Talos"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 15,
+                    "align": "right",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "right",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "right": 244,
+                    "width": 50,
+                    "top": 8.7,
+                    "height": 32.7
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "talv",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "talos",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 16,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "right",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "right": 168,
+                    "width": 70,
+                    "top": 8.7,
+                    "height": 32.7
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "agel",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "running for"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 15,
+                    "align": "right",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "right",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "right": 90,
+                    "width": 90,
+                    "top": 8.7,
+                    "height": 32.7
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "agev",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Age",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 16,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "right",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "right": -6,
+                    "width": 90,
+                    "top": 8.7,
+                    "height": 32.7
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "spec",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "node-1  ·  Proxmox VE  ·  32 threads  ·  96 GB"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 4,
+                    "top": 40,
+                    "width": 460,
+                    "height": 26
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "htl",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "CPU temperature"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "right",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "right",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "right": 300,
+                    "width": 130,
+                    "top": 40,
+                    "height": 26
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "htv",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Temp",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "field": "Temp"
+                    },
+                    "size": 20,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "right",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "right": 218,
+                    "width": 76,
+                    "top": 40,
+                    "height": 26
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "hpl",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Power"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "right",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "right",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "right": 156,
+                    "width": 60,
+                    "top": 40,
+                    "height": 26
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "hpv",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Power",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 20,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "right",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "right": 80,
+                    "width": 70,
+                    "top": 40,
+                    "height": 26
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "hvl",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "VMs"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "right",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "right",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "right": 50,
+                    "width": 40,
+                    "top": 40,
+                    "height": 26
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "hvv",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "VMs",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 20,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "right",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "right": 14,
+                    "width": 30,
+                    "top": 40,
+                    "height": 26
+                  },
+                  "links": []
+                }
+              ],
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              }
+            }
+          },
+          "id": 1
+        },
+        {
+          "type": "canvas",
+          "title": "",
+          "description": "An arrow turns red when its VM is not ready, and gray when there is no reading.",
+          "transparent": true,
+          "gridPos": {
+            "x": 0,
+            "y": 2,
+            "w": 5,
+            "h": 8
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "options": {
+            "inlineEditing": false,
+            "showAdvancedTypes": true,
+            "panZoom": false,
+            "infinitePan": false,
+            "root": {
+              "type": "frame",
+              "name": "root",
+              "elements": [
+                {
+                  "type": "icon",
+                  "name": "node",
+                  "config": {
+                    "path": {
+                      "mode": "fixed",
+                      "fixed": "img/icons/unicons/server.svg"
+                    },
+                    "fill": {
+                      "fixed": "#4a82ff"
+                    }
+                  },
+                  "placement": {
+                    "left": 10,
+                    "top": 128.0,
+                    "width": 40,
+                    "height": 40
+                  },
+                  "connections": [
+                    {
+                      "source": {
+                        "x": 1.15,
+                        "y": 0
+                      },
+                      "target": {
+                        "x": -1,
+                        "y": 0
+                      },
+                      "targetName": "control plane arrow",
+                      "color": {
+                        "field": "ready workloads-prod-a-control-plane-1",
+                        "fixed": "#5b6678"
+                      },
+                      "size": {
+                        "fixed": 2,
+                        "min": 1,
+                        "max": 10
+                      },
+                      "path": "straight",
+                      "lineStyle": {
+                        "style": "dashed",
+                        "animate": true
+                      },
+                      "direction": {
+                        "mode": "fixed",
+                        "fixed": "forward"
+                      }
+                    },
+                    {
+                      "source": {
+                        "x": 1.15,
+                        "y": 0
+                      },
+                      "target": {
+                        "x": -1,
+                        "y": 0
+                      },
+                      "targetName": "worker 1 arrow",
+                      "color": {
+                        "field": "ready workloads-prod-a-worker-1",
+                        "fixed": "#5b6678"
+                      },
+                      "size": {
+                        "fixed": 2,
+                        "min": 1,
+                        "max": 10
+                      },
+                      "path": "straight",
+                      "lineStyle": {
+                        "style": "dashed",
+                        "animate": true
+                      },
+                      "direction": {
+                        "mode": "fixed",
+                        "fixed": "forward"
+                      }
+                    },
+                    {
+                      "source": {
+                        "x": 1.15,
+                        "y": 0
+                      },
+                      "target": {
+                        "x": -1,
+                        "y": 0
+                      },
+                      "targetName": "worker 2 arrow",
+                      "color": {
+                        "field": "ready workloads-prod-a-worker-2",
+                        "fixed": "#5b6678"
+                      },
+                      "size": {
+                        "fixed": 2,
+                        "min": 1,
+                        "max": 10
+                      },
+                      "path": "straight",
+                      "lineStyle": {
+                        "style": "dashed",
+                        "animate": true
+                      },
+                      "direction": {
+                        "mode": "fixed",
+                        "fixed": "forward"
+                      }
+                    },
+                    {
+                      "source": {
+                        "x": 1.15,
+                        "y": 0
+                      },
+                      "target": {
+                        "x": -1,
+                        "y": 0
+                      },
+                      "targetName": "worker 3 arrow",
+                      "color": {
+                        "field": "ready workloads-prod-a-worker-3",
+                        "fixed": "#5b6678"
+                      },
+                      "size": {
+                        "fixed": 2,
+                        "min": 1,
+                        "max": 10
+                      },
+                      "path": "straight",
+                      "lineStyle": {
+                        "style": "dashed",
+                        "animate": true
+                      },
+                      "direction": {
+                        "mode": "fixed",
+                        "fixed": "forward"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "name": "node name",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "node-1"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 16,
+                    "align": "center",
+                    "valign": "middle"
+                  },
+                  "placement": {
+                    "left": 0,
+                    "top": 168.0,
+                    "width": 60,
+                    "height": 24
+                  }
+                },
+                {
+                  "type": "text",
+                  "name": "control plane",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "control plane"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 20,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "placement": {
+                    "left": 126,
+                    "top": 8,
+                    "width": 140,
+                    "height": 26
+                  }
+                },
+                {
+                  "type": "metric-value",
+                  "name": "control plane pods",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "pods workloads-prod-a-control-plane-1",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "field": "pods workloads-prod-a-control-plane-1",
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 15,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "placement": {
+                    "left": 126,
+                    "top": 33,
+                    "width": 110,
+                    "height": 22
+                  }
+                },
+                {
+                  "type": "rectangle",
+                  "name": "control plane arrow",
+                  "config": {},
+                  "placement": {
+                    "left": 114,
+                    "top": 31,
+                    "width": 4,
+                    "height": 4
+                  }
+                },
+                {
+                  "type": "text",
+                  "name": "worker 1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "worker 1"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 20,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "placement": {
+                    "left": 126,
+                    "top": 84,
+                    "width": 140,
+                    "height": 26
+                  }
+                },
+                {
+                  "type": "metric-value",
+                  "name": "worker 1 pods",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "pods workloads-prod-a-worker-1",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "field": "pods workloads-prod-a-worker-1",
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 15,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "placement": {
+                    "left": 126,
+                    "top": 109,
+                    "width": 110,
+                    "height": 22
+                  }
+                },
+                {
+                  "type": "rectangle",
+                  "name": "worker 1 arrow",
+                  "config": {},
+                  "placement": {
+                    "left": 114,
+                    "top": 107,
+                    "width": 4,
+                    "height": 4
+                  }
+                },
+                {
+                  "type": "text",
+                  "name": "worker 2",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "worker 2"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 20,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "placement": {
+                    "left": 126,
+                    "top": 160,
+                    "width": 140,
+                    "height": 26
+                  }
+                },
+                {
+                  "type": "metric-value",
+                  "name": "worker 2 pods",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "pods workloads-prod-a-worker-2",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "field": "pods workloads-prod-a-worker-2",
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 15,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "placement": {
+                    "left": 126,
+                    "top": 185,
+                    "width": 110,
+                    "height": 22
+                  }
+                },
+                {
+                  "type": "rectangle",
+                  "name": "worker 2 arrow",
+                  "config": {},
+                  "placement": {
+                    "left": 114,
+                    "top": 183,
+                    "width": 4,
+                    "height": 4
+                  }
+                },
+                {
+                  "type": "text",
+                  "name": "worker 3",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "worker 3"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 20,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "placement": {
+                    "left": 126,
+                    "top": 236,
+                    "width": 140,
+                    "height": 26
+                  }
+                },
+                {
+                  "type": "metric-value",
+                  "name": "worker 3 pods",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "pods workloads-prod-a-worker-3",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "field": "pods workloads-prod-a-worker-3",
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 15,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "placement": {
+                    "left": 126,
+                    "top": 261,
+                    "width": 110,
+                    "height": 22
+                  }
+                },
+                {
+                  "type": "rectangle",
+                  "name": "worker 3 arrow",
+                  "config": {},
+                  "placement": {
+                    "left": 114,
+                    "top": 259,
+                    "width": 4,
+                    "height": 4
+                  }
+                }
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "/^pods /"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "suffix: pods"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#ff2ec4",
+                          "value": null
+                        },
+                        {
+                          "color": "#ffb300",
+                          "value": 90
+                        },
+                        {
+                          "color": "#ff3b4a",
+                          "value": 105
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "/^ready /"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#ff3b4a",
+                          "value": null
+                        },
+                        {
+                          "color": "#19e0e6",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by(node)(kubelet_running_pods)",
+              "legendFormat": "pods {{node}}",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by(node)(kube_node_status_condition{condition=\"Ready\",status=\"true\"})",
+              "legendFormat": "ready {{node}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "id": 2
+        },
+        {
+          "type": "timeseries",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 5,
+            "y": 2,
+            "w": 5,
+            "h": 2
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "maxDataPoints": 180,
+          "options": {
+            "legend": {
+              "showLegend": false
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "smooth",
+                "lineWidth": 2,
+                "fillOpacity": 45,
+                "gradientMode": "opacity",
+                "showPoints": "never",
+                "axisPlacement": "hidden",
+                "axisSoftMax": 60
+              },
+              "unit": "percent",
+              "decimals": 0,
+              "min": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#19e0e6",
+                    "value": null
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 80
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 90
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * (1 - avg by(nodename)(rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[$__rate_interval]) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\",nodename=\"$vm\"})))",
+              "legendFormat": "CPU in use",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "repeat": "vm",
+          "repeatDirection": "v",
+          "id": 3
+        },
+        {
+          "type": "stat",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 10,
+            "y": 2,
+            "w": 2,
+            "h": 2
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "textMode": "value_and_name",
+            "orientation": "horizontal",
+            "wideLayout": false,
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "text": {
+              "titleSize": 13,
+              "valueSize": 30
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "–",
+              "color": {
+                "mode": "thresholds"
+              },
+              "unit": "percent",
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#f2f2ec",
+                    "value": null
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 80
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 90
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * (1 - avg by(nodename)(rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[3m]) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\",nodename=\"$vm\"})))",
+              "legendFormat": "CPU",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "repeat": "vm",
+          "repeatDirection": "v",
+          "id": 4
+        },
+        {
+          "type": "timeseries",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 12,
+            "y": 2,
+            "w": 5,
+            "h": 2
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "maxDataPoints": 180,
+          "options": {
+            "legend": {
+              "showLegend": false
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "smooth",
+                "lineWidth": 2,
+                "fillOpacity": 45,
+                "gradientMode": "opacity",
+                "showPoints": "never",
+                "axisPlacement": "hidden",
+                "axisSoftMin": 40,
+                "axisSoftMax": 85
+              },
+              "unit": "percent",
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#4a82ff",
+                    "value": null
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 80
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 90
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * sum by(nodename)((1 - node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"}) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\",nodename=\"$vm\"}))",
+              "legendFormat": "Memory in use",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "repeat": "vm",
+          "repeatDirection": "v",
+          "id": 5
+        },
+        {
+          "type": "stat",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 17,
+            "y": 2,
+            "w": 2,
+            "h": 2
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "textMode": "value_and_name",
+            "orientation": "horizontal",
+            "wideLayout": false,
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "text": {
+              "titleSize": 13,
+              "valueSize": 30
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "–",
+              "color": {
+                "mode": "thresholds"
+              },
+              "unit": "percent",
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#f2f2ec",
+                    "value": null
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 80
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 90
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * sum by(nodename)((1 - node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"}) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\",nodename=\"$vm\"}))",
+              "legendFormat": "Memory",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "repeat": "vm",
+          "repeatDirection": "v",
+          "id": 6
+        },
+        {
+          "type": "stat",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 19,
+            "y": 2,
+            "w": 5,
+            "h": 2
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "textMode": "value_and_name",
+            "orientation": "vertical",
+            "wideLayout": false,
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "text": {
+              "titleSize": 13,
+              "valueSize": 18
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "–",
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#f2f2ec"
+              },
+              "unit": "Bps",
+              "decimals": 1
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Network in"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#19e0e6"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Network out"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#ff2ec4"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(node_network_receive_bytes_total{job=\"node-exporter\",device=~\"e.+\"}[5m]))",
+              "legendFormat": "Network in",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(node_network_transmit_bytes_total{job=\"node-exporter\",device=~\"e.+\"}[5m]))",
+              "legendFormat": "Network out",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "id": 7
+        },
+        {
+          "type": "timeseries",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 19,
+            "y": 4,
+            "w": 5,
+            "h": 2
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "maxDataPoints": 180,
+          "options": {
+            "legend": {
+              "showLegend": false
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#19e0e6"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "smooth",
+                "lineWidth": 2,
+                "fillOpacity": 45,
+                "gradientMode": "opacity",
+                "showPoints": "never",
+                "axisPlacement": "hidden"
+              },
+              "unit": "Bps",
+              "min": 0
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Network out"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#ff2ec4"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(node_network_receive_bytes_total{job=\"node-exporter\",device=~\"e.+\"}[$__rate_interval]))",
+              "legendFormat": "Network in",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(node_network_transmit_bytes_total{job=\"node-exporter\",device=~\"e.+\"}[$__rate_interval]))",
+              "legendFormat": "Network out",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "id": 8
+        },
+        {
+          "type": "stat",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 19,
+            "y": 6,
+            "w": 5,
+            "h": 2
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "textMode": "value_and_name",
+            "orientation": "vertical",
+            "wideLayout": false,
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "text": {
+              "titleSize": 13,
+              "valueSize": 18
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "–",
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#f2f2ec"
+              },
+              "unit": "Bps",
+              "decimals": 1
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Disk read"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#19e0e6"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Disk write"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#ff2ec4"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(node_disk_read_bytes_total{job=\"proxmox-hosts\",device=~\"nvme.*\"}[5m]))",
+              "legendFormat": "Disk read",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(node_disk_written_bytes_total{job=\"proxmox-hosts\",device=~\"nvme.*\"}[5m]))",
+              "legendFormat": "Disk write",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "id": 9
+        },
+        {
+          "type": "timeseries",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 19,
+            "y": 8,
+            "w": 5,
+            "h": 2
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "maxDataPoints": 180,
+          "options": {
+            "legend": {
+              "showLegend": false
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#19e0e6"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "smooth",
+                "lineWidth": 2,
+                "fillOpacity": 45,
+                "gradientMode": "opacity",
+                "showPoints": "never",
+                "axisPlacement": "hidden"
+              },
+              "unit": "Bps",
+              "min": 0
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Disk write"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#ff2ec4"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(node_disk_read_bytes_total{job=\"proxmox-hosts\",device=~\"nvme.*\"}[$__rate_interval]))",
+              "legendFormat": "Disk read",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(node_disk_written_bytes_total{job=\"proxmox-hosts\",device=~\"nvme.*\"}[$__rate_interval]))",
+              "legendFormat": "Disk write",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "id": 10
+        }
+      ]
+    }

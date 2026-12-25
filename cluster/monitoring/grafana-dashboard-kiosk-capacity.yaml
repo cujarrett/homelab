@@ -1,0 +1,2685 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-kiosk-capacity
+  namespace: monitoring
+  annotations:
+    grafana_folder: Kiosk
+  labels:
+    grafana_dashboard: "1"
+data:
+  kiosk-capacity.json: |-
+    {
+      "uid": "kiosk-capacity",
+      "title": "Kiosk: Capacity",
+      "tags": [
+        "kiosk"
+      ],
+      "schemaVersion": 42,
+      "editable": false,
+      "graphTooltip": 0,
+      "timepicker": {
+        "hidden": true
+      },
+      "time": {
+        "from": "now-1h",
+        "to": "now"
+      },
+      "refresh": "30s",
+      "templating": {
+        "list": []
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "canvas",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 12,
+            "h": 4
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "clamp_min(sum(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"})/1073741824 - sum(node_zfs_arc_size{job=\"proxmox-hosts\"})/1073741824 - sum(node_memory_MemTotal_bytes{job=\"node-exporter\"})/1073741824, 0)",
+              "legendFormat": "Free",
+              "instant": true
+            },
+            {
+              "refId": "B",
+              "expr": "floor(clamp_min(sum(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"})/1073741824 - sum(node_zfs_arc_size{job=\"proxmox-hosts\"})/1073741824 - sum(node_memory_MemTotal_bytes{job=\"node-exporter\"})/1073741824, 0) / (max(node_memory_MemTotal_bytes{job=\"node-exporter\"})/1073741824))",
+              "legendFormat": "Fit",
+              "instant": true
+            },
+            {
+              "refId": "C",
+              "expr": "100 - avg(rate(node_cpu_seconds_total{job=\"proxmox-hosts\",mode=\"idle\"}[5m])) * 100",
+              "legendFormat": "CPU",
+              "instant": true
+            },
+            {
+              "refId": "D",
+              "expr": "max(node_filesystem_avail_bytes{job=\"proxmox-hosts\",mountpoint=\"/\"})",
+              "legendFormat": "Disk",
+              "instant": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#f2f2ec"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Free"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "suffix: GB"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "CPU"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percent"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Disk"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "decbytes"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "inlineEditing": false,
+            "showAdvancedTypes": true,
+            "panZoom": false,
+            "infinitePan": false,
+            "root": {
+              "type": "frame",
+              "name": "root",
+              "elements": [
+                {
+                  "type": "text",
+                  "name": "brand",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "homelab"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 28,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 4,
+                    "top": 0.0,
+                    "width": 160,
+                    "height": 44.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "ellipse",
+                  "name": "dot",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#4a82ff"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 150,
+                    "top": 15.0,
+                    "width": 14,
+                    "height": 14
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "page",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Capacity"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 26,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 176,
+                    "top": 0.0,
+                    "width": 300,
+                    "height": 44.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "spec",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "node-1  ·  96 GB  ·  32 threads"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "right",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "right",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "right": 2,
+                    "width": 300,
+                    "top": 4.0,
+                    "height": 40.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "tile0",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#1b2330"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 14
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 0.0,
+                    "right": 76.299,
+                    "top": 50.0,
+                    "height": 92.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "acc0",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#4a82ff"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 0.0,
+                    "right": 76.299,
+                    "top": 50.0,
+                    "height": 5.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "l0",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Memory free"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 2.273,
+                    "right": 77.273,
+                    "top": 60.0,
+                    "height": 22.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "v0",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Free",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 38,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 2.273,
+                    "right": 77.273,
+                    "top": 84.0,
+                    "height": 52.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "tile1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#1b2330"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 14
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 25.325,
+                    "right": 50.974,
+                    "top": 50.0,
+                    "height": 92.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "acc1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#4a82ff"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 25.325,
+                    "right": 50.974,
+                    "top": 50.0,
+                    "height": 5.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "l1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "More VMs that fit"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 27.597,
+                    "right": 51.948,
+                    "top": 60.0,
+                    "height": 22.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "v1",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Fit",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 38,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 27.597,
+                    "right": 51.948,
+                    "top": 84.0,
+                    "height": 52.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "tile2",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#1b2330"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 14
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 50.649,
+                    "right": 25.649,
+                    "top": 50.0,
+                    "height": 92.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "acc2",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#4a82ff"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 50.649,
+                    "right": 25.649,
+                    "top": 50.0,
+                    "height": 5.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "l2",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "CPU in use"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 52.922,
+                    "right": 26.623,
+                    "top": 60.0,
+                    "height": 22.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "v2",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "CPU",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 38,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 52.922,
+                    "right": 26.623,
+                    "top": 84.0,
+                    "height": 52.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "tile3",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#1b2330"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 14
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 75.974,
+                    "right": 0.325,
+                    "top": 50.0,
+                    "height": 92.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "acc3",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#4a82ff"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 75.974,
+                    "right": 0.325,
+                    "top": 50.0,
+                    "height": 5.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "l3",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Disk free"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 78.247,
+                    "right": 1.299,
+                    "top": 60.0,
+                    "height": 22.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "v3",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Disk",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 38,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 78.247,
+                    "right": 1.299,
+                    "top": 84.0,
+                    "height": 52.0
+                  },
+                  "links": []
+                }
+              ],
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 0,
+                "top": 0,
+                "width": 100,
+                "height": 100
+              }
+            }
+          }
+        },
+        {
+          "id": 2,
+          "type": "barchart",
+          "title": "Where node 1's 96 GB of memory goes. Bright is in use, dim is spare.",
+          "transparent": true,
+          "gridPos": {
+            "x": 0,
+            "y": 4,
+            "w": 12,
+            "h": 4
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "label_replace(label_replace(sum by (nodename)((node_memory_MemTotal_bytes{job=\"node-exporter\"} - node_memory_MemAvailable_bytes{job=\"node-exporter\"}) * on(instance) group_left(nodename) node_uname_info{job=\"node-exporter\"})/1073741824, \"part\", \"$1\", \"nodename\", \"workloads-prod-a-(.*)\") or label_replace(sum by (nodename)((node_memory_MemAvailable_bytes{job=\"node-exporter\"}) * on(instance) group_left(nodename) node_uname_info{job=\"node-exporter\"})/1073741824, \"part\", \"$1 spare\", \"nodename\", \"workloads-prod-a-(.*)\") or label_replace(sum(node_zfs_arc_size{job=\"proxmox-hosts\"})/1073741824, \"part\", \"Disk cache\", \"\", \"\") or label_replace(96 - sum(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"})/1073741824, \"part\", \"Hardware\", \"\", \"\") or label_replace(clamp_min(clamp_min(sum(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"})/1073741824 - sum(node_zfs_arc_size{job=\"proxmox-hosts\"})/1073741824 - sum(node_memory_MemTotal_bytes{job=\"node-exporter\"})/1073741824, 0) - 1.4, 0), \"part\", \"Free\", \"\", \"\") or label_replace(vector(0.35), \"part\", \"gap0\", \"\", \"\") or label_replace(vector(0.35), \"part\", \"gap1\", \"\", \"\") or label_replace(vector(0.35), \"part\", \"gap2\", \"\", \"\") or label_replace(vector(0.35), \"part\", \"gap3\", \"\", \"\"), \"box\", \"node-1\", \"\", \"\")",
+              "format": "table",
+              "instant": true
+            }
+          ],
+          "transformations": [
+            {
+              "id": "groupingToMatrix",
+              "options": {
+                "columnField": "part",
+                "rowField": "box",
+                "valueField": "Value"
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "indexByName": {
+                  "box\\part": 0,
+                  "control-plane-1": 1,
+                  "control-plane-1 spare": 2,
+                  "gap0": 3,
+                  "worker-1": 4,
+                  "worker-1 spare": 5,
+                  "gap1": 6,
+                  "worker-2": 7,
+                  "worker-2 spare": 8,
+                  "gap2": 9,
+                  "worker-3": 10,
+                  "worker-3 spare": 11,
+                  "gap3": 12,
+                  "Disk cache": 13,
+                  "Hardware": 14,
+                  "Free": 15
+                }
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "suffix: GB",
+              "decimals": 0,
+              "min": 0,
+              "max": 96,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
+              },
+              "custom": {
+                "fillOpacity": 100,
+                "lineWidth": 0,
+                "gradientMode": "none",
+                "axisPlacement": "hidden",
+                "axisGridShow": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "control-plane-1"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#ff2ec4"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "control-plane-1 spare"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#8c1a6c"
+                    }
+                  },
+                  {
+                    "id": "custom.hideFrom",
+                    "value": {
+                      "legend": true,
+                      "tooltip": false,
+                      "viz": false
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "gap0"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "transparent"
+                    }
+                  },
+                  {
+                    "id": "custom.hideFrom",
+                    "value": {
+                      "legend": true,
+                      "tooltip": false,
+                      "viz": false
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "worker-1"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#19e0e6"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "worker-1 spare"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#0f7a7d"
+                    }
+                  },
+                  {
+                    "id": "custom.hideFrom",
+                    "value": {
+                      "legend": true,
+                      "tooltip": false,
+                      "viz": false
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "gap1"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "transparent"
+                    }
+                  },
+                  {
+                    "id": "custom.hideFrom",
+                    "value": {
+                      "legend": true,
+                      "tooltip": false,
+                      "viz": false
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "worker-2"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#19e0e6"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "worker-2 spare"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#0f7a7d"
+                    }
+                  },
+                  {
+                    "id": "custom.hideFrom",
+                    "value": {
+                      "legend": true,
+                      "tooltip": false,
+                      "viz": false
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "gap2"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "transparent"
+                    }
+                  },
+                  {
+                    "id": "custom.hideFrom",
+                    "value": {
+                      "legend": true,
+                      "tooltip": false,
+                      "viz": false
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "worker-3"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#19e0e6"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "worker-3 spare"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#0f7a7d"
+                    }
+                  },
+                  {
+                    "id": "custom.hideFrom",
+                    "value": {
+                      "legend": true,
+                      "tooltip": false,
+                      "viz": false
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "gap3"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "transparent"
+                    }
+                  },
+                  {
+                    "id": "custom.hideFrom",
+                    "value": {
+                      "legend": true,
+                      "tooltip": false,
+                      "viz": false
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Disk cache"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#4a82ff"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Hardware"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#5b6678"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Free"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#2a3446"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "orientation": "horizontal",
+            "stacking": "normal",
+            "showValue": "never",
+            "barWidth": 0.9,
+            "groupWidth": 1,
+            "barRadius": 0.15,
+            "xTickLabelMaxLength": 0,
+            "fullHighlight": false,
+            "xField": "box\\part",
+            "text": {
+              "valueSize": 18
+            },
+            "legend": {
+              "showLegend": false,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "single",
+              "sort": "none"
+            }
+          }
+        },
+        {
+          "id": 5,
+          "type": "canvas",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 0,
+            "y": 8,
+            "w": 12,
+            "h": 2
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (nodename)(node_memory_MemTotal_bytes{job=\"node-exporter\"} * on(instance) group_left(nodename) node_uname_info{job=\"node-exporter\"})/1073741824",
+              "legendFormat": "{{nodename}}",
+              "instant": true
+            },
+            {
+              "refId": "B",
+              "expr": "sum(node_zfs_arc_size{job=\"proxmox-hosts\"})/1073741824",
+              "legendFormat": "Cache",
+              "instant": true
+            },
+            {
+              "refId": "C",
+              "expr": "96 - sum(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"})/1073741824",
+              "legendFormat": "Hardware",
+              "instant": true
+            },
+            {
+              "refId": "D",
+              "expr": "clamp_min(sum(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"})/1073741824 - sum(node_zfs_arc_size{job=\"proxmox-hosts\"})/1073741824 - sum(node_memory_MemTotal_bytes{job=\"node-exporter\"})/1073741824, 0)",
+              "legendFormat": "FreeMem",
+              "instant": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "suffix: GB",
+              "decimals": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#f2f2ec"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "inlineEditing": false,
+            "showAdvancedTypes": true,
+            "panZoom": false,
+            "infinitePan": false,
+            "root": {
+              "type": "frame",
+              "name": "root",
+              "elements": [
+                {
+                  "type": "rectangle",
+                  "name": "sw0",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#ff2ec4"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 0.325,
+                    "right": 98.701,
+                    "top": 6.0,
+                    "height": 44.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "ll0",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Control plane"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 13,
+                    "align": "left",
+                    "valign": "top"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 2.597,
+                    "right": 83.604,
+                    "top": 4.0,
+                    "height": 20.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "lv0",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "workloads-prod-a-control-plane-1",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 22,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 2.597,
+                    "right": 85.552,
+                    "top": 22.0,
+                    "height": 32.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "sw1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#19e0e6"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 17.695,
+                    "right": 81.331,
+                    "top": 6.0,
+                    "height": 44.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "ll1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Worker 1"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 13,
+                    "align": "left",
+                    "valign": "top"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 19.968,
+                    "right": 66.234,
+                    "top": 4.0,
+                    "height": 20.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "lv1",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "workloads-prod-a-worker-1",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 22,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 19.968,
+                    "right": 68.182,
+                    "top": 22.0,
+                    "height": 32.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "sw2",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#19e0e6"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 31.494,
+                    "right": 67.532,
+                    "top": 6.0,
+                    "height": 44.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "ll2",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Worker 2"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 13,
+                    "align": "left",
+                    "valign": "top"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 33.766,
+                    "right": 52.435,
+                    "top": 4.0,
+                    "height": 20.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "lv2",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "workloads-prod-a-worker-2",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 22,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 33.766,
+                    "right": 54.383,
+                    "top": 22.0,
+                    "height": 32.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "sw3",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#19e0e6"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 45.292,
+                    "right": 53.734,
+                    "top": 6.0,
+                    "height": 44.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "ll3",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Worker 3"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 13,
+                    "align": "left",
+                    "valign": "top"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 47.565,
+                    "right": 38.636,
+                    "top": 4.0,
+                    "height": 20.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "lv3",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "workloads-prod-a-worker-3",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 22,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 47.565,
+                    "right": 40.584,
+                    "top": 22.0,
+                    "height": 32.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "sw4",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#4a82ff"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 59.091,
+                    "right": 39.935,
+                    "top": 6.0,
+                    "height": 44.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "ll4",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Disk cache"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 12,
+                    "align": "left",
+                    "valign": "top"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 61.364,
+                    "right": 24.838,
+                    "top": 5.0,
+                    "height": 20.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "lv4",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Cache",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 22,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 61.364,
+                    "right": 26.786,
+                    "top": 22.0,
+                    "height": 32.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "sw5",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#5b6678"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 72.89,
+                    "right": 26.136,
+                    "top": 6.0,
+                    "height": 44.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "ll5",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Hardware"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 13,
+                    "align": "left",
+                    "valign": "top"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 75.162,
+                    "right": 11.039,
+                    "top": 4.0,
+                    "height": 20.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "lv5",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Hardware",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 22,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 75.162,
+                    "right": 12.987,
+                    "top": 22.0,
+                    "height": 32.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "sw6",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#2a3446"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 86.688,
+                    "right": 12.338,
+                    "top": 6.0,
+                    "height": 44.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "ll6",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Free"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 13,
+                    "align": "left",
+                    "valign": "top"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 88.961,
+                    "right": -2.76,
+                    "top": 4.0,
+                    "height": 20.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "lv6",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "FreeMem",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 22,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 88.961,
+                    "right": -0.812,
+                    "top": 22.0,
+                    "height": 32.0
+                  },
+                  "links": []
+                }
+              ],
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 0,
+                "top": 0,
+                "width": 100,
+                "height": 100
+              }
+            }
+          }
+        },
+        {
+          "id": 3,
+          "type": "bargauge",
+          "title": "Memory used, top workloads",
+          "transparent": true,
+          "gridPos": {
+            "x": 12,
+            "y": 0,
+            "w": 6,
+            "h": 10
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sort_desc(topk(6, sum by (namespace)(container_memory_working_set_bytes{container!=\"\",image!=\"\"})/1073741824))",
+              "legendFormat": "{{namespace}}",
+              "instant": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "suffix: GB",
+              "decimals": 1,
+              "min": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "kube-system"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Kubernetes core"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "longhorn-system"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Storage"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "monitoring"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Monitoring"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "argocd"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Deploys (Argo CD)"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "istio-system"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Service mesh"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "trivy-system"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Security scans"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "kyverno"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Policy checks"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "external-secrets"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Secrets"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "cert-manager"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Certificates"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "reloader"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Reloader"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "cloudflare"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Cloudflare tunnel"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "adguard"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Ad blocking"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "spire"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Workload identity"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "traefik"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Web gateway"
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "displayMode": "gradient",
+            "orientation": "horizontal",
+            "valueMode": "text",
+            "namePlacement": "top",
+            "showUnfilled": true,
+            "sizing": "auto",
+            "minVizWidth": 8,
+            "minVizHeight": 16,
+            "maxVizHeight": 300,
+            "text": {
+              "titleSize": 16,
+              "valueSize": 22
+            },
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          }
+        },
+        {
+          "id": 4,
+          "type": "bargauge",
+          "title": "CPU threads used, top workloads",
+          "transparent": true,
+          "gridPos": {
+            "x": 18,
+            "y": 0,
+            "w": 6,
+            "h": 10
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sort_desc(topk(6, sum by (namespace)(rate(container_cpu_usage_seconds_total{container!=\"\",image!=\"\"}[5m]))))",
+              "legendFormat": "{{namespace}}",
+              "instant": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 2,
+              "min": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#19e0e6"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "kube-system"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Kubernetes core"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "longhorn-system"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Storage"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "monitoring"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Monitoring"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "argocd"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Deploys (Argo CD)"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "istio-system"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Service mesh"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "trivy-system"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Security scans"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "kyverno"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Policy checks"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "external-secrets"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Secrets"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "cert-manager"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Certificates"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "reloader"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Reloader"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "cloudflare"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Cloudflare tunnel"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "adguard"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Ad blocking"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "spire"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Workload identity"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "traefik"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Web gateway"
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "displayMode": "gradient",
+            "orientation": "horizontal",
+            "valueMode": "text",
+            "namePlacement": "top",
+            "showUnfilled": true,
+            "sizing": "auto",
+            "minVizWidth": 8,
+            "minVizHeight": 16,
+            "maxVizHeight": 300,
+            "text": {
+              "titleSize": 16,
+              "valueSize": 22
+            },
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          }
+        }
+      ]
+    }
