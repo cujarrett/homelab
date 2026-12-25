@@ -1,0 +1,23 @@
+# Applies every other file in this folder to fleet-hub.
+# On a new fleet-hub, install Cilium and then Argo CD with helm, using the values in this folder.
+# Then apply this file. Argo CD adopts both.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bootstrap
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/cujarrett/homelab.git
+    targetRevision: main
+    path: fleet-hub
+    directory:
+      exclude: "bootstrap.yaml"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

@@ -1,0 +1,46 @@
+# Every node in fleet-hub. All of them are control-plane nodes: one now, three once node 3 runs.
+# secrets.yaml lives in Parameter Store under /talos/fleet-hub/secrets/, never in git.
+# ../workloads-prod-a/common.yaml shows how to rebuild it.
+#   talosctl gen config fleet-hub https://192.168.10.130:6443 --with-secrets secrets.yaml \
+#     --config-patch-control-plane @common.yaml --output-types controlplane,talosconfig --kubernetes-version 1.37.4
+#   talosctl machineconfig patch controlplane.yaml --patch @fleet-hub-control-plane-1.yaml -o control-plane-1.out.yaml
+# Image Factory schematic: the same one as workloads-prod-a.
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+installer:
+  image: factory.talos.dev/metal-installer/ef09a4d6ce57412e55365762a283324ee00077f11109045009056031d6b8f810:v1.15.0
+---
+# Each VM has one virtio NIC.
+# The alias keeps the node files free of guessed interface names.
+apiVersion: v1alpha1
+kind: LinkAliasConfig
+name: net0
+selector:
+  match: link.driver == "virtio_net"
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: 192.168.10.1
+---
+# The shared address is the cluster endpoint, so a rebuilt node keeps the same API address.
+apiVersion: v1alpha1
+kind: Layer2VIPConfig
+name: 192.168.10.130
+link: net0
+---
+# Cilium is the CNI, and replaces kube-proxy.
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: KubeProxyConfig
+enabled: false
+---
+# fleet-hub has no workers, so its own pods run here.
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+taints:
+  node-role.kubernetes.io/control-plane:
+    $patch: delete

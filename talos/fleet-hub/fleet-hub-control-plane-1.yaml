@@ -1,0 +1,17 @@
+# VM 140 on node 1: 4 CPUs, 8 GB memory, 40 GB disk.
+# Nothing exists yet to build this VM from git, so it is made once by hand on node 1:
+#   qm clone 9000 140 --name fleet-hub-control-plane-1 --full
+#   qm set 140 --cores 4 --memory 8192 --onboot 1 --tags "talos;fleet-hub"
+#   qm disk resize 140 scsi0 40G && qm start 140
+apiVersion: v1alpha1
+kind: HostnameConfig
+hostname: fleet-hub-control-plane-1
+auto: off
+---
+apiVersion: v1alpha1
+kind: LinkConfig
+name: net0
+addresses:
+  - address: 192.168.10.140/24
+routes:
+  - gateway: 192.168.10.1

@@ -1,0 +1,62 @@
+# Pod networking and NetworkPolicy.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cilium
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://helm.cilium.io/
+    chart: cilium
+    targetRevision: 1.20.6
+    helm:
+      releaseName: cilium
+      # Talos's recommended values, for a cluster with no kube-proxy.
+      values: |
+        ipam:
+          mode: kubernetes
+        kubeProxyReplacement: true
+        # KubePrism, Talos's local API server proxy on every node.
+        k8sServiceHost: localhost
+        k8sServicePort: 7445
+        # The chart runs two, which can't share one node.
+        operator:
+          replicas: 1
+        # A Job makes the Hubble certificates.
+        # The chart's default makes new ones on every render, which Argo CD would sync forever.
+        hubble:
+          tls:
+            auto:
+              method: cronJob
+        # Talos already mounts cgroup v2 and bpffs.
+        cgroup:
+          autoMount:
+            enabled: false
+          hostRoot: /sys/fs/cgroup
+        # Talos doesn't allow SYS_MODULE.
+        securityContext:
+          capabilities:
+            ciliumAgent:
+              - CHOWN
+              - KILL
+              - NET_ADMIN
+              - NET_RAW
+              - IPC_LOCK
+              - SYS_ADMIN
+              - SYS_RESOURCE
+              - DAC_OVERRIDE
+              - FOWNER
+              - SETGID
+              - SETUID
+            cleanCiliumState:
+              - NET_ADMIN
+              - SYS_ADMIN
+              - SYS_RESOURCE
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
