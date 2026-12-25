@@ -1,6 +1,6 @@
 # Kiosk
 
-Node 1 drives the rack's 7.84" touch display, at 1280×400. It plays Grafana's `kiosk` playlist.
+Node 1 drives the rack's 7.84" touch display, at 1280×400. It plays Grafana's `kiosk` playlist. Grafana's bars stay on screen, so touch works for back, next and the time range.
 
 - **[kiosk.service](./kiosk.service):** runs `cage` on tty7 as the `kiosk` user. `cage` is a Wayland compositor that shows one app fullscreen.
 - **[kiosk-browser](./kiosk-browser):** waits for Grafana, then opens Chromium on the playlist. If Grafana stops answering or Chromium exits, systemd starts it again.

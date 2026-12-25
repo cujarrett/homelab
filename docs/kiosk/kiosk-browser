@@ -3,11 +3,13 @@
 healthy() { curl -s -m 5 --cacert /usr/local/share/ca-certificates/local-lab-ca.crt https://grafana.local.lab/api/health | grep -q "\"database\": \"ok\""; }
 
 until healthy; do sleep 10; done
+# Scale 0.8 makes the screen 1600x500 to Grafana.
+# Its side menu and top bars take 320x96, which leaves each page its 1280x400.
 chromium --ozone-platform=wayland --noerrdialogs --disable-infobars --kiosk --incognito --disable-pinch --overscroll-history-navigation=0 \
-  --disable-translate --disable-features=TranslateUI --force-device-scale-factor=1 --hide-scrollbars \
+  --disable-translate --disable-features=TranslateUI --force-device-scale-factor=0.8 --hide-scrollbars \
   --disable-dev-shm-usage "--js-flags=--max-old-space-size=256" --renderer-process-limit=1 --disable-extensions \
   --disable-background-networking --disable-sync --disable-hang-monitor --disable-component-update --process-per-site \
-  "https://grafana.local.lab/playlists/play/kiosk?kiosk&hideLogo=true" &
+  "https://grafana.local.lab/playlists/play/kiosk" &
 
 # Traefik's plain white error page never reloads itself.
 # Exiting makes systemd start this script again, which waits for Grafana.
