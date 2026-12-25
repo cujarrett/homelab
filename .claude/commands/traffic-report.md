@@ -51,7 +51,7 @@ case "${A:-today}" in
 esac
 echo "$S to $E (end not included)"
 
-Q='{log_type=~"access|sandbox"} | json | RequestHost!~"argocd-webhook.*|oidc.*|demo[0-9]-api.*" | RequestMethod="GET" | RequestPath!~".*\\.(js|css|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|map|webmanifest|xml|txt|json|php)(\\?.*)?" | RequestPath!~"/(api|stats|wp-json|wp-admin|wp-content|wp-includes|ghost|members|content|assets|public)/.*|/feed/?|/healthz|/undefined"'
+Q='{log_type=~"access|sandbox"} | json | RequestHost!~"argocd-webhook.*|oidc.*|.*-api[.]mattjarrett[.]dev" | RequestMethod="GET" | RequestPath!~".*\\.(js|css|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|map|webmanifest|xml|txt|json|php)(\\?.*)?" | RequestPath!~"/(api|stats|wp-json|wp-admin|wp-content|wp-includes|ghost|members|content|assets|public)/.*|/feed/?|/healthz|/undefined"'
 rm -f day-*.json
 k -n monitoring port-forward svc/loki 3100:3100 >/dev/null 2>&1 & sleep 3
 d=$S

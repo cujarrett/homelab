@@ -70,7 +70,7 @@ Health, so the ramp applies:
 | Failure counts where only zero is good | Failed pods, out-of-sync apps, terminating namespaces, released PVs. |
 | Usage against a ceiling | CPU %, memory %, PVC usage, disk usage. The healthy step takes the metric's own color. |
 | Rates with a budget | Error rate, 5xx rate, success rate, reconcile errors. |
-| Capacity against a hard limit | Guest workspaces against the five fixed slots. |
+| Capacity against a hard limit | Guest workspaces against the limit of ten. |
 | Latency against a target | p99 over a threshold. |
 
 Not health, so blue or an identity color applies:

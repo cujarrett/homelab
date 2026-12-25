@@ -209,7 +209,7 @@ All of these route through Cloudflare Tunnel. Add one with the `/add-cloudflare-
 | `graph.mattjarrett.dev` | Schema management walkthrough |
 | `argocd-webhook.mattjarrett.dev` | GitHub push webhooks from `homelab-workspaces` for ArgoCD. Only `/api/webhook` and `/applicationset/api/webhook` route |
 | `oidc.mattjarrett.dev` | SPIRE OIDC discovery and JWKS. The JWKS sits under `/.well-known/keys`, because Cloudflare's bot protection returns 403 to datacenter callers elsewhere on the zone |
-| `demo{1-5}.mattjarrett.dev`, `demo{1-5}-api.mattjarrett.dev` | Demo sandbox slots that `launchpad-api` provisions. No slot belongs to one app for good |
+| `*.mattjarrett.dev` | Launchpad sandboxes, which are visitors' 10-minute demo apps. The sandbox `cosmic-taco` runs in the namespace `guest-cosmic-taco`. Its website is `cosmic-taco.mattjarrett.dev` and its API is `cosmic-taco-api.mattjarrett.dev`. Any name not in this table goes to Traefik port 8444, which serves only sandboxes. A name with no running sandbox gets a 404 |
 
 ## Monitoring
 
