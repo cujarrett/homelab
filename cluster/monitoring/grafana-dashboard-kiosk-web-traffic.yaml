@@ -1,0 +1,1058 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-kiosk-web-traffic
+  namespace: monitoring
+  annotations:
+    grafana_folder: Kiosk
+  labels:
+    grafana_dashboard: "1"
+data:
+  kiosk-web-traffic.json: |-
+    {
+      "uid": "kiosk-web-traffic",
+      "title": "Kiosk: Web Traffic",
+      "tags": [
+        "kiosk"
+      ],
+      "schemaVersion": 42,
+      "editable": false,
+      "graphTooltip": 0,
+      "time": {
+        "from": "now-24h",
+        "to": "now"
+      },
+      "refresh": "5m",
+      "templating": {
+        "list": []
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "canvas",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 8,
+            "h": 10
+          },
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Mixed --"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "count(count by (visitor) (sum by (visitor, site) (count_over_time({log_type=~\"access|sandbox\"} | json host=\"RequestHost\", path=\"RequestPath\", method=\"RequestMethod\", status=\"DownstreamStatus\", visitor=\"[\\\"request_Cf-Connecting-Ip\\\"]\", city=\"[\\\"request_Cf-Ipcity\\\"]\", region=\"[\\\"request_Cf-Region-Code\\\"]\", lat=\"[\\\"request_Cf-Iplatitude\\\"]\", lon=\"[\\\"request_Cf-Iplongitude\\\"]\", ua=\"[\\\"request_User-Agent\\\"]\", vtype=\"[\\\"request_X-Visitor-Type\\\"]\" | host!~\"oidc.*|argocd-webhook.*\" | method=\"GET\" | status<400 | host!~\".*-api[.]mattjarrett[.]dev\" | vtype!=\"datacenter\" | ua=~\"Mozilla/5\\\\.0 \\\\((iPhone|iPad|Linux; Android|Macintosh|Windows|X11).*\" | ua!~\".*compatible;.*\" | path!~\"(?i).*\\\\.(js|css|png|jpe?g|gif|svg|ico|webp|avif|heic|woff2?|ttf|map|webmanifest|xml|txt|json|php)\" | path!~\"/(api|stats|wp-json|wp-admin|wp-content|wp-includes|ghost|members|content|assets|public)/.*|/feed/?|/healthz|/readyz|/undefined\" | label_format site=\"{{ regexReplaceAll \\\"^(demo[0-9]|[a-z]+-[a-z]+)(-api)?[.]mattjarrett[.]dev$\\\" .host \\\"sandbox\\\" }}\" [24h])) unless on (visitor) sum by (visitor) (count_over_time({log_type=~\"access|sandbox\"} | json host=\"RequestHost\", path=\"RequestPath\", method=\"RequestMethod\", status=\"DownstreamStatus\", visitor=\"[\\\"request_Cf-Connecting-Ip\\\"]\", city=\"[\\\"request_Cf-Ipcity\\\"]\", region=\"[\\\"request_Cf-Region-Code\\\"]\", lat=\"[\\\"request_Cf-Iplatitude\\\"]\", lon=\"[\\\"request_Cf-Iplongitude\\\"]\", ua=\"[\\\"request_User-Agent\\\"]\", vtype=\"[\\\"request_X-Visitor-Type\\\"]\" | host!~\"oidc.*|argocd-webhook.*\" | (path=~\"(?i).*(/\\\\.[a-z_]|\\\\.(sql|bak|old|swp|save|tfstate|tfvars)|phpinfo|wp-config|xmlrpc\\\\.php|wlwmanifest).*\" or (host!~\"(kentjarrett|mattjarrett)\\\\.com\" and path=~\"(?i).*(\\\\.php|/wp-).*\")) | path!~\"/\\\\.(well-known|ghost)/.*\" [24h])))) or vector(0)",
+              "legendFormat": "People",
+              "queryType": "instant",
+              "instant": true
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "sum(sum by (visitor, site) (count_over_time({log_type=~\"access|sandbox\"} | json host=\"RequestHost\", path=\"RequestPath\", method=\"RequestMethod\", status=\"DownstreamStatus\", visitor=\"[\\\"request_Cf-Connecting-Ip\\\"]\", city=\"[\\\"request_Cf-Ipcity\\\"]\", region=\"[\\\"request_Cf-Region-Code\\\"]\", lat=\"[\\\"request_Cf-Iplatitude\\\"]\", lon=\"[\\\"request_Cf-Iplongitude\\\"]\", ua=\"[\\\"request_User-Agent\\\"]\", vtype=\"[\\\"request_X-Visitor-Type\\\"]\" | host!~\"oidc.*|argocd-webhook.*\" | method=\"GET\" | status<400 | host!~\".*-api[.]mattjarrett[.]dev\" | vtype!=\"datacenter\" | ua=~\"Mozilla/5\\\\.0 \\\\((iPhone|iPad|Linux; Android|Macintosh|Windows|X11).*\" | ua!~\".*compatible;.*\" | path!~\"(?i).*\\\\.(js|css|png|jpe?g|gif|svg|ico|webp|avif|heic|woff2?|ttf|map|webmanifest|xml|txt|json|php)\" | path!~\"/(api|stats|wp-json|wp-admin|wp-content|wp-includes|ghost|members|content|assets|public)/.*|/feed/?|/healthz|/readyz|/undefined\" | label_format site=\"{{ regexReplaceAll \\\"^(demo[0-9]|[a-z]+-[a-z]+)(-api)?[.]mattjarrett[.]dev$\\\" .host \\\"sandbox\\\" }}\" [24h])) unless on (visitor) sum by (visitor) (count_over_time({log_type=~\"access|sandbox\"} | json host=\"RequestHost\", path=\"RequestPath\", method=\"RequestMethod\", status=\"DownstreamStatus\", visitor=\"[\\\"request_Cf-Connecting-Ip\\\"]\", city=\"[\\\"request_Cf-Ipcity\\\"]\", region=\"[\\\"request_Cf-Region-Code\\\"]\", lat=\"[\\\"request_Cf-Iplatitude\\\"]\", lon=\"[\\\"request_Cf-Iplongitude\\\"]\", ua=\"[\\\"request_User-Agent\\\"]\", vtype=\"[\\\"request_X-Visitor-Type\\\"]\" | host!~\"oidc.*|argocd-webhook.*\" | (path=~\"(?i).*(/\\\\.[a-z_]|\\\\.(sql|bak|old|swp|save|tfstate|tfvars)|phpinfo|wp-config|xmlrpc\\\\.php|wlwmanifest).*\" or (host!~\"(kentjarrett|mattjarrett)\\\\.com\" and path=~\"(?i).*(\\\\.php|/wp-).*\")) | path!~\"/\\\\.(well-known|ghost)/.*\" [24h]))) or vector(0)",
+              "legendFormat": "Pages",
+              "queryType": "instant",
+              "instant": true
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "count(count by (visitor) (count_over_time({log_type=~\"access|sandbox\"} | json host=\"RequestHost\", visitor=\"[\\\"request_Cf-Connecting-Ip\\\"]\", vtype=\"[\\\"request_X-Visitor-Type\\\"]\" | host!~\"oidc.*|argocd-webhook.*\" | vtype=\"datacenter\" [24h]))) or vector(0)",
+              "legendFormat": "Bots",
+              "queryType": "instant",
+              "instant": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#f2f2ec"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "inlineEditing": false,
+            "showAdvancedTypes": true,
+            "panZoom": false,
+            "infinitePan": false,
+            "root": {
+              "type": "frame",
+              "name": "root",
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "elements": [
+                {
+                  "type": "text",
+                  "name": "brand",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "homelab"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 28,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 4,
+                    "top": 0.0,
+                    "width": 160,
+                    "height": 48.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "ellipse",
+                  "name": "dot",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "center",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#4a82ff"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 150,
+                    "top": 17.0,
+                    "width": 14,
+                    "height": 14
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "page",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Web Traffic"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 26,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 176,
+                    "top": 0.0,
+                    "width": 220,
+                    "height": 48.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "tile0",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "center",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#1b2330"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 14
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 0.0,
+                    "right": 0.5,
+                    "top": 58.9,
+                    "height": 146
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "acc0",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "center",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#4a82ff"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 0.0,
+                    "right": 0.5,
+                    "top": 58.9,
+                    "height": 5.4
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "l0",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "People, last 24 hours"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 3.4,
+                    "right": 2.0,
+                    "top": 70.9,
+                    "height": 24.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "v0",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Value #A",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 72,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 3.0,
+                    "right": 2.5,
+                    "top": 94.9,
+                    "height": 106
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "tile1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "center",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#1b2330"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 14
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 0.0,
+                    "right": 51.2,
+                    "top": 213.7,
+                    "height": 146
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "acc1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "center",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#4a82ff"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 0.0,
+                    "right": 51.2,
+                    "top": 213.7,
+                    "height": 5.4
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "l1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Pages they opened"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 3.4,
+                    "right": 52.7,
+                    "top": 225.7,
+                    "height": 24.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "v1",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Value #B",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 54,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 3.0,
+                    "right": 53.2,
+                    "top": 249.7,
+                    "height": 106
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "tile2",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "center",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#1b2330"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 14
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 50.7,
+                    "right": 0.5,
+                    "top": 213.7,
+                    "height": 146
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "acc2",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "center",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#4a82ff"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 50.7,
+                    "right": 0.5,
+                    "top": 213.7,
+                    "height": 5.4
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "l2",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Bots"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 54.1,
+                    "right": 2.0,
+                    "top": 225.7,
+                    "height": 24.0
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "v2",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Value #C",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 54,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 53.7,
+                    "right": 2.5,
+                    "top": 249.7,
+                    "height": 106
+                  },
+                  "links": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": 2,
+          "type": "geomap",
+          "title": "Where people were, last 24 hours",
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 0,
+            "w": 10,
+            "h": 10
+          },
+          "fieldConfig": {
+            "defaults": {
+              "decimals": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Site"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "mattjarrett.dev": {
+                            "color": "#19e0e6",
+                            "index": 0
+                          },
+                          "blog.mattjarrett.dev": {
+                            "color": "#ff2ec4",
+                            "index": 1
+                          },
+                          "launchpad.mattjarrett.dev": {
+                            "color": "#4a82ff",
+                            "index": 2
+                          },
+                          "myvinyl.mattjarrett.dev": {
+                            "color": "#f2f2ec",
+                            "index": 3
+                          },
+                          "jspollock.mattjarrett.dev": {
+                            "color": "#8b929e",
+                            "index": 4
+                          },
+                          "connections.mattjarrett.dev": {
+                            "color": "#8b929e",
+                            "index": 5
+                          },
+                          "graph.mattjarrett.dev": {
+                            "color": "#8b929e",
+                            "index": 6
+                          },
+                          "kentjarrett.com": {
+                            "color": "#8b929e",
+                            "index": 7
+                          },
+                          "mattjarrett.com": {
+                            "color": "#8b929e",
+                            "index": 8
+                          },
+                          "jerks.mattjarrett.dev": {
+                            "color": "#8b929e",
+                            "index": 11
+                          },
+                          "sandbox": {
+                            "color": "#8b929e",
+                            "index": 9
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "basemap": {
+              "config": {
+                "showLabels": true,
+                "theme": "dark"
+              },
+              "type": "carto"
+            },
+            "controls": {
+              "mouseWheelZoom": false,
+              "showAttribution": true,
+              "showDebug": false,
+              "showMeasure": false,
+              "showScale": false,
+              "showZoom": false
+            },
+            "layers": [
+              {
+                "config": {
+                  "showLegend": false,
+                  "style": {
+                    "color": {
+                      "field": "Site",
+                      "fixed": "#4a82ff"
+                    },
+                    "opacity": 0.85,
+                    "size": {
+                      "field": "Requests",
+                      "fixed": 6,
+                      "min": 7,
+                      "max": 20
+                    },
+                    "symbol": {
+                      "fixed": "img/icons/marker/circle.svg",
+                      "mode": "fixed"
+                    }
+                  }
+                },
+                "location": {
+                  "latitude": "lat",
+                  "longitude": "lon",
+                  "mode": "coords"
+                },
+                "name": "Traffic",
+                "tooltip": true,
+                "type": "markers"
+              }
+            ],
+            "tooltip": {
+              "mode": "details"
+            },
+            "view": {
+              "allLayers": true,
+              "id": "coords",
+              "lat": 39.5,
+              "lon": -98.35,
+              "zoom": 3.4
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "sum by (site, city, region, lat, lon, path) (sum by (visitor, site, city, region, lat, lon, path) (count_over_time({log_type=~\"access|sandbox\"} | json host=\"RequestHost\", path=\"RequestPath\", method=\"RequestMethod\", status=\"DownstreamStatus\", visitor=\"[\\\"request_Cf-Connecting-Ip\\\"]\", city=\"[\\\"request_Cf-Ipcity\\\"]\", region=\"[\\\"request_Cf-Region-Code\\\"]\", lat=\"[\\\"request_Cf-Iplatitude\\\"]\", lon=\"[\\\"request_Cf-Iplongitude\\\"]\", ua=\"[\\\"request_User-Agent\\\"]\", vtype=\"[\\\"request_X-Visitor-Type\\\"]\" | host!~\"oidc.*|argocd-webhook.*\" | method=\"GET\" | status<400 | host!~\".*-api[.]mattjarrett[.]dev\" | vtype!=\"datacenter\" | ua=~\"Mozilla/5\\\\.0 \\\\((iPhone|iPad|Linux; Android|Macintosh|Windows|X11).*\" | ua!~\".*compatible;.*\" | path!~\"(?i).*\\\\.(js|css|png|jpe?g|gif|svg|ico|webp|avif|heic|woff2?|ttf|map|webmanifest|xml|txt|json|php)\" | path!~\"/(api|stats|wp-json|wp-admin|wp-content|wp-includes|ghost|members|content|assets|public)/.*|/feed/?|/healthz|/readyz|/undefined\" | label_format site=\"{{ regexReplaceAll \\\"^(demo[0-9]|[a-z]+-[a-z]+)(-api)?[.]mattjarrett[.]dev$\\\" .host \\\"sandbox\\\" }}\" [24h])) unless on (visitor) sum by (visitor) (count_over_time({log_type=~\"access|sandbox\"} | json host=\"RequestHost\", path=\"RequestPath\", method=\"RequestMethod\", status=\"DownstreamStatus\", visitor=\"[\\\"request_Cf-Connecting-Ip\\\"]\", city=\"[\\\"request_Cf-Ipcity\\\"]\", region=\"[\\\"request_Cf-Region-Code\\\"]\", lat=\"[\\\"request_Cf-Iplatitude\\\"]\", lon=\"[\\\"request_Cf-Iplongitude\\\"]\", ua=\"[\\\"request_User-Agent\\\"]\", vtype=\"[\\\"request_X-Visitor-Type\\\"]\" | host!~\"oidc.*|argocd-webhook.*\" | (path=~\"(?i).*(/\\\\.[a-z_]|\\\\.(sql|bak|old|swp|save|tfstate|tfvars)|phpinfo|wp-config|xmlrpc\\\\.php|wlwmanifest).*\" or (host!~\"(kentjarrett|mattjarrett)\\\\.com\" and path=~\"(?i).*(\\\\.php|/wp-).*\")) | path!~\"/\\\\.(well-known|ghost)/.*\" [24h])))",
+              "refId": "A",
+              "queryType": "instant"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "labelsToFields",
+              "options": {
+                "mode": "columns"
+              }
+            },
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "convertFieldType",
+              "options": {
+                "conversions": [
+                  {
+                    "destinationType": "number",
+                    "targetField": "lat"
+                  },
+                  {
+                    "destinationType": "number",
+                    "targetField": "lon"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "filterByValue",
+              "options": {
+                "type": "exclude",
+                "match": "any",
+                "filters": [
+                  {
+                    "fieldName": "lat",
+                    "config": {
+                      "id": "isNull",
+                      "options": {}
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "groupBy",
+              "options": {
+                "fields": {
+                  "site": {
+                    "aggregations": [],
+                    "operation": "groupby"
+                  },
+                  "city": {
+                    "aggregations": [],
+                    "operation": "groupby"
+                  },
+                  "region": {
+                    "aggregations": [],
+                    "operation": "groupby"
+                  },
+                  "lat": {
+                    "aggregations": [],
+                    "operation": "groupby"
+                  },
+                  "lon": {
+                    "aggregations": [],
+                    "operation": "groupby"
+                  },
+                  "Value #A": {
+                    "aggregations": [
+                      "sum"
+                    ],
+                    "operation": "aggregate"
+                  },
+                  "path": {
+                    "aggregations": [
+                      "uniqueValues"
+                    ],
+                    "operation": "aggregate"
+                  }
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "Value #A (sum)",
+                    "desc": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "site": "Site",
+                  "city": "City",
+                  "region": "State",
+                  "Value #A (sum)": "Requests",
+                  "path (uniqueValues)": "Looked at"
+                },
+                "indexByName": {
+                  "site": 0,
+                  "city": 1,
+                  "region": 2,
+                  "Value #A (sum)": 3,
+                  "path (uniqueValues)": 4,
+                  "lat": 5,
+                  "lon": 6
+                }
+              }
+            }
+          ],
+          "transparent": true
+        },
+        {
+          "id": 3,
+          "type": "bargauge",
+          "title": "People by site, last 24 hours",
+          "transparent": true,
+          "gridPos": {
+            "x": 18,
+            "y": 0,
+            "w": 6,
+            "h": 9
+          },
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "topk(6, count by (site) (sum by (visitor, site) (count_over_time({log_type=~\"access|sandbox\"} | json host=\"RequestHost\", path=\"RequestPath\", method=\"RequestMethod\", status=\"DownstreamStatus\", visitor=\"[\\\"request_Cf-Connecting-Ip\\\"]\", city=\"[\\\"request_Cf-Ipcity\\\"]\", region=\"[\\\"request_Cf-Region-Code\\\"]\", lat=\"[\\\"request_Cf-Iplatitude\\\"]\", lon=\"[\\\"request_Cf-Iplongitude\\\"]\", ua=\"[\\\"request_User-Agent\\\"]\", vtype=\"[\\\"request_X-Visitor-Type\\\"]\" | host!~\"oidc.*|argocd-webhook.*\" | method=\"GET\" | status<400 | host!~\".*-api[.]mattjarrett[.]dev\" | vtype!=\"datacenter\" | ua=~\"Mozilla/5\\\\.0 \\\\((iPhone|iPad|Linux; Android|Macintosh|Windows|X11).*\" | ua!~\".*compatible;.*\" | path!~\"(?i).*\\\\.(js|css|png|jpe?g|gif|svg|ico|webp|avif|heic|woff2?|ttf|map|webmanifest|xml|txt|json|php)\" | path!~\"/(api|stats|wp-json|wp-admin|wp-content|wp-includes|ghost|members|content|assets|public)/.*|/feed/?|/healthz|/readyz|/undefined\" | label_format site=\"{{ regexReplaceAll \\\"^(demo[0-9]|[a-z]+-[a-z]+)(-api)?[.]mattjarrett[.]dev$\\\" .host \\\"sandbox\\\" }}\" [24h])) unless on (visitor) sum by (visitor) (count_over_time({log_type=~\"access|sandbox\"} | json host=\"RequestHost\", path=\"RequestPath\", method=\"RequestMethod\", status=\"DownstreamStatus\", visitor=\"[\\\"request_Cf-Connecting-Ip\\\"]\", city=\"[\\\"request_Cf-Ipcity\\\"]\", region=\"[\\\"request_Cf-Region-Code\\\"]\", lat=\"[\\\"request_Cf-Iplatitude\\\"]\", lon=\"[\\\"request_Cf-Iplongitude\\\"]\", ua=\"[\\\"request_User-Agent\\\"]\", vtype=\"[\\\"request_X-Visitor-Type\\\"]\" | host!~\"oidc.*|argocd-webhook.*\" | (path=~\"(?i).*(/\\\\.[a-z_]|\\\\.(sql|bak|old|swp|save|tfstate|tfvars)|phpinfo|wp-config|xmlrpc\\\\.php|wlwmanifest).*\" or (host!~\"(kentjarrett|mattjarrett)\\\\.com\" and path=~\"(?i).*(\\\\.php|/wp-).*\")) | path!~\"/\\\\.(well-known|ghost)/.*\" [24h]))))",
+              "legendFormat": "{{site}}",
+              "queryType": "instant"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "Value #A",
+                    "desc": true
+                  }
+                ]
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
+              },
+              "decimals": 0
+            },
+            "overrides": []
+          },
+          "options": {
+            "displayMode": "lcd",
+            "orientation": "horizontal",
+            "valueMode": "text",
+            "namePlacement": "top",
+            "showUnfilled": true,
+            "sizing": "auto",
+            "minVizWidth": 8,
+            "minVizHeight": 10,
+            "maxVizHeight": 300,
+            "text": {
+              "titleSize": 16,
+              "valueSize": 22
+            },
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": true
+            }
+          }
+        }
+      ]
+    }

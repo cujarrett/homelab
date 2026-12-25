@@ -1,6 +1,6 @@
 # Dashboard Colors
 
-Lime, amber and red mean health, and nothing else uses them. They are this palette's green, yellow and red. That way a wall of dashboards reads from across the room.
+Lime, amber and red mean health. Attack panels also use red. They are this palette's green, yellow and red. That way a wall of dashboards reads from across the room.
 
 ## The rule
 
@@ -14,6 +14,7 @@ Lime is for a pass or fail, such as up, ready or in sync. A healthy bar wears it
 | Usage against a limit | CPU cyan, memory blue, pods magenta, disk paper white. Amber and red near the limit. Any other usage bar starts blue. |
 | Magnitude | A paper white number, or blue bars and lines. For counts, rates, durations, bytes, money and uptime. |
 | Identity | Cyan, blue, magenta and paper white. For telling things apart, such as sites, nodes or series. Four at most on one page. |
+| Attacks | Red, because an attack is bad news even when it is refused. |
 | Never lime | A number that is never "bad". A lime pod count trains the eye to ignore lime. |
 
 ## The palette
