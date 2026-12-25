@@ -111,7 +111,7 @@ The mesh controls calls between workloads. It does not control raw packets below
 
 ## Complications outside HTTP
 
-- **UDP has no gates 3 and 4:** mTLS and `AuthorizationPolicy` need TCP and HTTP. Envoy passes UDP through with nothing to match. Syslog, RTP, telemetry collectors, DNS and QUIC all land here.
+- **UDP has no gates 3 and 4:** mTLS and `AuthorizationPolicy` need TCP and HTTP. Envoy passes UDP through with nothing to match. Syslog, RTP, telemetry collectors, DNS and QUIC all land here. An `Api` and a `Wordpress` may send only TCP to the internet, so their UDP stops at the `NetworkPolicy`.
 - **UDP gets no hostname:** Cloudflare Tunnel and Traefik carry HTTP or TCP only. Traefik does not listen on UDP.
 
 ## Reference

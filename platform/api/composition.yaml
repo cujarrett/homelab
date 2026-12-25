@@ -1417,6 +1417,7 @@ spec:
                 {{- end }}
                 {{- end }}
                 # The internet, minus private and link-local ranges.
+                # TCP only: the sidecar checks the host of TCP calls and lets all UDP through.
                 - to:
                     - ipBlock:
                         cidr: 0.0.0.0/0
@@ -1426,6 +1427,8 @@ spec:
                           - 192.168.0.0/16
                           - 169.254.0.0/16
                           - 100.64.0.0/10
+                  ports:
+                    - { protocol: TCP }
             {{- if $xr.spec.parameters.callsClusterApi }}
             ---
             # The Kubernetes API runs on a node, which no NetworkPolicy selector can name.
