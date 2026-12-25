@@ -1,0 +1,35 @@
+# A node reboot leaves its Deployment pods behind as finished, and nothing removes them.
+# Kubernetes only starts deleting finished pods once the cluster holds 100.
+# Until then they count as running in alerts such as ImageNotScanned.
+apiVersion: policies.kyverno.io/v1
+kind: DeletingPolicy
+metadata:
+  name: platform-finished-pod-cleanup
+  annotations:
+    # Kyverno's CRDs have to exist before this can apply.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  schedule: "0 * * * *"
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        resources: ["pods"]
+  conditions:
+    - name: finished
+      expression: "has(object.status.phase) && object.status.phase in ['Succeeded', 'Failed']"
+    # Job pods stay, because their logs are the record of the run.
+    - name: owned-by-replicaset
+      expression: "has(object.metadata.ownerReferences) && object.metadata.ownerReferences.exists(o, o.kind == 'ReplicaSet')"
+---
+# The cleanup controller starts with no access to pods.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kyverno:cleanup-controller:platform-finished-pods
+  labels:
+    rbac.kyverno.io/aggregate-to-cleanup-controller: "true"
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch", "delete"]
