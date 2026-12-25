@@ -83,6 +83,27 @@ spec:
               kubectl get events -n {{ $labels.namespace }} --field-selector involvedObject.name={{ $labels.job_name }}.
               The failed pod may already be gone, so its logs can be lost.
 
+        # Room for one worker to stop. Above 60%, the other two can't take its pods and five sandboxes.
+        # Kubernetes places a pod by the memory it reserves, used or not.
+        # Sidecars are init containers, so they are added on their own.
+        # 30m: sandboxes come and go in ten minutes.
+        - alert: WorkersNearlyFull
+          expr: |
+            (
+              sum(kube_pod_container_resource_requests{resource="memory", node=~".+-worker-.+"})
+              + sum(kube_pod_init_container_resource_requests{resource="memory", container="istio-proxy"})
+            ) / sum(kube_node_status_allocatable{resource="memory", node=~".+-worker-.+"}) > 0.6
+          for: 30m
+          labels:
+            audience: cluster
+            severity: warning
+          annotations:
+            dashboard_url: "https://grafana.local.lab/d/homelab-mbp/homelab"
+            summary: "Pods reserve {{ $value | humanizePercentage }} of the workers' memory"
+            description: >-
+              If one worker stops, the other two may not have room for its pods.
+              Lower some memory requests, or give the workers more memory.
+
         # One alert per namespace, so a big scale-up sends one message.
         # 5m: a node restart leaves pods waiting for about three minutes.
         - alert: PodsHaveNoRoom
