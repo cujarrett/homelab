@@ -145,7 +145,9 @@ spec:
               gh repo edit cujarrett/{{ $labels.repo }} --delete-branch-on-merge
         # Renovate takes a new base digest within hours. A Renovate that stops visiting a repo sends no other signal.
         - alert: BaseImageDrift
-          expr: github_exporter_base_image_drift == 1
+          # A new exporter pod starts new series, which would restart the 2 day wait.
+          # So the pod label is dropped, and 1h covers the gap between pods.
+          expr: max by (repo, image, tag) (last_over_time(github_exporter_base_image_drift[1h])) == 1
           for: 2d
           labels:
             audience: cluster
