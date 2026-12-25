@@ -73,13 +73,26 @@ data:
               "value": "$__all"
             },
             "query": {
-              "query": "label_values(kube_node_info, node)",
+              "query": "query_result(count by(node)(last_over_time(kube_node_info[1h])))",
               "refId": "vm"
             },
-            "definition": "label_values(kube_node_info, node)",
-            "regex": "/^(?<value>(?:workloads-)?(?<text>.*))$/",
+            "definition": "query_result(count by(node)(last_over_time(kube_node_info[1h])))",
+            "regex": "/node=\"(?<value>(?:workloads-)?(?<text>[^\"]+))\"/",
             "refresh": 2,
             "sort": 1
+          },
+          {
+            "name": "area",
+            "type": "custom",
+            "label": "Area",
+            "hide": 2,
+            "includeAll": true,
+            "multi": true,
+            "current": {
+              "text": "All",
+              "value": "$__all"
+            },
+            "query": "Apps : B|C|D, Pods : E|F, Storage : G|H, Certs and secrets : I|J, Platform : K|L|M, Internet and sign-in : O|P|Q|R, Security : N, Alerts : A"
           }
         ]
       },
@@ -88,156 +101,206 @@ data:
           "id": 2,
           "type": "stat",
           "title": "",
+          "description": "Green means every check in this area passes. Red names the failing check with the highest count. Gray means there is no reading.",
           "gridPos": {
             "x": 0,
             "y": 0,
-            "w": 24,
-            "h": 5
+            "w": 3,
+            "h": 3
           },
+          "repeat": "area",
+          "repeatDirection": "h",
+          "maxPerRow": 8,
           "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
           "targets": [
             {
-              "refId": "B",
-              "expr": "min_over_time((count(argocd_app_info{sync_status!=\"Synced\"}) or 0 * count(argocd_app_info))[10m:1m]) or vector(-1)",
-              "legendFormat": "Apps out of sync",
-              "instant": false,
-              "range": true
+              "refId": "A",
+              "panelId": 22,
+              "datasource": {
+                "type": "datasource",
+                "uid": "-- Dashboard --"
+              }
+            }
+          ],
+          "options": {
+            "colorMode": "background_solid",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "textMode": "value_and_name",
+            "orientation": "auto",
+            "wideLayout": false,
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": true
+            },
+            "text": {
+              "titleSize": 15,
+              "valueSize": 28
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "no reading",
+              "decimals": 0,
+              "unit": "short",
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "#5b6678"
+                  },
+                  {
+                    "value": -2,
+                    "color": "#8fff00"
+                  },
+                  {
+                    "value": -1,
+                    "color": "#5b6678"
+                  },
+                  {
+                    "value": 1,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              },
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "-2": {
+                      "text": "OK",
+                      "index": 0
+                    },
+                    "-1": {
+                      "text": "no reading",
+                      "index": 1
+                    }
+                  }
+                }
+              ],
+              "links": [
+                {
+                  "title": "When each check failed",
+                  "url": "/d/homelab-mbp/homelab?viewPanel=panel-22",
+                  "targetBlank": false
+                },
+                {
+                  "title": "What is not ready",
+                  "url": "/d/homelab-orphans/orphaned-resources?viewPanel=panel-10",
+                  "targetBlank": false
+                },
+                {
+                  "title": "Alerts",
+                  "url": "/d/homelab-alerts/alerts",
+                  "targetBlank": false
+                },
+                {
+                  "title": "Security",
+                  "url": "/d/homelab-security/security",
+                  "targetBlank": false
+                },
+                {
+                  "title": "Platform",
+                  "url": "/d/homelab-platform",
+                  "targetBlank": false
+                }
+              ]
+            },
+            "overrides": []
+          },
+          "transformations": [
+            {
+              "id": "filterByRefId",
+              "options": {
+                "include": "/^(${area:raw}|X)$/"
+              }
             },
             {
-              "refId": "C",
-              "expr": "(count(argocd_app_info{health_status!=\"Healthy\"})) or 0 * count(argocd_app_info) or vector(-1)",
-              "legendFormat": "Apps unhealthy",
-              "instant": false,
-              "range": true
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^OK$",
+                "renamePattern": "${area:text}"
+              }
             },
             {
-              "refId": "D",
-              "expr": "(sum(kube_deployment_status_condition{condition=\"Available\",status=\"false\"})) or 0 * count(kube_deployment_status_condition) or vector(-1)",
-              "legendFormat": "Deployments down",
-              "instant": false,
-              "range": true
+              "id": "reduce",
+              "options": {
+                "reducers": [
+                  "lastNotNull"
+                ],
+                "mode": "seriesToRows"
+              }
             },
             {
-              "refId": "E",
-              "expr": "(sum(kube_pod_status_phase{phase=~\"Failed|Unknown\"})) or 0 * count(kube_pod_status_phase) or vector(-1)",
-              "legendFormat": "Pods failed",
-              "instant": false,
-              "range": true
+              "id": "filterByValue",
+              "options": {
+                "type": "exclude",
+                "match": "any",
+                "filters": [
+                  {
+                    "fieldName": "Last *",
+                    "config": {
+                      "id": "equal",
+                      "options": {
+                        "value": 0
+                      }
+                    }
+                  }
+                ]
+              }
             },
             {
-              "refId": "F",
-              "expr": "(sum(max by(namespace, pod)(kube_pod_container_status_waiting_reason{reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"} or kube_pod_status_unschedulable))) or 0 * count(kube_pod_status_phase) or vector(-1)",
-              "legendFormat": "Pods stuck",
-              "instant": false,
-              "range": true
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "Last *",
+                    "desc": true
+                  }
+                ]
+              }
             },
             {
-              "refId": "G",
-              "expr": "(sum(longhorn_volume_robustness{state!=\"healthy\"})) or 0 * count(longhorn_volume_robustness) or vector(-1)",
-              "legendFormat": "Volumes unhealthy",
-              "instant": false,
-              "range": true
-            },
-            {
-              "refId": "H",
-              "expr": "(sum(kube_persistentvolumeclaim_status_phase{phase!=\"Bound\"})) or 0 * count(kube_persistentvolumeclaim_status_phase) or vector(-1)",
-              "legendFormat": "Volumes not bound",
-              "instant": false,
-              "range": true
-            },
-            {
-              "refId": "I",
-              "expr": "(count(certmanager_certificate_ready_status{condition!=\"True\"} == 1)) or 0 * count(certmanager_certificate_ready_status) or vector(-1)",
-              "legendFormat": "Certs not ready",
-              "instant": false,
-              "range": true
-            },
-            {
-              "refId": "J",
-              "expr": "(sum(externalsecret_status_condition{condition=\"Ready\",status=\"False\"})) or 0 * count(externalsecret_status_condition) or vector(-1)",
-              "legendFormat": "Secrets not synced",
-              "instant": false,
-              "range": true
-            },
-            {
-              "refId": "K",
-              "expr": "(sum(kube_namespace_status_phase{phase=\"Terminating\"})) or 0 * count(kube_namespace_status_phase) or vector(-1)",
-              "legendFormat": "Namespaces stuck deleting",
-              "instant": false,
-              "range": true
-            },
-            {
-              "refId": "L",
-              "expr": "(round(sum(increase(controller_runtime_reconcile_errors_total{job=\"crossplane-metrics\"}[5m])))) or 0 * count(up{job=\"crossplane-metrics\"} == 1) or vector(-1)",
-              "legendFormat": "Crossplane errors",
-              "instant": false,
-              "range": true
-            },
-            {
-              "refId": "M",
-              "expr": "(ceil(sum(increase(circuit_breaker_opens_total[5m])))) or 0 * count(up{job=\"crossplane-metrics\"} == 1) or vector(-1)",
-              "legendFormat": "Circuit breaker trips",
-              "instant": false,
-              "range": true
-            },
-            {
-              "refId": "N",
-              "expr": "sum(homelab:security_needs_you:count) or vector(-1)",
-              "legendFormat": "Security to fix now",
-              "instant": false,
-              "range": true
-            },
-            {
-              "refId": "O",
-              "expr": "(1 - max(max_over_time(probe_success{probe_group=\"internet\"}[2m]))) or vector(-1)",
-              "legendFormat": "Internet",
-              "instant": false,
-              "range": true
-            },
-            {
-              "refId": "P",
-              "expr": "(1 - min(max_over_time(probe_success{probe_group=\"aws-oidc\"}[5m]))) or vector(-1)",
-              "legendFormat": "AWS sign-in",
-              "instant": false,
-              "range": true
-            },
-            {
-              "refId": "Q",
-              "expr": "(1 - min(max_over_time(probe_success{probe_group=\"entra-oidc\"}[5m]))) or vector(-1)",
-              "legendFormat": "Entra sign-in",
-              "instant": false,
-              "range": true
-            },
-            {
-              "refId": "R",
-              "expr": "(1 - min(max_over_time(probe_success{probe_group=\"argocd-webhook\"}[15m]))) or vector(-1)",
-              "legendFormat": "Argo CD webhook",
-              "instant": false,
-              "range": true
-            },
+              "id": "limit",
+              "options": {
+                "limitField": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": 46,
+          "type": "stat",
+          "title": "",
+          "description": "Neither of these needs you now.",
+          "gridPos": {
+            "x": 0,
+            "y": 3,
+            "w": 24,
+            "h": 2
+          },
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "targets": [
             {
               "refId": "A",
-              "expr": "(count(ALERTS{alertstate=\"firing\",alertname!~\"Watchdog|InfoInhibitor|ArgoCDAppOutOfSync|ArgoCDAppDegraded|CertificateNotReady|NamespaceStuckTerminating|UpdateReadyToMerge|SecurityItemsOverdue|NodeRebootDue|AutoMergeBlocked|ExploitedCVERunning|CriticalCVEPublic\",audience!=\"workload\"})) or 0 * count(ALERTS) or vector(-1)",
-              "legendFormat": "Other alerts",
-              "instant": false,
-              "range": true
-            },
-            {
-              "refId": "Y",
-              "expr": "count(ALERTS{alertstate=\"firing\",audience=\"workload\"}) or vector(0)",
-              "legendFormat": "Workload alerts",
-              "instant": false,
-              "range": true
-            },
-            {
-              "refId": "Z",
-              "expr": "sum(homelab:security_waiting:count) or vector(-1)",
-              "legendFormat": "Security fixes waiting",
-              "instant": false,
-              "range": true
+              "panelId": 22,
+              "datasource": {
+                "type": "datasource",
+                "uid": "-- Dashboard --"
+              }
             }
           ],
           "options": {
@@ -245,7 +308,7 @@ data:
             "graphMode": "none",
             "justifyMode": "auto",
             "textMode": "value_and_name",
-            "orientation": "auto",
+            "orientation": "vertical",
             "reduceOptions": {
               "calcs": [
                 "lastNotNull"
@@ -255,8 +318,9 @@ data:
             },
             "text": {
               "titleSize": 13,
-              "valueSize": 26
-            }
+              "valueSize": 22
+            },
+            "wideLayout": false
           },
           "fieldConfig": {
             "defaults": {
@@ -284,682 +348,6 @@ data:
               "decimals": 0
             },
             "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Other alerts"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "0": {
-                            "text": "none",
-                            "index": 0
-                          },
-                          "-1": {
-                            "text": "no reading",
-                            "index": 1
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "unit",
-                    "value": "suffix: firing"
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "Alerts",
-                        "url": "/d/homelab-alerts/alerts",
-                        "targetBlank": false
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Apps out of sync"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "0": {
-                            "text": "none",
-                            "index": 0
-                          },
-                          "-1": {
-                            "text": "no reading",
-                            "index": 1
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "What is not ready",
-                        "url": "/d/homelab-orphans/orphaned-resources?viewPanel=panel-10",
-                        "targetBlank": false
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Apps unhealthy"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "0": {
-                            "text": "none",
-                            "index": 0
-                          },
-                          "-1": {
-                            "text": "no reading",
-                            "index": 1
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "What is not ready",
-                        "url": "/d/homelab-orphans/orphaned-resources?viewPanel=panel-10",
-                        "targetBlank": false
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Deployments down"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "0": {
-                            "text": "none",
-                            "index": 0
-                          },
-                          "-1": {
-                            "text": "no reading",
-                            "index": 1
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "What is not ready",
-                        "url": "/d/homelab-orphans/orphaned-resources?viewPanel=panel-10",
-                        "targetBlank": false
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Pods failed"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "0": {
-                            "text": "none",
-                            "index": 0
-                          },
-                          "-1": {
-                            "text": "no reading",
-                            "index": 1
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "Failed pods",
-                        "url": "/d/homelab-orphans/orphaned-resources",
-                        "targetBlank": false
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Pods stuck"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "0": {
-                            "text": "none",
-                            "index": 0
-                          },
-                          "-1": {
-                            "text": "no reading",
-                            "index": 1
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "What is not ready",
-                        "url": "/d/homelab-orphans/orphaned-resources?viewPanel=panel-10",
-                        "targetBlank": false
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Volumes unhealthy"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "0": {
-                            "text": "none",
-                            "index": 0
-                          },
-                          "-1": {
-                            "text": "no reading",
-                            "index": 1
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "What is not ready",
-                        "url": "/d/homelab-orphans/orphaned-resources?viewPanel=panel-10",
-                        "targetBlank": false
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Volumes not bound"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "0": {
-                            "text": "none",
-                            "index": 0
-                          },
-                          "-1": {
-                            "text": "no reading",
-                            "index": 1
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "What is not ready",
-                        "url": "/d/homelab-orphans/orphaned-resources?viewPanel=panel-10",
-                        "targetBlank": false
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Certs not ready"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "0": {
-                            "text": "none",
-                            "index": 0
-                          },
-                          "-1": {
-                            "text": "no reading",
-                            "index": 1
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "Cert Manager",
-                        "url": "/d/homelab-orphans/orphaned-resources?viewPanel=panel-11",
-                        "targetBlank": false
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Secrets not synced"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "0": {
-                            "text": "none",
-                            "index": 0
-                          },
-                          "-1": {
-                            "text": "no reading",
-                            "index": 1
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "What is not ready",
-                        "url": "/d/homelab-orphans/orphaned-resources?viewPanel=panel-10",
-                        "targetBlank": false
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Namespaces stuck deleting"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "0": {
-                            "text": "none",
-                            "index": 0
-                          },
-                          "-1": {
-                            "text": "no reading",
-                            "index": 1
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "Orphaned Resources",
-                        "url": "/d/homelab-orphans/orphaned-resources",
-                        "targetBlank": false
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Crossplane errors"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "0": {
-                            "text": "none",
-                            "index": 0
-                          },
-                          "-1": {
-                            "text": "no reading",
-                            "index": 1
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "unit",
-                    "value": "suffix: in 5 min"
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "Platform",
-                        "url": "/d/homelab-platform",
-                        "targetBlank": false
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Circuit breaker trips"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "0": {
-                            "text": "none",
-                            "index": 0
-                          },
-                          "-1": {
-                            "text": "no reading",
-                            "index": 1
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "unit",
-                    "value": "suffix: in 5 min"
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "Platform",
-                        "url": "/d/homelab-platform",
-                        "targetBlank": false
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Security to fix now"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "0": {
-                            "text": "none",
-                            "index": 0
-                          },
-                          "-1": {
-                            "text": "no reading",
-                            "index": 1
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "Security",
-                        "url": "/d/homelab-security/security",
-                        "targetBlank": false
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Internet"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "0": {
-                            "text": "up",
-                            "index": 0
-                          },
-                          "-1": {
-                            "text": "no reading",
-                            "index": 1
-                          },
-                          "1": {
-                            "text": "down",
-                            "index": 2
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "When each check failed",
-                        "url": "/d/homelab-mbp/homelab?viewPanel=panel-22",
-                        "targetBlank": false
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "AWS sign-in"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "0": {
-                            "text": "up",
-                            "index": 0
-                          },
-                          "-1": {
-                            "text": "no reading",
-                            "index": 1
-                          },
-                          "1": {
-                            "text": "down",
-                            "index": 2
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "When each check failed",
-                        "url": "/d/homelab-mbp/homelab?viewPanel=panel-22",
-                        "targetBlank": false
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Entra sign-in"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "0": {
-                            "text": "up",
-                            "index": 0
-                          },
-                          "-1": {
-                            "text": "no reading",
-                            "index": 1
-                          },
-                          "1": {
-                            "text": "down",
-                            "index": 2
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "When each check failed",
-                        "url": "/d/homelab-mbp/homelab?viewPanel=panel-22",
-                        "targetBlank": false
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Argo CD webhook"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "0": {
-                            "text": "up",
-                            "index": 0
-                          },
-                          "-1": {
-                            "text": "no reading",
-                            "index": 1
-                          },
-                          "1": {
-                            "text": "down",
-                            "index": 2
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "Pushes Argo CD received",
-                        "url": "/d/homelab-platform/platform?viewPanel=panel-14",
-                        "targetBlank": false
-                      }
-                    ]
-                  }
-                ]
-              },
               {
                 "matcher": {
                   "id": "byName",
@@ -1070,12 +458,19 @@ data:
               }
             ]
           },
-          "description": "Each problem shows in one tile. Other alerts counts the firing cluster alerts that no other tile covers."
+          "transformations": [
+            {
+              "id": "filterByRefId",
+              "options": {
+                "include": "/^[YZ]$/"
+              }
+            }
+          ]
         },
         {
           "id": 39,
           "type": "row",
-          "title": "Virtual machines",
+          "title": "Node, cluster and VMs",
           "collapsed": false,
           "gridPos": {
             "x": 0,
@@ -1088,12 +483,12 @@ data:
         {
           "type": "canvas",
           "title": "",
-          "description": "An arrow turns red when its VM is not ready, and gray when there is no reading.",
+          "description": "The node, the cluster on it, and the VMs in that cluster. An arrow turns red when a VM is not ready, and gray when there is no reading. The cluster arrow turns red when any of its VMs is not ready.",
           "transparent": true,
           "gridPos": {
             "x": 0,
             "y": 6,
-            "w": 5,
+            "w": 7,
             "h": 8
           },
           "datasource": {
@@ -1123,6 +518,78 @@ data:
                   },
                   "placement": {
                     "left": 10,
+                    "top": 128.0,
+                    "width": 40,
+                    "height": 40
+                  },
+                  "connections": [
+                    {
+                      "source": {
+                        "x": 1.15,
+                        "y": 0
+                      },
+                      "target": {
+                        "x": -1,
+                        "y": 0
+                      },
+                      "targetName": "cluster arrow",
+                      "color": {
+                        "field": "ready cluster",
+                        "fixed": "#5b6678"
+                      },
+                      "size": {
+                        "fixed": 2,
+                        "min": 1,
+                        "max": 10
+                      },
+                      "path": "straight",
+                      "lineStyle": {
+                        "style": "dashed",
+                        "animate": true
+                      },
+                      "direction": {
+                        "mode": "fixed",
+                        "fixed": "forward"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "name": "node name",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "node-1"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 16,
+                    "align": "center",
+                    "valign": "middle"
+                  },
+                  "placement": {
+                    "left": 0,
+                    "top": 168.0,
+                    "width": 60,
+                    "height": 24
+                  }
+                },
+                {
+                  "type": "icon",
+                  "name": "cluster",
+                  "config": {
+                    "path": {
+                      "mode": "fixed",
+                      "fixed": "img/icons/unicons/layer-group.svg"
+                    },
+                    "fill": {
+                      "fixed": "#f2f2ec"
+                    }
+                  },
+                  "placement": {
+                    "left": 144,
                     "top": 128.0,
                     "width": 40,
                     "height": 40
@@ -1247,12 +714,23 @@ data:
                   ]
                 },
                 {
+                  "type": "rectangle",
+                  "name": "cluster arrow",
+                  "config": {},
+                  "placement": {
+                    "left": 132,
+                    "top": 146,
+                    "width": 4,
+                    "height": 4
+                  }
+                },
+                {
                   "type": "text",
-                  "name": "node name",
+                  "name": "cluster name",
                   "config": {
                     "text": {
                       "mode": "fixed",
-                      "fixed": "node-1"
+                      "fixed": "prod-a"
                     },
                     "color": {
                       "fixed": "#f2f2ec"
@@ -1262,9 +740,9 @@ data:
                     "valign": "middle"
                   },
                   "placement": {
-                    "left": 0,
+                    "left": 124,
                     "top": 168.0,
-                    "width": 60,
+                    "width": 80,
                     "height": 24
                   }
                 },
@@ -1284,7 +762,7 @@ data:
                     "valign": "middle"
                   },
                   "placement": {
-                    "left": 126,
+                    "left": 260,
                     "top": 8,
                     "width": 140,
                     "height": 26
@@ -1308,7 +786,7 @@ data:
                     "valign": "middle"
                   },
                   "placement": {
-                    "left": 126,
+                    "left": 260,
                     "top": 33,
                     "width": 110,
                     "height": 22
@@ -1319,7 +797,7 @@ data:
                   "name": "control plane arrow",
                   "config": {},
                   "placement": {
-                    "left": 114,
+                    "left": 248,
                     "top": 31,
                     "width": 4,
                     "height": 4
@@ -1341,7 +819,7 @@ data:
                     "valign": "middle"
                   },
                   "placement": {
-                    "left": 126,
+                    "left": 260,
                     "top": 84,
                     "width": 140,
                     "height": 26
@@ -1365,7 +843,7 @@ data:
                     "valign": "middle"
                   },
                   "placement": {
-                    "left": 126,
+                    "left": 260,
                     "top": 109,
                     "width": 110,
                     "height": 22
@@ -1376,7 +854,7 @@ data:
                   "name": "worker 1 arrow",
                   "config": {},
                   "placement": {
-                    "left": 114,
+                    "left": 248,
                     "top": 107,
                     "width": 4,
                     "height": 4
@@ -1398,7 +876,7 @@ data:
                     "valign": "middle"
                   },
                   "placement": {
-                    "left": 126,
+                    "left": 260,
                     "top": 160,
                     "width": 140,
                     "height": 26
@@ -1422,7 +900,7 @@ data:
                     "valign": "middle"
                   },
                   "placement": {
-                    "left": 126,
+                    "left": 260,
                     "top": 185,
                     "width": 110,
                     "height": 22
@@ -1433,7 +911,7 @@ data:
                   "name": "worker 2 arrow",
                   "config": {},
                   "placement": {
-                    "left": 114,
+                    "left": 248,
                     "top": 183,
                     "width": 4,
                     "height": 4
@@ -1455,7 +933,7 @@ data:
                     "valign": "middle"
                   },
                   "placement": {
-                    "left": 126,
+                    "left": 260,
                     "top": 236,
                     "width": 140,
                     "height": 26
@@ -1479,7 +957,7 @@ data:
                     "valign": "middle"
                   },
                   "placement": {
-                    "left": 126,
+                    "left": 260,
                     "top": 261,
                     "width": 110,
                     "height": 22
@@ -1490,7 +968,7 @@ data:
                   "name": "worker 3 arrow",
                   "config": {},
                   "placement": {
-                    "left": 114,
+                    "left": 248,
                     "top": 259,
                     "width": 4,
                     "height": 4
@@ -1586,6 +1064,17 @@ data:
               "legendFormat": "ready {{node}}",
               "instant": true,
               "range": false
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "min(max by(node)(kube_node_status_condition{condition=\"Ready\",status=\"true\"}))",
+              "legendFormat": "ready cluster",
+              "instant": true,
+              "range": false
             }
           ],
           "id": 3
@@ -1595,9 +1084,9 @@ data:
           "title": "",
           "transparent": true,
           "gridPos": {
-            "x": 5,
+            "x": 7,
             "y": 6,
-            "w": 5,
+            "w": 4,
             "h": 2
           },
           "datasource": {
@@ -1673,7 +1162,7 @@ data:
           "title": "",
           "transparent": true,
           "gridPos": {
-            "x": 10,
+            "x": 11,
             "y": 6,
             "w": 2,
             "h": 2
@@ -1751,9 +1240,9 @@ data:
           "title": "",
           "transparent": true,
           "gridPos": {
-            "x": 12,
+            "x": 13,
             "y": 6,
-            "w": 5,
+            "w": 4,
             "h": 2
           },
           "datasource": {
@@ -2331,17 +1820,17 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "100 * sum by(cluster)(label_replace(sum by(node)((sum by(namespace, pod)(max by(namespace, pod, container)(kube_pod_container_resource_requests{resource=\"memory\"}) or max by(namespace, pod, container)(kube_pod_init_container_resource_requests{resource=\"memory\",container=\"istio-proxy\"})) * on(namespace, pod) group_left() max by(namespace, pod)(kube_pod_status_phase{phase=\"Running\"} == 1)) * on(namespace, pod) group_left(node) max by(node, namespace, pod)(kube_pod_info{node!=\"\"}) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"})), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\")) / sum by(cluster)(label_replace(max by(node)(kube_node_status_allocatable{resource=\"memory\"}) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\"))",
+              "expr": "100 * sum by(cluster)(label_replace(sum by(uid)(max by(uid, container)(kube_pod_container_resource_requests{resource=\"memory\"}) or max by(uid, container)(kube_pod_init_container_resource_requests{resource=\"memory\",container=\"istio-proxy\"})) * on(uid) group_left() max by(uid)(kube_pod_status_phase{phase=\"Running\"} == 1) * on(uid) group_left(node) max by(uid, node)(kube_pod_info{node=~\".+-worker-.+\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\")) / sum by(cluster)(label_replace(max by(node)(kube_node_status_allocatable{resource=\"memory\",node=~\".+-worker-.+\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\"))",
               "legendFormat": "{{cluster}} memory"
             },
             {
               "refId": "B",
-              "expr": "100 * sum by(cluster)(label_replace(sum by(node)((sum by(namespace, pod)(max by(namespace, pod, container)(kube_pod_container_resource_requests{resource=\"cpu\"}) or max by(namespace, pod, container)(kube_pod_init_container_resource_requests{resource=\"cpu\",container=\"istio-proxy\"})) * on(namespace, pod) group_left() max by(namespace, pod)(kube_pod_status_phase{phase=\"Running\"} == 1)) * on(namespace, pod) group_left(node) max by(node, namespace, pod)(kube_pod_info{node!=\"\"}) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"})), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\")) / sum by(cluster)(label_replace(max by(node)(kube_node_status_allocatable{resource=\"cpu\"}) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\"))",
+              "expr": "100 * sum by(cluster)(label_replace(sum by(uid)(max by(uid, container)(kube_pod_container_resource_requests{resource=\"cpu\"}) or max by(uid, container)(kube_pod_init_container_resource_requests{resource=\"cpu\",container=\"istio-proxy\"})) * on(uid) group_left() max by(uid)(kube_pod_status_phase{phase=\"Running\"} == 1) * on(uid) group_left(node) max by(uid, node)(kube_pod_info{node=~\".+-worker-.+\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\")) / sum by(cluster)(label_replace(max by(node)(kube_node_status_allocatable{resource=\"cpu\",node=~\".+-worker-.+\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\"))",
               "legendFormat": "{{cluster}} CPU"
             },
             {
               "refId": "C",
-              "expr": "100 * sum by(cluster)(label_replace(sum by(node)((max by(node, namespace, pod)(kube_pod_info{node!=\"\"}) * on(namespace, pod) group_left() max by(namespace, pod)(kube_pod_status_phase{phase=\"Running\"} == 1))) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\")) / sum by(cluster)(label_replace(max by(node)(kube_node_status_allocatable{resource=\"pods\"}) * on(node) group_left() max by(node)(kube_node_role{role=\"worker\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\"))",
+              "expr": "100 * sum by(cluster)(label_replace(max by(uid, node)(kube_pod_info{node=~\".+-worker-.+\"}) * on(uid) group_left() max by(uid)(kube_pod_status_phase{phase=\"Running\"} == 1), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\")) / sum by(cluster)(label_replace(max by(node)(kube_node_status_allocatable{resource=\"pods\",node=~\".+-worker-.+\"}), \"cluster\", \"$1\", \"node\", \"(?:workloads-)?(.+)-worker-.*\"))",
               "legendFormat": "{{cluster}} pod slots"
             }
           ],
@@ -3459,17 +2948,156 @@ data:
             "h": 13
           },
           "datasource": {
-            "type": "datasource",
-            "uid": "-- Dashboard --"
+            "type": "prometheus",
+            "uid": "prometheus"
           },
           "targets": [
             {
+              "refId": "B",
+              "expr": "min_over_time((count(argocd_app_info{sync_status!=\"Synced\"}) or 0 * count(argocd_app_info))[10m:1m]) or vector(-1)",
+              "legendFormat": "Apps out of sync",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "C",
+              "expr": "(count(argocd_app_info{health_status!=\"Healthy\"})) or 0 * count(argocd_app_info) or vector(-1)",
+              "legendFormat": "Apps unhealthy",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "D",
+              "expr": "(sum(kube_deployment_status_condition{condition=\"Available\",status=\"false\"})) or 0 * count(kube_deployment_status_condition) or vector(-1)",
+              "legendFormat": "Deployments down",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "E",
+              "expr": "(sum(kube_pod_status_phase{phase=~\"Failed|Unknown\"})) or 0 * count(kube_pod_status_phase) or vector(-1)",
+              "legendFormat": "Pods failed",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "F",
+              "expr": "(sum(max by(namespace, pod)(kube_pod_container_status_waiting_reason{reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"} or kube_pod_status_unschedulable))) or 0 * count(kube_pod_status_phase) or vector(-1)",
+              "legendFormat": "Pods stuck",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "G",
+              "expr": "(sum(longhorn_volume_robustness{state!=\"healthy\"})) or 0 * count(longhorn_volume_robustness) or vector(-1)",
+              "legendFormat": "Volumes unhealthy",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "H",
+              "expr": "(sum(kube_persistentvolumeclaim_status_phase{phase!=\"Bound\"})) or 0 * count(kube_persistentvolumeclaim_status_phase) or vector(-1)",
+              "legendFormat": "Volumes not bound",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "I",
+              "expr": "(count(certmanager_certificate_ready_status{condition!=\"True\"} == 1)) or 0 * count(certmanager_certificate_ready_status) or vector(-1)",
+              "legendFormat": "Certs not ready",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "J",
+              "expr": "(sum(externalsecret_status_condition{condition=\"Ready\",status=\"False\"})) or 0 * count(externalsecret_status_condition) or vector(-1)",
+              "legendFormat": "Secrets not synced",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "K",
+              "expr": "(sum(kube_namespace_status_phase{phase=\"Terminating\"})) or 0 * count(kube_namespace_status_phase) or vector(-1)",
+              "legendFormat": "Namespaces stuck deleting",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "L",
+              "expr": "(round(sum(increase(controller_runtime_reconcile_errors_total{job=\"crossplane-metrics\"}[5m])))) or 0 * count(up{job=\"crossplane-metrics\"} == 1) or vector(-1)",
+              "legendFormat": "Crossplane errors",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "M",
+              "expr": "(ceil(sum(increase(circuit_breaker_opens_total[5m])))) or 0 * count(up{job=\"crossplane-metrics\"} == 1) or vector(-1)",
+              "legendFormat": "Circuit breaker trips",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "N",
+              "expr": "sum(homelab:security_needs_you:count) or vector(-1)",
+              "legendFormat": "Security to fix now",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "O",
+              "expr": "(1 - max(max_over_time(probe_success{probe_group=\"internet\"}[2m]))) or vector(-1)",
+              "legendFormat": "Internet down",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "P",
+              "expr": "(1 - min(max_over_time(probe_success{probe_group=\"aws-oidc\"}[5m]))) or vector(-1)",
+              "legendFormat": "AWS sign-in down",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "Q",
+              "expr": "(1 - min(max_over_time(probe_success{probe_group=\"entra-oidc\"}[5m]))) or vector(-1)",
+              "legendFormat": "Entra sign-in down",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "R",
+              "expr": "(1 - min(max_over_time(probe_success{probe_group=\"argocd-webhook\"}[15m]))) or vector(-1)",
+              "legendFormat": "Argo CD webhook down",
+              "instant": false,
+              "range": true
+            },
+            {
               "refId": "A",
-              "panelId": 2,
-              "datasource": {
-                "type": "datasource",
-                "uid": "-- Dashboard --"
-              }
+              "expr": "(count(ALERTS{alertstate=\"firing\",alertname!~\"Watchdog|InfoInhibitor|ArgoCDAppOutOfSync|ArgoCDAppDegraded|CertificateNotReady|NamespaceStuckTerminating|UpdateReadyToMerge|SecurityItemsOverdue|NodeRebootDue|AutoMergeBlocked|ExploitedCVERunning|CriticalCVEPublic\",audience!=\"workload\"})) or 0 * count(ALERTS) or vector(-1)",
+              "legendFormat": "Other alerts",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "Y",
+              "expr": "count(ALERTS{alertstate=\"firing\",audience=\"workload\"}) or vector(0)",
+              "legendFormat": "Workload alerts",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "Z",
+              "expr": "sum(homelab:security_waiting:count) or vector(-1)",
+              "legendFormat": "Security fixes waiting",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "X",
+              "expr": "vector(-2)",
+              "legendFormat": "OK",
+              "instant": false,
+              "range": true
             }
           ],
           "options": {
@@ -3551,7 +3179,7 @@ data:
             {
               "id": "filterByRefId",
               "options": {
-                "include": "/^[A-Y]$/"
+                "include": "/^[A-WY]$/"
               }
             }
           ]

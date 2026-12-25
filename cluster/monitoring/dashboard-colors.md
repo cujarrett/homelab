@@ -100,6 +100,8 @@ The panel type sets the mechanism. The rule above sets the family.
 
 A tile stays dark and only its number takes a color, the same as the kiosk's Health page. One red number then stands out in a row of lime ones.
 
+The top row of the Homelab dashboard fills the whole tile instead. Each tile is one area, such as Pods. Lime reads OK, red names the failing check, and gray means no reading.
+
 ## The default that bites
 
 A stat panel with no `color` block gets Grafana's default thresholds: base `green`, `red` at 80. A new count panel then shows a meaningless green number, and turns red at 80.
