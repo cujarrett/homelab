@@ -15,6 +15,7 @@ Everything sits on VLAN 10 (`192.168.10.0/24`). Node 1 is a Minisforum MS-A2 wit
 - Node 1: `ssh root@192.168.10.100`.
 - Node 1's web UI: `https://node-1.local.lab:8006`. Its firewall allows it over Tailscale only.
 - Node 1's firewall rules live in [proxmox/cluster.fw](../proxmox/cluster.fw).
+- Cluster API's Proxmox login comes from [proxmox/cluster-api-access.sh](../proxmox/cluster-api-access.sh). It can change only the VMs in the `capi` pool.
 - Talos VMs have no SSH. Use `talosctl`. The dotfiles point `TALOSCONFIG` at `~/.talos/workloads-prod-a/talosconfig`, and Parameter Store keeps a copy under `/talos/workloads-prod-a/`.
 
 | Part | Model | Notes |

@@ -1,0 +1,17 @@
+# Reads only /fleet-hub/*, with a key of its own.
+# The namespace list stops any other namespace from using this store.
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: aws-parameter-store
+spec:
+  conditions:
+    - namespaces: [capmox-system]
+  provider:
+    aws:
+      service: ParameterStore
+      region: us-east-1
+      auth:
+        secretRef:
+          accessKeyIDSecretRef: {name: aws-eso-creds, namespace: external-secrets, key: access-key-id}
+          secretAccessKeySecretRef: {name: aws-eso-creds, namespace: external-secrets, key: secret-access-key}
