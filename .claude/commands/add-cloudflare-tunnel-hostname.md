@@ -4,9 +4,10 @@ description: Add a new public hostname to the Cloudflare tunnel
 
 # Add a Cloudflare tunnel hostname
 
-A new hostname needs a DNS record and a tunnel ingress entry.
-- No DNS record: `NXDOMAIN`.
-- No ingress entry: the name resolves, then the tunnel's catch-all returns 404.
+A new hostname needs a tunnel ingress entry. Outside `mattjarrett.dev` it also needs a DNS record.
+- `*.mattjarrett.dev` has a wildcard DNS record, so every name there already resolves. Skip step 2.
+- No ingress entry on `mattjarrett.dev`: the wildcard entry sends the name to the sandbox port, which returns 404.
+- No DNS record on another zone: `NXDOMAIN`.
 
 Every hostname routes to `https://traefik.kube-system.svc.cluster.local:443` with `originServerName` set to the hostname. The Gateway serves a cert for any `*.mattjarrett.dev` name. A new zone needs its name in [cluster/traefik/certificates.yaml](../../cluster/traefik/certificates.yaml) first, or the tunnel returns 502.
 
@@ -47,7 +48,8 @@ ing = cfg['ingress']
 assert ing[-1].get('service') == 'http_status:404', "catch-all not last - aborting"
 new = {"hostname": "<new-hostname>", "service": "https://traefik.kube-system.svc.cluster.local:443",
        "originRequest": {"noTLSVerify": False, "originServerName": "<new-hostname>"}}
-cfg['ingress'] = ing[:-1] + [new] + [ing[-1]]
+# The first match wins, so a new name goes above the wildcard entry *.mattjarrett.dev.
+cfg['ingress'] = [new] + ing
 json.dump({"config": cfg}, open('/tmp/cf-put.json', 'w'))
 print(f"{len(ing)} -> {len(cfg['ingress'])} entries")
 PY
@@ -61,7 +63,7 @@ Then confirm no existing hostname was dropped, and that the live sites still ser
 
 ## 2. DNS record
 
-A proxied `CNAME` from the subdomain to `<TUNNEL_ID>.cfargotunnel.com`.
+Only for a zone without a wildcard record. A proxied `CNAME` from the subdomain to `<TUNNEL_ID>.cfargotunnel.com`.
 
 ```bash
 ZONE_ID=$(curl -s "https://api.cloudflare.com/client/v4/zones?name=<zone>" \

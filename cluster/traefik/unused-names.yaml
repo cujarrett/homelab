@@ -1,0 +1,30 @@
+# What a visitor sees at a mattjarrett.dev name that no app or sandbox is using.
+# The page is the mattjarrett.dev site's own 404 page, sent with a 404 status.
+# A running sandbox names its exact host, which beats this wildcard.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: unused-names
+  namespace: mattjarrett-dev
+spec:
+  parentRefs:
+    - {name: traefik-gateway, namespace: kube-system, sectionName: sandbox}
+  hostnames: ["*.mattjarrett.dev"]
+  rules:
+    # The page's script. It picks the "already landed" text for names that look like a sandbox.
+    - matches:
+        - path: {type: Exact, value: /unused-name.js}
+      filters:
+        - type: ExtensionRef
+          extensionRef: {group: traefik.io, kind: Middleware, name: mattjarrett-dev-ratelimit}
+      backendRefs:
+        - {name: mattjarrett-dev, port: 80}
+    # The site has no /404 page, so asking for it returns the 404 page.
+    - filters:
+        - type: ExtensionRef
+          extensionRef: {group: traefik.io, kind: Middleware, name: mattjarrett-dev-ratelimit}
+        - type: URLRewrite
+          urlRewrite:
+            path: {type: ReplaceFullPath, replaceFullPath: /404}
+      backendRefs:
+        - {name: mattjarrett-dev, port: 80}

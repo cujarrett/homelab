@@ -62,12 +62,14 @@ spec:
       messageExpression: "'Namespace ' + variables.name + ' must keep the label platform.local.lab/workloads set to true.'"
       message: The namespace must keep the label platform.local.lab/workloads set to true.
     # This label makes an app public through the wildcard *.mattjarrett.dev.
-    # Only Launchpad sandboxes may have it. Their namespaces start with guest-.
+    # Launchpad sandboxes have it. Their namespaces start with guest-.
+    # mattjarrett-dev has it to serve the 404 page for unused names.
     - expression: >-
         variables.name.startsWith('guest-') ||
+        variables.name == 'mattjarrett-dev' ||
         !('platform.local.lab/sandbox' in object.metadata.?labels.orValue({}))
-      messageExpression: "'Namespace ' + variables.name + ' must not set the label platform.local.lab/sandbox. Only guest-* namespaces carry it.'"
-      message: The label platform.local.lab/sandbox is only for guest-* namespaces.
+      messageExpression: "'Namespace ' + variables.name + ' must not set the label platform.local.lab/sandbox. Only guest-* namespaces and mattjarrett-dev carry it.'"
+      message: The label platform.local.lab/sandbox is only for guest-* namespaces and mattjarrett-dev.
     # ArgoCD checks project destinations only for namespaced kinds, so a workspace commit
     # could adopt a cluster namespace such as longhorn-system and then prune it.
     # Adoption rewrites the tracking annotation.
