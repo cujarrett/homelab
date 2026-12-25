@@ -67,6 +67,10 @@ To undo one node, boot its previous Talos install:
 talosctl -n 192.168.10.142 rollback
 ```
 
+### CoreDNS
+
+Each Talos release picks a CoreDNS version, and only `upgrade-k8s` installs it. Once every node is on the new Talos, update `talosctl`. Then run the [Kubernetes](#kubernetes) commands, even when the Kubernetes version stays the same.
+
 ## Kubernetes
 
 The control plane updates first, then each kubelet. Pods keep running.
