@@ -28,7 +28,7 @@
     },
     {
       "customType": "regex",
-      "managerFilePatterns": ["/\\.github/workflows/ci\\.yml$/", "/cluster/.+\\.yaml$/"],
+      "managerFilePatterns": ["/\\.github/workflows/ci\\.yml$/", "/cluster/.+\\.yaml$/", "/^fleet-hub/.+\\.yaml$/"],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: registryUrl=(?<registryUrl>\\S+))?\\n\\s+\\w+: (?<currentValue>[^\\s@]+)(@(?<currentDigest>sha256:[0-9a-f]+))?"
       ]
@@ -64,6 +64,11 @@
     }
   ],
   "packageRules": [
+    {
+      "description": "Cluster API 1.16 plans to drop the v1beta1 contract, which the Talos providers still use. Lift this when they move to v1beta2.",
+      "matchPackageNames": ["kubernetes-sigs/cluster-api"],
+      "allowedVersions": "<1.16"
+    },
     {
       "description": "provider-azuread v2.5.6 and v2.5.7 wait on each new Entra object before marking it Ready. Temporal sandboxes took 4 to 5 minutes on v2.5.6 and about 90 seconds on v2.5.7, against about 40 on v2.5.5.",
       "matchPackageNames": ["xpkg.upbound.io/upbound/provider-azuread"],

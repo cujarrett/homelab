@@ -1,0 +1,31 @@
+# Builds the other clusters from files in git.
+# The operator installs each provider listed in the cluster-api folder.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cluster-api
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://kubernetes-sigs.github.io/cluster-api-operator
+      chart: cluster-api-operator
+      targetRevision: 0.30.1
+      helm:
+        releaseName: capi-operator
+    - repoURL: https://github.com/cujarrett/homelab.git
+      targetRevision: main
+      path: fleet-hub/cluster-api
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: capi-operator-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # The provider CRDs come from the chart, so the first try can be too early.
+    retry:
+      limit: 5
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
