@@ -93,6 +93,28 @@ data:
                 The call was blocked. If the app needs this host, add it to consumes on its XR.
                 A host nobody can explain may be an attacker calling out.
                 For a WordPress site, run /security-log-review.
+          # Only the admin kubeconfig opens a shell or port into a pod in normal use.
+          - alert: UnexpectedPodShell
+            expr: |
+              sum by (user, action, target_namespace, target_pod) (
+                count_over_time(
+                  {log_type="audit"}
+                  | json user="user.username", code="responseStatus.code", action="objectRef.subresource", target_namespace="objectRef.namespace", target_pod="objectRef.name"
+                  | action=~"exec|attach|portforward|ephemeralcontainers"
+                  | user!="admin"
+                  | code < 300
+                  [10m]
+                )
+              ) > 0
+            labels:
+              audience: cluster
+              severity: critical
+            annotations:
+              summary: "{{ $labels.user }} used {{ $labels.action }} on {{ $labels.target_pod }} ({{ $labels.target_namespace }})"
+              description: >-
+                An account other than admin opened a shell or port into a pod.
+                If nobody you know did it, follow
+                https://github.com/cujarrett/homelab/blob/main/docs/runbooks/kill-switches.md#a-pod-is-compromised
           # Tetragon exports only programs that apache2, nginx or mariadbd started (cluster/argocd/tetragon.yaml).
           # Those servers never start one in normal use, so any line here is a shell or tool an attacker ran.
           # Same pod only: Tetragon can name a dead process as the parent when its PID is reused.
