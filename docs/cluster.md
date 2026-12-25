@@ -271,7 +271,7 @@ Each dashboard is a ConfigMap named `grafana-dashboard-*.yaml` in [cluster/monit
 | Rule | Detail |
 |---|---|
 | Colors | Follow [Dashboard Colors](../cluster/monitoring/dashboard-colors.md). Lime, amber and red mean health. Everything else uses cyan, blue, magenta or paper white |
-| Node 1 kiosk | 1280×400. One `grafana-dashboard-kiosk-*.yaml` file per page, each 10 grid units tall. Canvas element positions are percentages of the width (`scale`), so a page also fills a laptop's browser. Grafana's bars stay on screen for touch: back, next and the time range. Chromium runs at scale 0.8, so each page still gets 1280×400 beside them |
+| Node 1 kiosk | 1280×400. One `grafana-dashboard-kiosk-*.yaml` file per page, each 10 grid units tall, which fills the screen. Canvas element positions are percentages of the width (`scale`), so a page also fills a laptop's browser. A tap shows back, next and the time range. See [Kiosk → Touch](./kiosk/README.md#touch) |
 | Node 1 playlist | [grafana-playlist-kiosk.yaml](../cluster/monitoring/grafana-playlist-kiosk.yaml). A sync hook applies it, and overwrites edits made in the Grafana UI |
 
 ### Traefik Prometheus label quirk

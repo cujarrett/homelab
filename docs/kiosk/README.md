@@ -1,11 +1,21 @@
 # Kiosk
 
-Node 1 drives the rack's 7.84" touch display, at 1280×400. It plays Grafana's `kiosk` playlist. Grafana's bars stay on screen, so touch works for back, next and the time range.
+Node 1 drives the rack's 7.84" touch display, at 1280×400. It plays Grafana's `kiosk` playlist, and each page fills the screen.
 
 - **[kiosk.service](./kiosk.service):** runs `cage` on tty7 as the `kiosk` user. `cage` is a Wayland compositor that shows one app fullscreen.
 - **[kiosk-browser](./kiosk-browser):** waits for Grafana, then opens Chromium on the playlist. If Grafana stops answering or Chromium exits, systemd starts it again.
 
 The pages and the playlist live in Grafana's ConfigMaps. See [docs/cluster.md](../cluster.md).
+
+## Touch
+
+A tap anywhere shows Grafana's buttons over the top right of the page. They hide 20 seconds after the last touch.
+
+- **Back and next:** move through the playlist.
+- **Time range:** changes the page on screen.
+- **Stop playlist:** holds the page. The playlist starts again after five minutes without a touch.
+
+A small Chromium extension does this. [kiosk-browser](./kiosk-browser) writes it on each start. It hides Grafana's top bar and finds the buttons by Grafana's own element names, so check the display after a Grafana upgrade.
 
 ## Change the URL
 

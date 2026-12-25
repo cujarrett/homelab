@@ -1,15 +1,73 @@
 #!/bin/sh
 # Waits for Grafana, shows the playlist, and exits when Grafana stops answering.
-healthy() { curl -s -m 5 --cacert /usr/local/share/ca-certificates/local-lab-ca.crt https://grafana.local.lab/api/health | grep -q "\"database\": \"ok\""; }
+grafana=https://grafana.local.lab
+playlist=$grafana/playlists/play/kiosk
+healthy() { curl -s -m 5 --cacert /usr/local/share/ca-certificates/local-lab-ca.crt $grafana/api/health | grep -q "\"database\": \"ok\""; }
+
+# A Chromium extension that fits Grafana to the screen and to a finger.
+# It is written out on each start, so this file stays the kiosk's one download.
+ext=$HOME/touch
+mkdir -p "$ext"
+cat > "$ext/manifest.json" <<EOF
+{
+  "manifest_version": 3,
+  "name": "Kiosk touch",
+  "version": "1",
+  "content_scripts": [{
+    "matches": ["$grafana/*"],
+    "css": ["touch.css"],
+    "js": ["touch.js"],
+    "run_at": "document_start"
+  }]
+}
+EOF
+cat > "$ext/touch.css" <<EOF
+/* Grafana's top bar is hidden, with the space the page keeps for it. */
+header { display: none !important; }
+[class*="page-content"] { padding-top: 0 !important; }
+/* A touch shows the time range and playlist buttons over the top right, at finger size. */
+[data-testid="data-testid dashboard controls"] {
+  position: fixed !important;
+  top: 0 !important;
+  right: 0 !important;
+  left: auto !important;
+  width: auto !important;
+  padding: 6px !important;
+  zoom: 1.75;
+  background: #111217;
+  border: 1px solid #2a3446;
+  visibility: hidden;
+}
+.kiosk-touched [data-testid="data-testid dashboard controls"] { visibility: visible; }
+/* The time range list opens at the top edge, so its ranges fit in 400px. */
+[data-testid="data-testid TimePicker Overlay Content"] section { top: 0 !important; }
+EOF
+cat > "$ext/touch.js" <<EOF
+// Grafana docks its side menu on a screen this wide. This keeps it closed.
+localStorage.setItem('grafana.navigation.docked', 'false');
+
+let touched = 0, moved = Date.now(), path = location.pathname;
+addEventListener('click', () => {
+  touched = Date.now();
+  document.documentElement.classList.add('kiosk-touched');
+}, true);
+setInterval(() => {
+  const now = Date.now();
+  if (location.pathname !== path) { path = location.pathname; moved = now; }
+  // The buttons hide 20 seconds after the last touch.
+  if (now - touched > 20e3) document.documentElement.classList.remove('kiosk-touched');
+  // The playlist changes page every 30 seconds.
+  // A page still up after five quiet minutes means it stopped, so it starts again.
+  if (now - Math.max(touched, moved) > 300e3) location.href = '$playlist';
+}, 1000);
+EOF
 
 until healthy; do sleep 10; done
-# Scale 0.8 makes the screen 1600x500 to Grafana.
-# Its side menu and top bars take 320x96, which leaves each page its 1280x400.
-chromium --ozone-platform=wayland --noerrdialogs --disable-infobars --kiosk --incognito --disable-pinch --overscroll-history-navigation=0 \
-  --disable-translate --disable-features=TranslateUI --force-device-scale-factor=0.8 --hide-scrollbars \
-  --disable-dev-shm-usage "--js-flags=--max-old-space-size=256" --renderer-process-limit=1 --disable-extensions \
+chromium --ozone-platform=wayland --noerrdialogs --disable-infobars --kiosk --hide-crash-restore-bubble --disable-pinch \
+  --overscroll-history-navigation=0 --disable-translate --disable-features=TranslateUI --force-device-scale-factor=1 --hide-scrollbars \
+  --disable-dev-shm-usage "--js-flags=--max-old-space-size=256" --renderer-process-limit=1 "--load-extension=$ext" \
   --disable-background-networking --disable-sync --disable-hang-monitor --disable-component-update --process-per-site \
-  "https://grafana.local.lab/playlists/play/kiosk" &
+  "$playlist" &
 
 # Traefik's plain white error page never reloads itself.
 # Exiting makes systemd start this script again, which waits for Grafana.
