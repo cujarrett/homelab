@@ -38,7 +38,7 @@ These three and white are the only non-health colors that stay apart from each o
 A fifth thing shares a color with its kind, such as three workers in cyan with a gap between them and a label on each.
 One exception: the Homelab machine and cluster charts may use any color.
 
-- **Machine strips:** CPU is violet and memory is blue. Brighter means busier, and red means 90% or more.
+- **Machine lines:** node-1 is a thick lime line. VMs are thin lines in yellow and greens.
 - **CPU temperature:** orange `#ff7a00`.
 - **Cluster lines:** fleet-hub is blue and prod-a is magenta, with a red limit line at 90%.
 
