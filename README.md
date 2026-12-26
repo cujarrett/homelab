@@ -38,8 +38,8 @@ Node 1 runs every app now, and one more node arrives about every two weeks. [The
 | Item | Qty |
 |---|---|
 | Minisforum MS-A2, Ryzen 9 9955HX | 4 |
-| Crucial 96 GB DDR5-5600 kit | 4 |
-| Samsung 9100 PRO 2 TB | 4 |
+| 96 GB DDR5-5600 memory kit (2 × 48 GB) | 4 |
+| 2 TB PCIe 4.0 NVMe drive | 4 |
 | NVIDIA RTX 2000E Ada 16 GB, in node 4 | 1 |
 | Ubiquiti Flex 2.5G switch | 1 |
 | 6U maple rack, 13 in deep | 1 |
