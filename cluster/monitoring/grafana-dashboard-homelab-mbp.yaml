@@ -3209,7 +3209,7 @@ data:
         {
           "id": 37,
           "type": "row",
-          "title": "Node, clusters and VMs",
+          "title": "Node and VMs",
           "collapsed": false,
           "gridPos": {
             "x": 0,
@@ -3221,12 +3221,12 @@ data:
         },
         {
           "id": 4,
-          "type": "timeseries",
-          "title": "CPU used by node, cluster and VM",
+          "type": "status-history",
+          "title": "CPU used by node and VM",
           "gridPos": {
             "x": 0,
             "y": 19,
-            "w": 12,
+            "w": 9,
             "h": 8
           },
           "datasource": {
@@ -3240,14 +3240,256 @@ data:
               "legendFormat": "{{nodename}}"
             },
             {
-              "refId": "B",
-              "expr": "100 * (1 - avg by(cluster)(label_replace(rate(node_cpu_seconds_total{job=~\"node-exporter|fleet-hub\",mode=\"idle\"}[5m]) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=~\"node-exporter|fleet-hub\"}), \"cluster\", \"$1\", \"nodename\", \"(?:workloads-)?(.+)-(?:control-plane|worker)-.*\")))",
-              "legendFormat": "{{cluster}}"
+              "refId": "C",
+              "expr": "100 * (1 - avg by(vm)(label_replace(rate(node_cpu_seconds_total{job=~\"node-exporter|fleet-hub\",mode=\"idle\"}[5m]) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=~\"node-exporter|fleet-hub\"}), \"vm\", \"$1 $2\", \"nodename\", \"(?:workloads-)?(.+)-((?:control-plane|worker)-.*)\")))",
+              "legendFormat": "{{vm}}"
+            }
+          ],
+          "options": {
+            "showValue": "never",
+            "rowHeight": 0.86,
+            "colWidth": 0.92,
+            "legend": {
+              "showLegend": false,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "single"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "decimals": 0,
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "lineWidth": 0,
+                "fillOpacity": 100
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "#2a2140"
+                  },
+                  {
+                    "value": 10,
+                    "color": "#4a2499"
+                  },
+                  {
+                    "value": 20,
+                    "color": "#7b2fff"
+                  },
+                  {
+                    "value": 40,
+                    "color": "#a970ff"
+                  },
+                  {
+                    "value": 90,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "description": "One strip per machine: node-1, then the VMs on it. Each block is one reading of its own CPU. Brighter means busier, and red is 90% or more.",
+          "maxDataPoints": 60
+        },
+        {
+          "id": 5,
+          "type": "status-history",
+          "title": "Memory used by node and VM",
+          "gridPos": {
+            "x": 9,
+            "y": 19,
+            "w": 9,
+            "h": 8
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "100 * (1 - max by(nodename)(node_memory_MemAvailable_bytes{job=\"proxmox-hosts\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"}) / max by(nodename)(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"}))",
+              "legendFormat": "{{nodename}}"
             },
             {
               "refId": "C",
-              "expr": "100 * (1 - avg by(vm)(label_replace(rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[5m]) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\"}), \"vm\", \"$1 $2\", \"nodename\", \"workloads-(.+)-((?:control-plane|worker)-.*)\")))",
+              "expr": "100 * (1 - max by(vm)(label_replace(node_memory_MemAvailable_bytes{job=~\"node-exporter|fleet-hub\"} / node_memory_MemTotal_bytes{job=~\"node-exporter|fleet-hub\"} * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=~\"node-exporter|fleet-hub\"}), \"vm\", \"$1 $2\", \"nodename\", \"(?:workloads-)?(.+)-((?:control-plane|worker)-.*)\")))",
               "legendFormat": "{{vm}}"
+            }
+          ],
+          "options": {
+            "showValue": "never",
+            "rowHeight": 0.86,
+            "colWidth": 0.92,
+            "legend": {
+              "showLegend": false,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "single"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "decimals": 0,
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "lineWidth": 0,
+                "fillOpacity": 100
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "#1c2a4a"
+                  },
+                  {
+                    "value": 20,
+                    "color": "#27478f"
+                  },
+                  {
+                    "value": 40,
+                    "color": "#3a66cc"
+                  },
+                  {
+                    "value": 60,
+                    "color": "#4a82ff"
+                  },
+                  {
+                    "value": 90,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "description": "One strip per machine: node-1, then the VMs on it. Each block is one reading of its own memory. Brighter means busier, and red is 90% or more.",
+          "maxDataPoints": 60
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "CPU temperature",
+          "gridPos": {
+            "x": 18,
+            "y": 19,
+            "w": 6,
+            "h": 8
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max by(nodename)(node_hwmon_temp_celsius{job=\"proxmox-hosts\",chip=~\".*:18_3\",sensor=\"temp1\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"})",
+              "legendFormat": "{{nodename}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "celsius",
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#ff7a00"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 20,
+                "gradientMode": "opacity",
+                "lineInterpolation": "smooth",
+                "showPoints": "never",
+                "spanNulls": false,
+                "axisBorderShow": false,
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                }
+              },
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "transparent"
+                  },
+                  {
+                    "value": 80,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 90,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 59,
+          "type": "row",
+          "title": "Clusters",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 27,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 57,
+          "type": "timeseries",
+          "title": "CPU used by cluster",
+          "gridPos": {
+            "x": 0,
+            "y": 28,
+            "w": 9,
+            "h": 8
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "100 * (1 - avg by(cluster)(label_replace(rate(node_cpu_seconds_total{job=~\"node-exporter|fleet-hub\",mode=\"idle\"}[5m]) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=~\"node-exporter|fleet-hub\"}), \"cluster\", \"$1\", \"nodename\", \"(?:workloads-)?(.+)-(?:control-plane|worker)-.*\")))",
+              "legendFormat": "{{cluster}}"
             }
           ],
           "options": {
@@ -3293,10 +3535,6 @@ data:
                     "color": "transparent"
                   },
                   {
-                    "value": 70,
-                    "color": "#ffb300"
-                  },
-                  {
                     "value": 90,
                     "color": "#ff3b4a"
                   }
@@ -3304,25 +3542,6 @@ data:
               }
             },
             "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "prod-a"
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#ff7a00"
-                    }
-                  },
-                  {
-                    "id": "custom.lineWidth",
-                    "value": 3
-                  }
-                ]
-              },
               {
                 "matcher": {
                   "id": "byName",
@@ -3345,45 +3564,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "prod-a control-plane-1"
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#b8860b"
-                    }
-                  },
-                  {
-                    "id": "custom.lineWidth",
-                    "value": 2
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "prod-a worker-1"
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#ffd500"
-                    }
-                  },
-                  {
-                    "id": "custom.lineWidth",
-                    "value": 2
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "prod-a worker-2"
+                  "options": "prod-a"
                 },
                 "properties": [
                   {
@@ -3395,41 +3576,22 @@ data:
                   },
                   {
                     "id": "custom.lineWidth",
-                    "value": 2
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "prod-a worker-3"
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#ff3b4a"
-                    }
-                  },
-                  {
-                    "id": "custom.lineWidth",
-                    "value": 2
+                    "value": 3
                   }
                 ]
               }
             ]
           },
-          "description": "Each line is a share of its own CPU. Thickest: node-1, the physical machine. Next: the clusters on it, each with all its VMs added up. Then each VM in prod-a. fleet-hub is one VM, so it has one line."
+          "description": "Each line is a share of the cluster's CPU, with all its VMs added up."
         },
         {
-          "id": 5,
+          "id": 58,
           "type": "timeseries",
-          "title": "Memory used by node, cluster and VM",
+          "title": "Memory used by cluster",
           "gridPos": {
-            "x": 12,
-            "y": 19,
-            "w": 12,
+            "x": 9,
+            "y": 28,
+            "w": 9,
             "h": 8
           },
           "datasource": {
@@ -3439,18 +3601,8 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "100 * (1 - max by(nodename)(node_memory_MemAvailable_bytes{job=\"proxmox-hosts\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"}) / max by(nodename)(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"}))",
-              "legendFormat": "{{nodename}}"
-            },
-            {
-              "refId": "B",
               "expr": "100 * (1 - sum by(cluster)(label_replace(max by(instance)(node_memory_MemAvailable_bytes{job=~\"node-exporter|fleet-hub\"}) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=~\"node-exporter|fleet-hub\"}), \"cluster\", \"$1\", \"nodename\", \"(?:workloads-)?(.+)-(?:control-plane|worker)-.*\")) / sum by(cluster)(label_replace(max by(instance)(node_memory_MemTotal_bytes{job=~\"node-exporter|fleet-hub\"}) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=~\"node-exporter|fleet-hub\"}), \"cluster\", \"$1\", \"nodename\", \"(?:workloads-)?(.+)-(?:control-plane|worker)-.*\")))",
               "legendFormat": "{{cluster}}"
-            },
-            {
-              "refId": "C",
-              "expr": "100 * (1 - max by(vm)(label_replace(node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"} * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=\"node-exporter\"}), \"vm\", \"$1 $2\", \"nodename\", \"workloads-(.+)-((?:control-plane|worker)-.*)\")))",
-              "legendFormat": "{{vm}}"
             }
           ],
           "options": {
@@ -3496,10 +3648,6 @@ data:
                     "color": "transparent"
                   },
                   {
-                    "value": 80,
-                    "color": "#ffb300"
-                  },
-                  {
                     "value": 90,
                     "color": "#ff3b4a"
                   }
@@ -3507,25 +3655,6 @@ data:
               }
             },
             "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "prod-a"
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#ff7a00"
-                    }
-                  },
-                  {
-                    "id": "custom.lineWidth",
-                    "value": 3
-                  }
-                ]
-              },
               {
                 "matcher": {
                   "id": "byName",
@@ -3548,45 +3677,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "prod-a control-plane-1"
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#b8860b"
-                    }
-                  },
-                  {
-                    "id": "custom.lineWidth",
-                    "value": 2
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "prod-a worker-1"
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#ffd500"
-                    }
-                  },
-                  {
-                    "id": "custom.lineWidth",
-                    "value": 2
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "prod-a worker-2"
+                  "options": "prod-a"
                 },
                 "properties": [
                   {
@@ -3598,117 +3689,23 @@ data:
                   },
                   {
                     "id": "custom.lineWidth",
-                    "value": 2
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "prod-a worker-3"
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#ff3b4a"
-                    }
-                  },
-                  {
-                    "id": "custom.lineWidth",
-                    "value": 2
+                    "value": 3
                   }
                 ]
               }
             ]
           },
-          "description": "Each line is a share of its own memory. Thickest: node-1, the physical machine. Next: the clusters on it, each with all its VMs added up. Then each VM in prod-a. fleet-hub is one VM, so it has one line."
-        },
-        {
-          "id": 6,
-          "type": "timeseries",
-          "title": "CPU temperature",
-          "gridPos": {
-            "x": 0,
-            "y": 27,
-            "w": 12,
-            "h": 7
-          },
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "max by(nodename)(node_hwmon_temp_celsius{job=\"proxmox-hosts\",chip=~\".*:18_3\",sensor=\"temp1\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"})",
-              "legendFormat": "{{nodename}}"
-            }
-          ],
-          "options": {
-            "legend": {
-              "showLegend": true,
-              "displayMode": "list",
-              "placement": "bottom",
-              "calcs": []
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "celsius",
-              "color": {
-                "mode": "fixed",
-                "fixedColor": "#19e0e6"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "lineWidth": 2,
-                "fillOpacity": 20,
-                "gradientMode": "opacity",
-                "lineInterpolation": "smooth",
-                "showPoints": "never",
-                "spanNulls": false,
-                "axisBorderShow": false,
-                "thresholdsStyle": {
-                  "mode": "dashed"
-                }
-              },
-              "decimals": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "value": null,
-                    "color": "transparent"
-                  },
-                  {
-                    "value": 80,
-                    "color": "#ffb300"
-                  },
-                  {
-                    "value": 90,
-                    "color": "#ff3b4a"
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          }
+          "description": "Each line is a share of the cluster's memory, with all its VMs added up."
         },
         {
           "id": 8,
           "type": "stat",
           "title": "Workers reserved",
           "gridPos": {
-            "x": 12,
-            "y": 27,
-            "w": 12,
-            "h": 7
+            "x": 18,
+            "y": 28,
+            "w": 6,
+            "h": 8
           },
           "datasource": {
             "type": "prometheus",
@@ -3845,7 +3842,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 34,
+            "y": 36,
             "w": 24,
             "h": 1
           },
@@ -3857,7 +3854,7 @@ data:
           "title": "Apps using the most CPU, in cores",
           "gridPos": {
             "x": 0,
-            "y": 35,
+            "y": 37,
             "w": 8,
             "h": 8
           },
@@ -4001,7 +3998,7 @@ data:
           "title": "Apps using the most memory",
           "gridPos": {
             "x": 8,
-            "y": 35,
+            "y": 37,
             "w": 8,
             "h": 8
           },
@@ -4145,7 +4142,7 @@ data:
           "title": "Apps closest to a CPU or memory limit",
           "gridPos": {
             "x": 16,
-            "y": 35,
+            "y": 37,
             "w": 8,
             "h": 8
           },
@@ -4313,7 +4310,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 43,
+            "y": 45,
             "w": 24,
             "h": 1
           },
@@ -4325,7 +4322,7 @@ data:
           "title": "Network by node, in (up), out (down)",
           "gridPos": {
             "x": 0,
-            "y": 44,
+            "y": 46,
             "w": 6,
             "h": 7
           },
@@ -4463,7 +4460,7 @@ data:
           "title": "Disk by node, write (up), read (down)",
           "gridPos": {
             "x": 6,
-            "y": 44,
+            "y": 46,
             "w": 6,
             "h": 7
           },
@@ -4601,7 +4598,7 @@ data:
           "title": "Disk free",
           "gridPos": {
             "x": 12,
-            "y": 44,
+            "y": 46,
             "w": 3,
             "h": 7
           },
@@ -4665,7 +4662,7 @@ data:
           "title": "Fullest volumes",
           "gridPos": {
             "x": 15,
-            "y": 44,
+            "y": 46,
             "w": 9,
             "h": 7
           },
@@ -4832,7 +4829,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 51,
+            "y": 53,
             "w": 24,
             "h": 1
           },
@@ -4844,7 +4841,7 @@ data:
           "title": "When each check failed",
           "gridPos": {
             "x": 0,
-            "y": 52,
+            "y": 54,
             "w": 12,
             "h": 13
           },
@@ -5126,7 +5123,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 52,
+            "y": 54,
             "w": 3,
             "h": 3
           },
@@ -5193,7 +5190,7 @@ data:
           },
           "gridPos": {
             "x": 15,
-            "y": 52,
+            "y": 54,
             "w": 3,
             "h": 3
           },
@@ -5260,7 +5257,7 @@ data:
           },
           "gridPos": {
             "x": 18,
-            "y": 52,
+            "y": 54,
             "w": 3,
             "h": 3
           },
@@ -5311,7 +5308,7 @@ data:
           },
           "gridPos": {
             "x": 21,
-            "y": 52,
+            "y": 54,
             "w": 3,
             "h": 3
           },
@@ -5400,7 +5397,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 55,
+            "y": 57,
             "w": 12,
             "h": 5
           },
@@ -5513,7 +5510,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 60,
+            "y": 62,
             "w": 12,
             "h": 5
           },
