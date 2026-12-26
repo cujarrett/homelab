@@ -28,7 +28,7 @@ spec:
             {{- $wpReplicas := 0 }}{{- $dbReplicas := 0 }}
             {{- if $wpObs.resource }}{{- $wpReplicas = $wpObs.resource.status.readyReplicas | default 0 }}{{- end }}
             {{- if $dbObs.resource }}{{- $dbReplicas = $dbObs.resource.status.readyReplicas | default 0 }}{{- end }}
-            {{- $wpReady := ternary "True" "False" (ge (int $wpReplicas) (int ($params.replicas | default 1))) }}
+            {{- $wpReady := ternary "True" "False" (ge (int $wpReplicas) 1) }}
             {{- $dbReady := ternary "True" "False" (ge (int $dbReplicas) 1) }}
             {{- $size := $params.size | default "sm" }}
             # CPU requests track measured steady state, which is tens of milli-cores even on
@@ -260,7 +260,8 @@ spec:
                 matchLabels:
                   app: wordpress
                   instance: {{ $name }}
-              replicas: {{ $params.replicas | default 1 }}
+              # Two pods cannot share the one wp-content volume.
+              replicas: 1
               strategy:
                 type: Recreate
               template:

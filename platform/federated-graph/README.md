@@ -27,7 +27,7 @@ The tenant's `namespace.yaml` creates the namespace. Deleting a FederatedGraph r
 |---|---|---|---|
 | `graphRef` | yes | - | The graph and variant this environment serves, as `graph@variant`. |
 | `host` | no | - | Hostname clients call. If omitted, the router is reachable only inside the cluster. |
-| `replicas` | no | `1` | Number of router replicas. |
+| `replicas` | no | `1` | Number of router replicas, 5 at most. |
 
 ## Example
 

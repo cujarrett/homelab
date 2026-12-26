@@ -20,12 +20,11 @@ Your workspace owns the namespace through its `namespace.yaml`.
 
 | Parameter | Required | Default | Description |
 |---|---|---|---|
-| `host` | yes | - | Hostname clients call. Must match `siteurl` and `home` in the database. Changing it needs a database search-replace. A new public name needs the platform team to add it before it resolves. |
+| `host` | yes | - | Hostname clients call. Must match `siteurl` and `home` in the database. Changing it needs a database search-replace. A new public name shows a 404 page until the platform team adds it to the tunnel. |
 | `consumes` | no | `[]` | Outside hosts the site's plugins call over HTTPS, as a list of `host:` entries. |
 | `size` | no | `sm` | Compute for WordPress and MariaDB. See the size tiers below. |
 | `storageSize` | no | `10Gi` | `wp-content` volume size. Can be raised later, never lowered. |
 | `dbStorageSize` | no | `5Gi` | Database volume size. Can be raised later, never lowered. |
-| `replicas` | no | `1` | WordPress replicas. Keep it at 1. The replicas would share one `wp-content` volume. |
 | `dataRetention` | no | `retain` | `retain` keeps the data after the XR is deleted. `delete` wipes it. Fixed at create. |
 
 ### Size tiers
