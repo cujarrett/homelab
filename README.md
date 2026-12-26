@@ -29,7 +29,7 @@ Node 1 runs every app now, and one more node arrives about every two weeks. [The
 | **Remote Access** | Tailscale on each Proxmox node, and a subnet router in the prod cluster |
 | **Workload Identity** | [SPIRE](https://spiffe.io/), SPIFFE identity per pod, published over OIDC so AWS and Entra trust it |
 | **Platform API** | [Crossplane](https://www.crossplane.io/), XRDs and Compositions expose self-service infrastructure APIs |
-| **Shared Services** | [CloudNativePG](https://cloudnative-pg.io/) for Postgres, [NATS JetStream](https://docs.nats.io/nats-concepts/jetstream) for messaging, [Temporal](https://temporal.io/) for workflows |
+| **Platform Services** | [CloudNativePG](https://cloudnative-pg.io/) for Postgres, [NATS JetStream](https://docs.nats.io/nats-concepts/jetstream) for messaging, [Temporal](https://temporal.io/) for workflows |
 | **Secrets** | [External Secrets](https://external-secrets.io/), read from AWS Parameter Store |
 | **Supply Chain** | [SLSA Build Level 3](./platform/docs/image-provenance.md), every image built here has signed provenance, checked by [Kyverno](https://kyverno.io/) |
 
