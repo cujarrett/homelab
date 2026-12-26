@@ -128,7 +128,7 @@ Cluster tools:
 | `temporal` | Temporal and `temporal-postgres` | Postgres has 5Gi on `longhorn-retain`. UI at `temporal.local.lab`, signed in through Entra |
 | `temporal-namespace-controller` | temporal-namespace-controller | Creates, corrects and deletes Temporal namespaces from `TemporalNamespace` resources |
 | `platform-exporter` | platform-exporter | Platform metrics, scraped through `platform-exporter-servicemonitor` |
-| `reloader` | Stakater Reloader | Restarts a workload when a ConfigMap it names changes |
+| `reloader` | Stakater Reloader | Restarts a workload when a ConfigMap it names changes. Sent from fleet-hub by [fleet-hub/reloader.yaml](../fleet-hub/reloader.yaml) |
 | `open-cluster-management` | The fleet-hub agent | Its operator also creates `open-cluster-management-agent`, which runs the agent. See [Join a cluster to fleet-hub](#join-a-cluster-to-fleet-hub) |
 | `system-upgrade` | tuppr | Upgrades Talos when a version PR merges. Pods here can get admin on every node |
 
