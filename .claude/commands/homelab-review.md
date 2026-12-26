@@ -39,8 +39,8 @@ Every security finding names one.
 Never re-raise these. Raise one only if the reason below no longer holds, and say what changed.
 Delete a line when the thing it covers leaves the code.
 - Declared egress unchecked: guests cannot set egress fields, and only the owner writes workspace XRs.
-- No quota or replica caps: launchpad-api fixes guest sizes, and slots cap the count.
-- DB passwords from the XR UID: the mesh lets only the bound app reach the database.
+- No namespace quota: launchpad-api fixes guest sizes, slots cap the count, and replicas stop at 5.
+- WordPress DB passwords from the XR UID: the mesh lets only the bound app reach the database.
 - xrs ApplicationSet can cascade-delete: only WordPress holds data, its volumes are retain, and a revert restores the rest.
 - `slo` on Api and GraphApi, set by nobody: every Api gets the default targets, and the field is there for the first app that needs its own.
 - Two Longhorn copies on one drive: every worker shares node 1's drive until node 2 arrives.
@@ -54,6 +54,19 @@ Delete a line when the thing it covers leaves the code.
 - A Spa answers 200 with the app shell for an unknown path with no dot: the page holds nothing private, and the `$probe` rule covers the alert's words.
 - Root in the WordPress container can skip the outbound host list: an attacker needs root first, Tetragon likely sees that, and the home network stays blocked.
 - Two `consumes` hosts can clash on one name, and one is silently blocked: it takes a pair like `api.foo-bar.com` and `api-foo.bar.com`, and no plugin uses one.
+- A made-up workspace name costs one GitHub call: Launchpad is a demo, and the hourly limit resets by itself.
+- `kubectl exec` command lines sit in Loki: keep secrets out of exec commands.
+- Rate limits count one IPv6 address as one visitor: Cloudflare's challenge and two-factor guard the WordPress logins.
+- The public Argo CD webhook has no size cap: a flood stops only new syncs, and the apps keep running.
+- Whoever serves `oidc.mattjarrett.dev` picks the keys AWS and Entra trust: that is how key federation works, and a boundary limits every role.
+- Node 1's console and migration ports answer the lab network: a console needs a one-time ticket, and node 2 needs migration.
+- `proxmox-updates` stops when the Proxmox advisory page cannot be read: `SecurityItemsOverdue` fires two days later.
+- A quiet cluster drops out of `app-placement`: every ApplicationSet that reads it keeps its resources on deletion.
+- Cluster API on fleet-hub with no Cluster object: it will build the next cluster.
+- `WorkersNearlyFull` close to live use: 60% has its reason in the postmortem. Grow the workers when it fires.
+- Two Services for each Sql: the short name keeps the binding host stable.
+- Temporal's Postgres outside CloudNativePG: it moves with homelab#46.
+- The kiosk Pods page repeats panels: Grafana cannot share a panel between two provisioned dashboards.
 
 ## Reviewers
 Five people read the same code. Run each as its own pass, and finish one before the next.

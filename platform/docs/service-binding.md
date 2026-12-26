@@ -88,7 +88,7 @@ spec:
     backend: private-cloud   # or public-cloud
 ```
 
-- **`private-cloud`:** an in-cluster Postgres or Redis Deployment. The binding Secret appears at once, with the Service DNS name as `host`.
+- **`private-cloud`:** an in-cluster Postgres that CloudNativePG runs, or a Redis Deployment. The binding Secret appears at once, with the Service DNS name as `host`.
 - **`public-cloud`:** the AWS resource. The binding Secret comes from its connection details once provisioning finishes.
 
 ## Manual wiring vs. the ServiceBinding operator

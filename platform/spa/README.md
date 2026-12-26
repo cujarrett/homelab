@@ -20,7 +20,7 @@ Your workspace owns the namespace through its `namespace.yaml`.
 | Parameter | Required | Default | Description |
 |---|---|---|---|
 | `image` | yes | - | Container image, such as `ghcr.io/cujarrett/app:sha-abc123`. CI builds on merge to main and commits the new tag back. |
-| `host` | yes | - | Hostname clients call, such as `foo.local.lab`. Use `local.lab` for the homelab network or `mattjarrett.dev` for the internet. A new public name needs the platform team to add it before it resolves. |
+| `host` | yes | - | Hostname clients call, such as `foo.local.lab`. Use `local.lab` for the homelab network or `mattjarrett.dev` for the internet. A new public name shows a 404 page until the platform team adds it to the tunnel. |
 | `repo` | no | - | GitHub URL of the app's source. |
 | `size` | no | `sm` | nginx compute. `xs`: 25m/100m CPU, 32Mi/64Mi memory. `sm`: 50m/200m CPU, 64Mi/128Mi. `md`: 100m/500m CPU, 128Mi/256Mi. `lg`: 250m/1000m CPU, 256Mi/512Mi. |
 | `contentSecurityPolicy` | no | `default-src 'self'; frame-ancestors 'none'; base-uri 'self';` | CSP header. Add your app's origins, such as Google Fonts or external APIs. |
@@ -93,6 +93,6 @@ kubectl get spa foo -n foo -o jsonpath='{.status.conditions}' | python3 -m json.
 # Pod status
 kubectl get pods -n foo
 
-# Hit the route
-curl https://foo.local.lab/healthz
+# Hit the route. A Spa refuses curl's own user agent.
+curl -A Mozilla https://foo.local.lab/healthz
 ```

@@ -10,10 +10,10 @@ These links negotiate a post-quantum key exchange. Most get it from Go 1.24+ and
 |---|---|
 | Browser to the public sites | Cloudflare's edge |
 | Cloudflare to the cluster | `cloudflared` lists `X25519MLKEM768` first by default |
-| Any client to Traefik | Traefik's default, plus a TLS 1.3 minimum in [cluster/traefik/helmchartconfig.yaml](../cluster/traefik/helmchartconfig.yaml) |
+| Any client to Traefik | Traefik's default, plus a TLS 1.3 minimum in [cluster/argocd/traefik.yaml](../cluster/argocd/traefik.yaml) |
 | Pod to pod inside the Istio mesh | `COMPLIANCE_POLICY: pqc` on istiod in [cluster/argocd/istio.yaml](../cluster/argocd/istio.yaml) |
-| `kubectl` to the k3s API | k3s's default |
-| SSH to all four nodes | OpenSSH's default |
+| `kubectl` to the Kubernetes API | Go's default |
+| SSH to node 1 | OpenSSH's default |
 | `git` to GitHub over SSH | OpenSSH's default, so local clones use `git@github.com` remotes |
 | Cluster to AWS (STS, S3, DynamoDB, SSM, RDS) | The Go clients and AWS's endpoints |
 | Cluster to the Cloudflare API, Discord and Tailscale's control plane | The Go clients and those endpoints |

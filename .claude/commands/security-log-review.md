@@ -7,7 +7,7 @@ Review the last 7 days of logs across all Spa and Wordpress pods for security is
 ## Log limits
 
 - Coverage: Loki keeps every pod's logs for 30 days, across restarts. Report the window as UTC dates, from the earliest first line to the fetch time.
-- Client IP: Traefik binds hostPorts, so nginx and WordPress log the node IP (`192.168.10.100-103`). Per-IP attribution is impossible. Tell scanners apart by User-Agent, path pattern and timing.
+- Client IP: nginx and WordPress log the sidecar (`127.0.0.6`) or a `cloudflared` pod, never the visitor. Traefik's logs in Loki (`{log_type="access"}`) hold a salted hash per visitor, but only for US browsers. Scanners are mostly left out, so tell them apart by User-Agent, path pattern and timing.
 
 ## Fetch the logs
 
