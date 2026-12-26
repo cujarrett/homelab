@@ -73,8 +73,10 @@ spec:
     # ArgoCD checks project destinations only for namespaced kinds, so a workspace commit
     # could adopt a cluster namespace such as longhorn-system and then prune it.
     # Adoption rewrites the tracking annotation.
+    # Removing it is allowed, because a namespace with no owner cannot be pruned.
     - expression: >-
         request.operation != 'UPDATE' ||
+        variables.tracking == '' ||
         variables.tracking == oldObject.metadata.?annotations['argocd.argoproj.io/tracking-id'].orValue('') ||
         oldObject.metadata.?labels['platform.local.lab/workloads'].orValue('') == 'true' ||
         variables.name.startsWith('guest-')
