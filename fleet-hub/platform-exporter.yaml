@@ -1,0 +1,44 @@
+# Exports the state of platform resources to Prometheus for the platform dashboards.
+# Runs on every cluster joined to fleet-hub.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform-exporter
+  namespace: argocd
+spec:
+  generators:
+    - clusterDecisionResource:
+        configMapRef: ocm-placement-generator
+        labelSelector:
+          matchLabels:
+            cluster.open-cluster-management.io/placement: app-placement
+        requeueAfterSeconds: 30
+  # A cluster that loses contact with fleet-hub drops out of the placement, which deletes its app.
+  # This keeps platform-exporter running there anyway.
+  syncPolicy:
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: '{{name}}-platform-exporter'
+      labels:
+        apps.open-cluster-management.io/pull-to-ocm-managed-cluster: "true"
+      annotations:
+        apps.open-cluster-management.io/ocm-managed-cluster: '{{name}}'
+        # The cluster's own Argo CD applies the app, so fleet-hub's leaves it alone.
+        argocd.argoproj.io/skip-reconcile: "true"
+    spec:
+      project: observability
+      source:
+        repoURL: https://github.com/cujarrett/homelab.git
+        targetRevision: main
+        path: cluster/platform-exporter
+      destination:
+        name: '{{name}}'
+        namespace: platform-exporter
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true

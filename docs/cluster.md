@@ -13,8 +13,9 @@ Everything sits on VLAN 10 (`192.168.10.0/24`). Node 1 is a Minisforum MS-A2 wit
 | `workloads-prod-a-worker-1` to `-3` | `192.168.10.142` to `.144` | Workers. Each has a 300 GB disk for Longhorn |
 
 - Node 1: `ssh root@192.168.10.100`.
-- Node 1's web UI: `https://node-1.local.lab:8006`. Its firewall allows it over Tailscale only.
+- Node 1's web UI: `https://node-1.local.lab:8006`. Its firewall allows it over Tailscale, and from fleet-hub for Cluster API.
 - Node 1's firewall rules live in [proxmox/cluster.fw](../proxmox/cluster.fw).
+- Six setup files live only on node 1, so copy them to a new Proxmox node: `/usr/local/sbin/tailscale-pve-cert` with its systemd service and timer, `/etc/ssh/sshd_config.d/10-keys-only.conf`, `/etc/sysctl.d/99-tailscale.conf` and `/etc/cron.d/node-updates-metrics`.
 - Cluster API's Proxmox login comes from [proxmox/cluster-api-access.sh](../proxmox/cluster-api-access.sh). It can change only the VMs in the `capi` pool.
 - `kubectl` reaches both clusters. The dotfiles load `~/.talos/workloads-prod-a/kubeconfig` and `~/.kube/fleet-hub`. `kubectx prod-a` and `kubectx fleet-hub` swap clusters in every open terminal.
 - Talos VMs have no SSH. Use `talosctl`. The dotfiles point `TALOSCONFIG` at `~/.talos/workloads-prod-a/talosconfig`, and Parameter Store keeps a copy under `/talos/workloads-prod-a/`.
@@ -54,6 +55,7 @@ Scheduled work that can cause an outage runs from 3am to 6am Central, every nigh
 | Service mesh | Istio | Sidecars chained onto Cilium, for workload mTLS |
 | Metrics | kube-prometheus-stack | Prometheus, Grafana, Alertmanager. See [Monitoring](#monitoring) |
 | Logs | Loki | Fed by an Alloy DaemonSet |
+| Databases | CloudNativePG | Runs the Postgres behind every private-cloud `Sql` |
 | Messaging | NATS JetStream | Three replicas. NACK manages Stream and Consumer CRDs |
 | GraphQL | Apollo operator and router | Join each team's subgraph into one supergraph. See [Platform Graph](../platform/docs/graph.md) |
 | Secrets | External Secrets Operator | Renders cluster-setup credentials from AWS SSM Parameter Store. See [External Secrets](./external-secrets.md) |
@@ -118,6 +120,7 @@ Cluster tools:
 | `crossplane-system` | Crossplane | Compositions, XRDs and providers |
 | `istio-system` | Istio | `istiod` and the `istio-cni-node` DaemonSet |
 | `nats` | NATS and NACK | |
+| `cnpg-system` | CloudNativePG operator | Each database runs in its `Sql`'s namespace |
 | `external-secrets` | External Secrets Operator | Every store and `ExternalSecret` is in `cluster/external-secrets/` |
 | `kyverno` | Kyverno | Admission, background, cleanup and reports controllers. Enforces workspace and namespace rules. Sent from fleet-hub by [fleet-hub/kyverno.yaml](../fleet-hub/kyverno.yaml) |
 | `spire-server` | SPIRE | An agent DaemonSet on every node, and the OIDC discovery provider for `oidc.mattjarrett.dev`. The chart also creates `spire-system`, which stays empty |
@@ -128,7 +131,7 @@ Cluster tools:
 | `argo-rollouts` | Argo Rollouts controller | Runs only the AnalysisRuns Kargo creates |
 | `temporal` | Temporal and `temporal-postgres` | Postgres has 5Gi on `longhorn-retain`. UI at `temporal.local.lab`, signed in through Entra |
 | `temporal-namespace-controller` | temporal-namespace-controller | Creates, corrects and deletes Temporal namespaces from `TemporalNamespace` resources |
-| `platform-exporter` | platform-exporter | Platform metrics, scraped through `platform-exporter-servicemonitor` |
+| `platform-exporter` | platform-exporter | Platform metrics, scraped through `platform-exporter-servicemonitor`. Sent from fleet-hub by [fleet-hub/platform-exporter.yaml](../fleet-hub/platform-exporter.yaml) |
 | `reloader` | Stakater Reloader | Restarts a workload when a ConfigMap it names changes. Sent from fleet-hub by [fleet-hub/reloader.yaml](../fleet-hub/reloader.yaml) |
 | `open-cluster-management` | The fleet-hub agent | Its operator also creates `open-cluster-management-agent`, which runs the agent. See [Join a cluster to fleet-hub](#join-a-cluster-to-fleet-hub) |
 | `system-upgrade` | tuppr | Upgrades Talos when a version PR merges. Pods here can get admin on every node |
@@ -304,7 +307,7 @@ Five projects group the Applications. Each limits which source repos its apps ma
 | Project | Allowed source repos | Contents |
 |---|---|---|
 | `platform` | homelab git, `argoproj.github.io/argo-helm`, `charts.crossplane.io/stable` | ArgoCD, Crossplane, compositions, bootstrap |
-| `cluster` | homelab git, `nats-io.github.io/k8s/helm/charts`, `charts.jetstack.io`, `spiffe.github.io/helm-charts-hardened`, `charts.external-secrets.io`, `blob.istio.io/istio-release/charts`, `kyverno.github.io/kyverno`, `stakater.github.io/stakater-charts`, `charts.longhorn.io`, `registry-1.docker.io/apollograph`, `go.temporal.io/helm-charts`, `ghcr.io/akuity/kargo-charts`, `ghcr.io/home-operations/charts`, `argoproj.github.io/argo-helm`, `open-cluster-management.io/helm-charts` | Longhorn, Traefik, cert-manager, AdGuard, Cloudflare, NATS and NACK, SPIRE, Istio, Kyverno, External Secrets, Reloader, Apollo operator, Temporal, temporal-namespace-controller, Kargo, Argo Rollouts, tuppr, the fleet-hub agent, node-sysctls, node-updates, the blog |
+| `cluster` | homelab git, `nats-io.github.io/k8s/helm/charts`, `charts.jetstack.io`, `spiffe.github.io/helm-charts-hardened`, `charts.external-secrets.io`, `blob.istio.io/istio-release/charts`, `kyverno.github.io/kyverno`, `stakater.github.io/stakater-charts`, `charts.longhorn.io`, `registry-1.docker.io/apollograph`, `go.temporal.io/helm-charts`, `ghcr.io/akuity/kargo-charts`, `ghcr.io/home-operations/charts`, `argoproj.github.io/argo-helm`, `open-cluster-management.io/helm-charts`, `cloudnative-pg.io/charts` | Longhorn, Traefik, cert-manager, AdGuard, Cloudflare, NATS and NACK, SPIRE, Istio, Kyverno, External Secrets, Reloader, Apollo operator, CloudNativePG, Temporal, temporal-namespace-controller, Kargo, Argo Rollouts, tuppr, the fleet-hub agent, node-sysctls, node-updates, the blog |
 | `observability` | homelab git, `prometheus-community.github.io/helm-charts`, `grafana.github.io/helm-charts`, `aquasecurity.github.io/helm-charts` | kube-prometheus-stack, Loki, Alloy, platform-exporter, Trivy operator, blackbox and json exporters |
 | `workloads` | homelab-workspaces git | Every workspace app, one Application per homelab-workspaces directory |
 | `graph-pr` | homelab git | One environment per open subgraph PR, made by the `graph-pr` ApplicationSet from [pr-chart](../platform/federated-graph/pr-chart/). Deploys only to `graph-pr-*` |
