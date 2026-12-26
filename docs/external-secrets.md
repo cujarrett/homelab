@@ -76,7 +76,7 @@ aws iam create-access-key --user-name eso-reader-fleet-hub \
   | jq '{apiVersion: "v1", kind: "Secret",
          metadata: {name: "aws-eso-creds", namespace: "external-secrets"},
          stringData: {"access-key-id": .AccessKey.AccessKeyId, "secret-access-key": .AccessKey.SecretAccessKey}}' \
-  | kubectl --context admin@fleet-hub create -f -
+  | kubectl --context fleet-hub create -f -
 ```
 
 ## Not syncing
