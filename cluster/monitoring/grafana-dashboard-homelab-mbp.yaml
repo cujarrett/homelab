@@ -3222,7 +3222,7 @@ data:
         {
           "id": 4,
           "type": "timeseries",
-          "title": "CPU used",
+          "title": "CPU used by node and cluster",
           "gridPos": {
             "x": 0,
             "y": 19,
@@ -3238,6 +3238,11 @@ data:
               "refId": "A",
               "expr": "100 * (1 - avg by(nodename)(rate(node_cpu_seconds_total{job=\"proxmox-hosts\",mode=\"idle\"}[5m]) * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"}))",
               "legendFormat": "{{nodename}}"
+            },
+            {
+              "refId": "B",
+              "expr": "100 * (1 - avg by(cluster)(label_replace(rate(node_cpu_seconds_total{job=~\"node-exporter|fleet-hub\",mode=\"idle\"}[5m]) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=~\"node-exporter|fleet-hub\"}), \"cluster\", \"$1\", \"nodename\", \"(?:workloads-)?(.+)-(?:control-plane|worker)-.*\")))",
+              "legendFormat": "{{cluster}}"
             }
           ],
           "options": {
@@ -3262,7 +3267,7 @@ data:
               "custom": {
                 "drawStyle": "line",
                 "lineWidth": 2,
-                "fillOpacity": 20,
+                "fillOpacity": 0,
                 "gradientMode": "opacity",
                 "lineInterpolation": "smooth",
                 "showPoints": "never",
@@ -3293,8 +3298,40 @@ data:
                 ]
               }
             },
-            "overrides": []
-          }
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "prod-a"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#ff2ec4"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "fleet-hub"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#f2f2ec"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "description": "Each line is a share of its own CPU. node-1 is the physical machine. prod-a and fleet-hub are the clusters on it, each with all its VMs added up."
         },
         {
           "id": 5,
@@ -3339,7 +3376,7 @@ data:
               "unit": "percent",
               "color": {
                 "mode": "fixed",
-                "fixedColor": "#4a82ff"
+                "fixedColor": "#19e0e6"
               },
               "custom": {
                 "drawStyle": "line",
