@@ -81,7 +81,7 @@ just test-e2e-workflow-cloud   # public-cloud WorkflowSpace with a real Temporal
 
 | Credential | Used for | Source |
 |---|---|---|
-| kubeconfig | Every cluster step. | Your local `~/.kube/config`, over Tailscale. |
+| kubeconfig | Every cluster step. | The files in your `KUBECONFIG`, over Tailscale. |
 | AWS CLI | Read-only teardown checks on RDS, DynamoDB, S3, Secrets Manager, IAM and ElastiCache in `us-east-1`. | Your AWS CLI credentials. `aws sts get-caller-identity` must work. |
 
 Your CLI credentials never create anything. Crossplane provisions with the `aws-creds` secret in `crossplane-system`. Pods reach AWS through workload identity (SPIFFE → OIDC → STS), which the test also covers.

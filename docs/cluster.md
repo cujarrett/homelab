@@ -16,6 +16,7 @@ Everything sits on VLAN 10 (`192.168.10.0/24`). Node 1 is a Minisforum MS-A2 wit
 - Node 1's web UI: `https://node-1.local.lab:8006`. Its firewall allows it over Tailscale only.
 - Node 1's firewall rules live in [proxmox/cluster.fw](../proxmox/cluster.fw).
 - Cluster API's Proxmox login comes from [proxmox/cluster-api-access.sh](../proxmox/cluster-api-access.sh). It can change only the VMs in the `capi` pool.
+- `kubectl` reaches both clusters. The dotfiles load `~/.talos/workloads-prod-a/kubeconfig` and `~/.kube/fleet-hub`. workloads-prod-a is the default, and `--context admin@fleet-hub` picks the other.
 - Talos VMs have no SSH. Use `talosctl`. The dotfiles point `TALOSCONFIG` at `~/.talos/workloads-prod-a/talosconfig`, and Parameter Store keeps a copy under `/talos/workloads-prod-a/`.
 
 | Part | Model | Notes |
@@ -59,7 +60,7 @@ Scheduled work that can cause an outage runs from 3am to 6am Central, every nigh
 | Workload identity | SPIRE | Chart from `spiffe.github.io/helm-charts-hardened`. See [SPIRE OIDC Federation](./spire-oidc-federation.md) |
 | Promotion | Kargo | Official chart, signed in with the admin account |
 | Workflows | Temporal | Official chart. One Postgres StatefulSet holds both its databases |
-| Vulnerability scanning | Trivy operator | Scans every workload image for the Security dashboard |
+| Vulnerability scanning | Trivy operator | Scans every workload image for the Security dashboard. fleet-hub runs its own copy, which `/cve-check` reads |
 | Runtime detection | Tetragon | Alerts when Apache, nginx or MariaDB starts a program, such as a shell |
 
 - Ingress
@@ -317,7 +318,7 @@ The agent's first call needs a token from fleet-hub. The token lasts one hour. A
 Run this once for each new cluster, with `kubectl` pointed at that cluster:
 
 ```bash
-HUB="kubectl --kubeconfig $HOME/.kube/fleet-hub -n open-cluster-management"
+HUB="kubectl --context admin@fleet-hub -n open-cluster-management"
 kubectl create secret generic bootstrap-hub-kubeconfig -n open-cluster-management-agent --from-file=kubeconfig=<(cat <<EOF
 apiVersion: v1
 kind: Config
@@ -333,12 +334,12 @@ The agent then asks fleet-hub for its certificate, and a person approves that fi
 
 ```bash
 CLUSTER=workloads-prod-a
-kubectl --kubeconfig ~/.kube/fleet-hub get csr -l open-cluster-management.io/cluster-name=$CLUSTER
-kubectl --kubeconfig ~/.kube/fleet-hub certificate approve $(kubectl --kubeconfig ~/.kube/fleet-hub get csr -l open-cluster-management.io/cluster-name=$CLUSTER -o name)
+kubectl --context admin@fleet-hub get csr -l open-cluster-management.io/cluster-name=$CLUSTER
+kubectl --context admin@fleet-hub certificate approve $(kubectl --context admin@fleet-hub get csr -l open-cluster-management.io/cluster-name=$CLUSTER -o name)
 ```
 
 `JOINED` and `AVAILABLE` then both read `True`:
 
 ```bash
-kubectl --kubeconfig ~/.kube/fleet-hub get managedclusters
+kubectl --context admin@fleet-hub get managedclusters
 ```
