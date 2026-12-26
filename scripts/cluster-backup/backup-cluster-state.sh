@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Usage: ./scripts/cluster-backup/backup-cluster-state.sh
 #
-# Saves every cluster secret, app data and an etcd snapshot to ~/Desktop/cluster-backup/.
-# About 7GB and a few minutes. Run it monthly and before anything risky.
+# Saves workloads-prod-a's secrets and app data, and an etcd snapshot of it and fleet-hub, to ~/Desktop/cluster-backup/.
+# About 7GB and a few minutes. Run it monthly, before anything risky, and after Cluster API builds a cluster.
 # The closing output says how to encrypt and decrypt it.
 #
 # Talos's secrets.yaml and talosconfig live in Parameter Store, so they aren't copied here.
@@ -11,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HOME/Desktop/cluster-backup"
 CONTROL_PLANE="192.168.10.141"
+FLEET_HUB="192.168.10.140"
 # Busybox reads volumes whose own containers have no shell or tar.
 HELPER_IMAGE="busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
 
@@ -109,10 +110,14 @@ for p in sump-pump cluster-availability; do
 done
 
 # ── etcd ──────────────────────────────────────────────────────────────────────
-# A snapshot of the whole cluster's state, taken live.
-echo "==> etcd snapshot"
+# A snapshot of each cluster's whole state, taken live.
+# fleet-hub: its etcd holds the keys and VM records of every cluster that Cluster API builds.
+echo "==> etcd snapshots"
 talosctl -n "$CONTROL_PLANE" -e "$CONTROL_PLANE" etcd snapshot "$OUT/etcd.snapshot" >/dev/null \
   && ok "etcd.snapshot" || fail "etcd.snapshot"
+talosctl --talosconfig "$HOME/.talos/fleet-hub/talosconfig" -n "$FLEET_HUB" -e "$FLEET_HUB" \
+  etcd snapshot "$OUT/fleet-hub-etcd.snapshot" >/dev/null \
+  && ok "fleet-hub-etcd.snapshot" || fail "fleet-hub-etcd.snapshot"
 
 # ── Summary ───────────────────────────────────────────────────────────────────
 echo ""
