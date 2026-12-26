@@ -1,0 +1,121 @@
+# Kyverno - admission validation for platform XRs. Exists for the two checks CEL
+# can't do, since both must read an object other than the one being admitted -
+# does the app a consumes entry names exist, and is this egress host denied.
+# Runs on every cluster joined to fleet-hub, with the policies in cluster/kyverno/.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: kyverno
+  namespace: argocd
+spec:
+  generators:
+    - clusterDecisionResource:
+        configMapRef: ocm-placement-generator
+        labelSelector:
+          matchLabels:
+            cluster.open-cluster-management.io/placement: app-placement
+        requeueAfterSeconds: 30
+  # A cluster that loses contact with fleet-hub drops out of the placement, which deletes its app.
+  # This keeps Kyverno running there anyway.
+  syncPolicy:
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: '{{name}}-kyverno'
+      labels:
+        apps.open-cluster-management.io/pull-to-ocm-managed-cluster: "true"
+      annotations:
+        apps.open-cluster-management.io/ocm-managed-cluster: '{{name}}'
+        # The cluster's own Argo CD applies the app, so fleet-hub's leaves it alone.
+        argocd.argoproj.io/skip-reconcile: "true"
+    spec:
+      project: cluster
+      sources:
+        - repoURL: https://kyverno.github.io/kyverno/
+          chart: kyverno
+          targetRevision: 3.10.0
+          helm:
+            releaseName: kyverno
+            values: |
+              # The migration Job is a Helm hook whose ServiceAccount ArgoCD deletes the moment
+              # it is created, so the Job dies Unauthorized and alerts. Run it by hand before an
+              # upgrade whose release notes drop an old CRD version.
+              crds:
+                migration:
+                  enabled: false
+              # The chart's cleanup jobs scale Kyverno to zero and delete its webhooks.
+              # Argo CD would run them whenever this Application is deleted, even to move it.
+              webhooksCleanup:
+                enabled: false
+              # kyverno-api.labels/.annotations default to {}, which Kubernetes drops on write,
+              # so desired says "empty map present" and live says "absent" forever - neither
+              # ignoreDifferences nor a reinstall closes that gap. Real values fix it.
+              kyverno-api:
+                labels:
+                  platform.local.lab/managed-by: argocd
+                annotations:
+                  platform.local.lab/chart: kyverno
+              # Only the admission controller is on the hot path.
+              # One replica each: a second would need leader election for no gain here, and
+              # the chart defaults to three for the admission controller.
+              admissionController:
+                replicas: 1
+                serviceMonitor:
+                  enabled: true
+                  additionalLabels:
+                    release: monitoring
+                  # No dashboard or rule reads the histograms, about 5k series.
+                  # Counters and _sum/_count stay.
+                  metricRelabelings:
+                    - sourceLabels: [__name__]
+                      regex: "kyverno_.+_bucket"
+                      action: drop
+                resources:
+                  requests:
+                    cpu: 50m
+                    memory: 192Mi
+                  limits:
+                    memory: 384Mi
+              backgroundController:
+                replicas: 1
+                resources:
+                  requests:
+                    cpu: 25m
+                    memory: 160Mi
+                  limits:
+                    memory: 192Mi
+              # Admission reports record every allowed request, ~11 API calls/s from Crossplane applies alone.
+              # Enforce already rejects a bad request, so only background results become PolicyReports.
+              features:
+                admissionReports:
+                  enabled: false
+              # Runs the two DeletingPolicies: old public-cloud workflow spaces and finished pods.
+              cleanupController:
+                enabled: true
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 64Mi
+                  limits:
+                    memory: 128Mi
+              reportsController:
+                enabled: true
+                resources:
+                  requests:
+                    cpu: 25m
+                    memory: 192Mi
+                  limits:
+                    memory: 256Mi
+        - repoURL: https://github.com/cujarrett/homelab.git
+          targetRevision: main
+          path: cluster/kyverno
+      destination:
+        name: '{{name}}'
+        namespace: kyverno
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true

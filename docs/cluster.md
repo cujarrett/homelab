@@ -118,7 +118,7 @@ Cluster tools:
 | `istio-system` | Istio | `istiod` and the `istio-cni-node` DaemonSet |
 | `nats` | NATS and NACK | |
 | `external-secrets` | External Secrets Operator | Every store and `ExternalSecret` is in `cluster/external-secrets/` |
-| `kyverno` | Kyverno | Admission, background, cleanup and reports controllers. Enforces workspace and namespace rules |
+| `kyverno` | Kyverno | Admission, background, cleanup and reports controllers. Enforces workspace and namespace rules. Sent from fleet-hub by [fleet-hub/kyverno.yaml](../fleet-hub/kyverno.yaml) |
 | `spire-server` | SPIRE | An agent DaemonSet on every node, and the OIDC discovery provider for `oidc.mattjarrett.dev`. The chart also creates `spire-system`, which stays empty |
 | `apollo-operator-test`, `apollo-operator-prod` | Apollo operator | One each |
 | `trivy-system` | Trivy operator | |
