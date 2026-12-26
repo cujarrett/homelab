@@ -50,7 +50,7 @@ Kyverno is a policy engine. It checks each object before the cluster accepts it 
 | Encryption | Public TLS, the mesh and SSH use a post-quantum key exchange | [Post-Quantum](./post-quantum.md) |
 | Dependencies | Renovate merges updates after a 7-day wait. An exploited or critical CVE on a public image can skip it. An alert fires when a repo stays on an old base image | [Dependency updates](#dependency-updates) |
 | Nodes | unattended-upgrades installs Debian updates on node 1 daily. [proxmox-updates](../proxmox/proxmox-updates) installs Proxmox updates after 7 days, or the same day when a Proxmox security advisory names the fix. It restarts VMs or node 1 when an update needs it, in the [maintenance window](./cluster.md#maintenance-window). Discord hears when either job stops or a reboot is overdue. Talos and Kubernetes updates need a person to merge. Discord hears about a Talos or Kubernetes update when its 7-day wait ends and its PR opens. Talos VMs patch through [Talos upgrades](./runbooks/upgrades.md) | [node-updates-metrics](../proxmox/node-updates-metrics) |
-| Scanning | Trivy scans every running image for CVEs | [trivy-operator](../cluster/argocd/trivy-operator.yaml) |
+| Scanning | Trivy scans every running image for CVEs | [trivy-operator](../fleet-hub/trivy-operator-clusters.yaml) |
 | Alerts | Discord hears when a site answers a scanner probe, an exploited CVE runs, or an image goes unscanned | [Probe alerts](../cluster/monitoring/lokirule-security.yaml), [CVE alerts](../cluster/monitoring/prometheusrule-security.yaml) |
 
 # Dependency updates
@@ -94,4 +94,4 @@ These sources show whether a fixed version exists.
 | [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | Whether someone is already exploiting it |
 | Upstream release notes | Third-party images and charts pinned in this repo |
 
-A major version still waits for a person, even when it carries a fix. A CVE in code that never runs goes on the ignore list in [trivy-operator.yaml](../cluster/argocd/trivy-operator.yaml). Each entry says why the code never runs and sets a date for a fresh look.
+A major version still waits for a person, even when it carries a fix. A CVE in code that never runs goes on the ignore list in [trivy-operator-clusters.yaml](../fleet-hub/trivy-operator-clusters.yaml). Each entry says why the code never runs and sets a date for a fresh look.

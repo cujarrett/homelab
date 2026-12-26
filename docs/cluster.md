@@ -122,7 +122,7 @@ Cluster tools:
 | `kyverno` | Kyverno | Admission, background, cleanup and reports controllers. Enforces workspace and namespace rules. Sent from fleet-hub by [fleet-hub/kyverno.yaml](../fleet-hub/kyverno.yaml) |
 | `spire-server` | SPIRE | An agent DaemonSet on every node, and the OIDC discovery provider for `oidc.mattjarrett.dev`. The chart also creates `spire-system`, which stays empty |
 | `apollo-operator-test`, `apollo-operator-prod` | Apollo operator | One each |
-| `trivy-system` | Trivy operator | |
+| `trivy-system` | Trivy operator | Sent from fleet-hub by [fleet-hub/trivy-operator-clusters.yaml](../fleet-hub/trivy-operator-clusters.yaml) |
 | `kargo` | Kargo | UI at `kargo.local.lab`. The chart also creates `kargo-system-resources` and `kargo-shared-resources` |
 | `kargo-storefront` | Kargo project | Promotes storefront subgraph images from `graph-test` to `graph-prod` |
 | `argo-rollouts` | Argo Rollouts controller | Runs only the AnalysisRuns Kargo creates |
