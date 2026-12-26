@@ -36,6 +36,7 @@ Every dashboard and kiosk page uses these exact values.
 Purple is out of the identity colors. Next to blue it reads as the same color, and colorblind readers see no difference at all.
 These three and white are the only non-health colors that stay apart from each other and from lime, amber and red.
 A fifth thing shares a color with its kind, such as three workers in cyan with a gap between them and a label on each.
+One exception: violet `#7b2fff` is prod-a on the two node and cluster charts. Those charts have no blue, and magenta already means pods.
 
 Avoid `palette-classic`, because it hands out greens, yellows and reds. Show a top-N list as a table with one row and one small trend line each, because many lines on one chart can't be told apart. A status series (2xx/3xx/4xx/5xx) can use lime, amber and red.
 
