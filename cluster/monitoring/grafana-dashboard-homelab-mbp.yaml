@@ -58,28 +58,14 @@ data:
       "templating": {
         "list": [
           {
-            "name": "vm",
-            "type": "query",
-            "label": "VM",
+            "name": "pod_state",
+            "type": "constant",
             "hide": 2,
-            "includeAll": true,
-            "multi": true,
-            "datasource": {
-              "type": "prometheus",
-              "uid": "prometheus"
-            },
+            "query": "min by (job,namespace,pod)( {__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Running\"} * 3 == 3 or {__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Pending\"} * 2 == 2 or {__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Failed\"} == 1 or (max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_status_ready\",condition=\"false\"}) * on(job,namespace,pod) group_left() ({__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Running\"} == 1)) * 2 == 2 or max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_container_status_waiting_reason\",reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"}) == 1)",
             "current": {
-              "text": "All",
-              "value": "$__all"
-            },
-            "query": {
-              "query": "query_result(count by(node)(last_over_time(kube_node_info[1h]) or last_over_time(up{job=\"fleet-hub\"}[1h])))",
-              "refId": "vm"
-            },
-            "definition": "query_result(count by(node)(last_over_time(kube_node_info[1h]) or last_over_time(up{job=\"fleet-hub\"}[1h])))",
-            "regex": "/node=\"(?<value>(?:workloads-)?(?<text>[^\"]+))\"/",
-            "refresh": 2,
-            "sort": 1
+              "text": "min by (job,namespace,pod)( {__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Running\"} * 3 == 3 or {__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Pending\"} * 2 == 2 or {__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Failed\"} == 1 or (max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_status_ready\",condition=\"false\"}) * on(job,namespace,pod) group_left() ({__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Running\"} == 1)) * 2 == 2 or max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_container_status_waiting_reason\",reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"}) == 1)",
+              "value": "min by (job,namespace,pod)( {__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Running\"} * 3 == 3 or {__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Pending\"} * 2 == 2 or {__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Failed\"} == 1 or (max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_status_ready\",condition=\"false\"}) * on(job,namespace,pod) group_left() ({__name__=~\"(fleet_hub_)?kube_pod_status_phase\",phase=\"Running\"} == 1)) * 2 == 2 or max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_container_status_waiting_reason\",reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"}) == 1)"
+            }
           },
           {
             "name": "area",
@@ -470,7 +456,7 @@ data:
         {
           "id": 39,
           "type": "row",
-          "title": "Node, cluster and VMs",
+          "title": "VMs and their pods",
           "collapsed": false,
           "gridPos": {
             "x": 0,
@@ -481,19 +467,143 @@ data:
           "panels": []
         },
         {
+          "id": 3,
           "type": "canvas",
           "title": "",
-          "description": "The node, the clusters on it, and the VMs in each cluster. An arrow turns red when a VM is not ready, and gray when there is no reading. A cluster arrow turns red when any of its VMs is not ready.",
           "transparent": true,
           "gridPos": {
             "x": 0,
             "y": 6,
-            "w": 7,
+            "w": 5,
             "h": 10
           },
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
+          "targets": [
+            {
+              "refId": "A",
+              "instant": true,
+              "legendFormat": "Running",
+              "expr": "count(($pod_state) == 3) or vector(0)"
+            },
+            {
+              "refId": "B",
+              "instant": true,
+              "legendFormat": "Starting",
+              "expr": "count(($pod_state) == 2) or vector(0)"
+            },
+            {
+              "refId": "C",
+              "instant": true,
+              "legendFormat": "Failed",
+              "expr": "count(($pod_state) == 1) or vector(0)"
+            },
+            {
+              "refId": "D",
+              "instant": true,
+              "legendFormat": "Restarts",
+              "expr": "round(sum(increase({__name__=~\"(fleet_hub_)?kube_pod_container_status_restarts_total\"}[1h]))) or vector(0)"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#f2f2ec"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Starting"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#5b6678",
+                          "value": null
+                        },
+                        {
+                          "color": "#ffb300",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "thresholds"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Failed"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#5b6678",
+                          "value": null
+                        },
+                        {
+                          "color": "#ff3b4a",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "thresholds"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Restarts"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#5b6678",
+                          "value": null
+                        },
+                        {
+                          "color": "#ffb300",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "thresholds"
+                    }
+                  }
+                ]
+              }
+            ]
           },
           "options": {
             "inlineEditing": false,
@@ -503,301 +613,748 @@ data:
             "root": {
               "type": "frame",
               "name": "root",
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
               "elements": [
                 {
-                  "type": "icon",
-                  "name": "node",
-                  "config": {
-                    "path": {
-                      "mode": "fixed",
-                      "fixed": "img/icons/unicons/server.svg"
-                    },
-                    "fill": {
-                      "fixed": "#4a82ff"
-                    }
-                  },
-                  "placement": {
-                    "left": 4.65,
-                    "top": 166.0,
-                    "right": 86.05,
-                    "height": 40
-                  },
-                  "connections": [
-                    {
-                      "source": {
-                        "x": 1.15,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "targetName": "fleet-hub cluster arrow",
-                      "color": {
-                        "field": "ready fleet-hub-control-plane-1",
-                        "fixed": "#5b6678"
-                      },
-                      "size": {
-                        "fixed": 2,
-                        "min": 1,
-                        "max": 10
-                      },
-                      "path": "straight",
-                      "lineStyle": {
-                        "style": "dashed",
-                        "animate": true
-                      },
-                      "direction": {
-                        "mode": "fixed",
-                        "fixed": "forward"
-                      }
-                    },
-                    {
-                      "source": {
-                        "x": 1.15,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "targetName": "cluster arrow",
-                      "color": {
-                        "field": "ready cluster",
-                        "fixed": "#5b6678"
-                      },
-                      "size": {
-                        "fixed": 2,
-                        "min": 1,
-                        "max": 10
-                      },
-                      "path": "straight",
-                      "lineStyle": {
-                        "style": "dashed",
-                        "animate": true
-                      },
-                      "direction": {
-                        "mode": "fixed",
-                        "fixed": "forward"
-                      }
-                    }
-                  ],
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  }
-                },
-                {
-                  "type": "text",
-                  "name": "node name",
+                  "type": "rectangle",
+                  "name": "card0",
                   "config": {
                     "text": {
                       "mode": "fixed",
-                      "fixed": "node-1"
+                      "fixed": ""
                     },
                     "color": {
                       "fixed": "#f2f2ec"
                     },
-                    "size": 16,
-                    "align": "center",
+                    "size": 12,
+                    "align": "left",
                     "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#141a24"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 18
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
                   },
                   "placement": {
                     "left": 0.0,
-                    "top": 206.0,
-                    "right": 81.4,
-                    "height": 24
+                    "right": 52.846,
+                    "top": 58.9,
+                    "height": 147.1
                   },
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  }
-                },
-                {
-                  "type": "icon",
-                  "name": "cluster",
-                  "config": {
-                    "path": {
-                      "mode": "fixed",
-                      "fixed": "img/icons/unicons/layer-group.svg"
-                    },
-                    "fill": {
-                      "fixed": "#f2f2ec"
-                    }
-                  },
-                  "placement": {
-                    "left": 33.49,
-                    "top": 204.0,
-                    "right": 57.21,
-                    "height": 40
-                  },
-                  "connections": [
-                    {
-                      "source": {
-                        "x": 1.15,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "targetName": "control plane arrow",
-                      "color": {
-                        "field": "ready workloads-prod-a-control-plane-1",
-                        "fixed": "#5b6678"
-                      },
-                      "size": {
-                        "fixed": 2,
-                        "min": 1,
-                        "max": 10
-                      },
-                      "path": "straight",
-                      "lineStyle": {
-                        "style": "dashed",
-                        "animate": true
-                      },
-                      "direction": {
-                        "mode": "fixed",
-                        "fixed": "forward"
-                      }
-                    },
-                    {
-                      "source": {
-                        "x": 1.15,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "targetName": "worker 1 arrow",
-                      "color": {
-                        "field": "ready workloads-prod-a-worker-1",
-                        "fixed": "#5b6678"
-                      },
-                      "size": {
-                        "fixed": 2,
-                        "min": 1,
-                        "max": 10
-                      },
-                      "path": "straight",
-                      "lineStyle": {
-                        "style": "dashed",
-                        "animate": true
-                      },
-                      "direction": {
-                        "mode": "fixed",
-                        "fixed": "forward"
-                      }
-                    },
-                    {
-                      "source": {
-                        "x": 1.15,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "targetName": "worker 2 arrow",
-                      "color": {
-                        "field": "ready workloads-prod-a-worker-2",
-                        "fixed": "#5b6678"
-                      },
-                      "size": {
-                        "fixed": 2,
-                        "min": 1,
-                        "max": 10
-                      },
-                      "path": "straight",
-                      "lineStyle": {
-                        "style": "dashed",
-                        "animate": true
-                      },
-                      "direction": {
-                        "mode": "fixed",
-                        "fixed": "forward"
-                      }
-                    },
-                    {
-                      "source": {
-                        "x": 1.15,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "targetName": "worker 3 arrow",
-                      "color": {
-                        "field": "ready workloads-prod-a-worker-3",
-                        "fixed": "#5b6678"
-                      },
-                      "size": {
-                        "fixed": 2,
-                        "min": 1,
-                        "max": 10
-                      },
-                      "path": "straight",
-                      "lineStyle": {
-                        "style": "dashed",
-                        "animate": true
-                      },
-                      "direction": {
-                        "mode": "fixed",
-                        "fixed": "forward"
-                      }
-                    }
-                  ],
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  }
+                  "links": []
                 },
                 {
                   "type": "rectangle",
-                  "name": "cluster arrow",
-                  "config": {},
-                  "placement": {
-                    "left": 30.7,
-                    "top": 222,
-                    "right": 68.37,
-                    "height": 4
-                  },
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  }
-                },
-                {
-                  "type": "text",
-                  "name": "cluster name",
+                  "name": "bar0",
                   "config": {
                     "text": {
                       "mode": "fixed",
-                      "fixed": "prod-a"
+                      "fixed": ""
                     },
                     "color": {
                       "fixed": "#f2f2ec"
                     },
-                    "size": 14,
-                    "align": "center",
+                    "size": 12,
+                    "align": "left",
                     "valign": "middle"
                   },
-                  "placement": {
-                    "left": 26.05,
-                    "top": 244.0,
-                    "right": 49.77,
-                    "height": 24
+                  "background": {
+                    "color": {
+                      "fixed": "#ff2ec4"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
                   },
                   "constraint": {
                     "horizontal": "scale",
                     "vertical": "top"
-                  }
+                  },
+                  "placement": {
+                    "left": 5.691,
+                    "right": 82.114,
+                    "top": 74.1,
+                    "height": 5.4
+                  },
+                  "links": []
                 },
                 {
                   "type": "text",
-                  "name": "control plane",
+                  "name": "t0",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Pods running"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "top"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 5.691,
+                    "right": 55.285,
+                    "top": 87.2,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "v0",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Running",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 50,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 4.878,
+                    "right": 54.472,
+                    "top": 130.8,
+                    "height": 67.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "card1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#141a24"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 18
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 50.407,
+                    "right": 2.439,
+                    "top": 58.9,
+                    "height": 147.1
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "bar1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#ffb300"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 56.098,
+                    "right": 31.707,
+                    "top": 74.1,
+                    "height": 5.4
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "t1",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Pods starting"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "top"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 56.098,
+                    "right": 4.878,
+                    "top": 87.2,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "v1",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Starting",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec",
+                      "field": "Starting"
+                    },
+                    "size": 50,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 55.285,
+                    "right": 4.065,
+                    "top": 130.8,
+                    "height": 67.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "card2",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#141a24"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 18
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 0.0,
+                    "right": 52.846,
+                    "top": 216.9,
+                    "height": 147.1
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "bar2",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#ff3b4a"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 5.691,
+                    "right": 82.114,
+                    "top": 232.1,
+                    "height": 5.4
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "t2",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Pods failed"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "top"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 5.691,
+                    "right": 55.285,
+                    "top": 245.2,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "v2",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Failed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec",
+                      "field": "Failed"
+                    },
+                    "size": 50,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 4.878,
+                    "right": 54.472,
+                    "top": 288.8,
+                    "height": 67.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "card3",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#141a24"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 18
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 50.407,
+                    "right": 2.439,
+                    "top": 216.9,
+                    "height": 147.1
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "bar3",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 12,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#ff2ec4"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 3
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 56.098,
+                    "right": 31.707,
+                    "top": 232.1,
+                    "height": 5.4
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "t3",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Restarts in the last hour"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 14,
+                    "align": "left",
+                    "valign": "top"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 56.098,
+                    "right": 4.878,
+                    "top": 245.2,
+                    "height": 43.6
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "v3",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "Restarts",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec",
+                      "field": "Restarts"
+                    },
+                    "size": 50,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 55.285,
+                    "right": 4.065,
+                    "top": 288.8,
+                    "height": 67.6
+                  },
+                  "links": []
+                }
+              ]
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "id": 40,
+          "type": "canvas",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 5,
+            "y": 6,
+            "w": 19,
+            "h": 2
+          },
+          "targets": [
+            {
+              "refId": "B",
+              "instant": true,
+              "legendFormat": "{{node}}",
+              "expr": "count by (node)(($pod_state) * on(job,namespace,pod) group_left(node) max by (job,namespace,pod,node)({__name__=~\"(fleet_hub_)?kube_pod_info\"}))"
+            },
+            {
+              "refId": "C",
+              "instant": true,
+              "legendFormat": "limit {{node}}",
+              "expr": "max by (node)(kube_node_status_allocatable{resource=\"pods\"})"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "^(workloads|fleet-hub).*"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "none"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "^limit .*"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "prefix:of "
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "inlineEditing": false,
+            "showAdvancedTypes": true,
+            "panZoom": false,
+            "infinitePan": false,
+            "root": {
+              "type": "frame",
+              "name": "root",
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "elements": [
+                {
+                  "type": "text",
+                  "name": "label0",
                   "config": {
                     "text": {
                       "mode": "fixed",
@@ -806,121 +1363,77 @@ data:
                     "color": {
                       "fixed": "#f2f2ec"
                     },
-                    "size": 18,
+                    "size": 15,
                     "align": "left",
                     "valign": "middle"
                   },
-                  "placement": {
-                    "left": 60.47,
-                    "top": 76,
-                    "right": 0.0,
-                    "height": 24
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
                   },
                   "constraint": {
                     "horizontal": "scale",
                     "vertical": "top"
-                  }
+                  },
+                  "placement": {
+                    "left": 16.339,
+                    "right": 63.658,
+                    "top": 39,
+                    "height": 24
+                  },
+                  "links": []
                 },
                 {
                   "type": "metric-value",
-                  "name": "control plane pods",
+                  "name": "count0",
                   "config": {
                     "text": {
                       "mode": "field",
-                      "field": "pods workloads-prod-a-control-plane-1",
+                      "field": "workloads-prod-a-control-plane-1",
                       "fixed": ""
-                    },
-                    "color": {
-                      "field": "pods workloads-prod-a-control-plane-1",
-                      "fixed": "#f2f2ec"
-                    },
-                    "size": 14,
-                    "align": "left",
-                    "valign": "middle"
-                  },
-                  "placement": {
-                    "left": 60.47,
-                    "top": 99,
-                    "right": 0.0,
-                    "height": 20
-                  },
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  }
-                },
-                {
-                  "type": "text",
-                  "name": "control plane uptime label",
-                  "config": {
-                    "text": {
-                      "mode": "fixed",
-                      "fixed": "uptime"
                     },
                     "color": {
                       "fixed": "#8a97ab"
                     },
-                    "size": 13,
-                    "align": "left",
+                    "size": 16,
+                    "align": "right",
                     "valign": "middle"
                   },
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  },
-                  "placement": {
-                    "left": 60.47,
-                    "top": 119,
-                    "right": 25.12,
-                    "height": 20
-                  }
-                },
-                {
-                  "type": "metric-value",
-                  "name": "control plane uptime",
-                  "config": {
-                    "text": {
-                      "mode": "field",
-                      "field": "uptime workloads-prod-a-control-plane-1",
-                      "fixed": ""
-                    },
+                  "background": {
                     "color": {
-                      "field": "uptime workloads-prod-a-control-plane-1",
-                      "fixed": "#f2f2ec"
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
                     },
-                    "size": 14,
-                    "align": "left",
-                    "valign": "middle"
-                  },
-                  "placement": {
-                    "left": 74.88,
-                    "top": 119,
-                    "right": 0.0,
-                    "height": 20
+                    "width": 0,
+                    "radius": 0
                   },
                   "constraint": {
                     "horizontal": "scale",
                     "vertical": "top"
-                  }
-                },
-                {
-                  "type": "rectangle",
-                  "name": "control plane arrow",
-                  "config": {},
-                  "placement": {
-                    "left": 57.67,
-                    "top": 107,
-                    "right": 41.4,
-                    "height": 4
                   },
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  }
+                  "placement": {
+                    "left": 16.339,
+                    "right": 64.974,
+                    "top": 39,
+                    "height": 24
+                  },
+                  "links": []
                 },
                 {
                   "type": "text",
-                  "name": "worker 1",
+                  "name": "label1",
                   "config": {
                     "text": {
                       "mode": "fixed",
@@ -929,121 +1442,77 @@ data:
                     "color": {
                       "fixed": "#f2f2ec"
                     },
-                    "size": 18,
+                    "size": 15,
                     "align": "left",
                     "valign": "middle"
                   },
-                  "placement": {
-                    "left": 60.47,
-                    "top": 152,
-                    "right": 0.0,
-                    "height": 24
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
                   },
                   "constraint": {
                     "horizontal": "scale",
                     "vertical": "top"
-                  }
+                  },
+                  "placement": {
+                    "left": 37.392,
+                    "right": 42.605,
+                    "top": 39,
+                    "height": 24
+                  },
+                  "links": []
                 },
                 {
                   "type": "metric-value",
-                  "name": "worker 1 pods",
+                  "name": "count1",
                   "config": {
                     "text": {
                       "mode": "field",
-                      "field": "pods workloads-prod-a-worker-1",
+                      "field": "workloads-prod-a-worker-1",
                       "fixed": ""
-                    },
-                    "color": {
-                      "field": "pods workloads-prod-a-worker-1",
-                      "fixed": "#f2f2ec"
-                    },
-                    "size": 14,
-                    "align": "left",
-                    "valign": "middle"
-                  },
-                  "placement": {
-                    "left": 60.47,
-                    "top": 175,
-                    "right": 0.0,
-                    "height": 20
-                  },
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  }
-                },
-                {
-                  "type": "text",
-                  "name": "worker 1 uptime label",
-                  "config": {
-                    "text": {
-                      "mode": "fixed",
-                      "fixed": "uptime"
                     },
                     "color": {
                       "fixed": "#8a97ab"
                     },
-                    "size": 13,
-                    "align": "left",
+                    "size": 16,
+                    "align": "right",
                     "valign": "middle"
                   },
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  },
-                  "placement": {
-                    "left": 60.47,
-                    "top": 195,
-                    "right": 25.12,
-                    "height": 20
-                  }
-                },
-                {
-                  "type": "metric-value",
-                  "name": "worker 1 uptime",
-                  "config": {
-                    "text": {
-                      "mode": "field",
-                      "field": "uptime workloads-prod-a-worker-1",
-                      "fixed": ""
-                    },
+                  "background": {
                     "color": {
-                      "field": "uptime workloads-prod-a-worker-1",
-                      "fixed": "#f2f2ec"
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
                     },
-                    "size": 14,
-                    "align": "left",
-                    "valign": "middle"
-                  },
-                  "placement": {
-                    "left": 74.88,
-                    "top": 195,
-                    "right": 0.0,
-                    "height": 20
+                    "width": 0,
+                    "radius": 0
                   },
                   "constraint": {
                     "horizontal": "scale",
                     "vertical": "top"
-                  }
-                },
-                {
-                  "type": "rectangle",
-                  "name": "worker 1 arrow",
-                  "config": {},
-                  "placement": {
-                    "left": 57.67,
-                    "top": 183,
-                    "right": 41.4,
-                    "height": 4
                   },
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  }
+                  "placement": {
+                    "left": 37.392,
+                    "right": 49.184,
+                    "top": 39,
+                    "height": 24
+                  },
+                  "links": []
                 },
                 {
                   "type": "text",
-                  "name": "worker 2",
+                  "name": "label2",
                   "config": {
                     "text": {
                       "mode": "fixed",
@@ -1052,121 +1521,77 @@ data:
                     "color": {
                       "fixed": "#f2f2ec"
                     },
-                    "size": 18,
+                    "size": 15,
                     "align": "left",
                     "valign": "middle"
                   },
-                  "placement": {
-                    "left": 60.47,
-                    "top": 228,
-                    "right": 0.0,
-                    "height": 24
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
                   },
                   "constraint": {
                     "horizontal": "scale",
                     "vertical": "top"
-                  }
+                  },
+                  "placement": {
+                    "left": 58.445,
+                    "right": 21.553,
+                    "top": 39,
+                    "height": 24
+                  },
+                  "links": []
                 },
                 {
                   "type": "metric-value",
-                  "name": "worker 2 pods",
+                  "name": "count2",
                   "config": {
                     "text": {
                       "mode": "field",
-                      "field": "pods workloads-prod-a-worker-2",
+                      "field": "workloads-prod-a-worker-2",
                       "fixed": ""
-                    },
-                    "color": {
-                      "field": "pods workloads-prod-a-worker-2",
-                      "fixed": "#f2f2ec"
-                    },
-                    "size": 14,
-                    "align": "left",
-                    "valign": "middle"
-                  },
-                  "placement": {
-                    "left": 60.47,
-                    "top": 251,
-                    "right": 0.0,
-                    "height": 20
-                  },
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  }
-                },
-                {
-                  "type": "text",
-                  "name": "worker 2 uptime label",
-                  "config": {
-                    "text": {
-                      "mode": "fixed",
-                      "fixed": "uptime"
                     },
                     "color": {
                       "fixed": "#8a97ab"
                     },
-                    "size": 13,
-                    "align": "left",
+                    "size": 16,
+                    "align": "right",
                     "valign": "middle"
                   },
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  },
-                  "placement": {
-                    "left": 60.47,
-                    "top": 271,
-                    "right": 25.12,
-                    "height": 20
-                  }
-                },
-                {
-                  "type": "metric-value",
-                  "name": "worker 2 uptime",
-                  "config": {
-                    "text": {
-                      "mode": "field",
-                      "field": "uptime workloads-prod-a-worker-2",
-                      "fixed": ""
-                    },
+                  "background": {
                     "color": {
-                      "field": "uptime workloads-prod-a-worker-2",
-                      "fixed": "#f2f2ec"
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
                     },
-                    "size": 14,
-                    "align": "left",
-                    "valign": "middle"
-                  },
-                  "placement": {
-                    "left": 74.88,
-                    "top": 271,
-                    "right": 0.0,
-                    "height": 20
+                    "width": 0,
+                    "radius": 0
                   },
                   "constraint": {
                     "horizontal": "scale",
                     "vertical": "top"
-                  }
-                },
-                {
-                  "type": "rectangle",
-                  "name": "worker 2 arrow",
-                  "config": {},
-                  "placement": {
-                    "left": 57.67,
-                    "top": 259,
-                    "right": 41.4,
-                    "height": 4
                   },
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  }
+                  "placement": {
+                    "left": 58.445,
+                    "right": 28.132,
+                    "top": 39,
+                    "height": 24
+                  },
+                  "links": []
                 },
                 {
                   "type": "text",
-                  "name": "worker 3",
+                  "name": "label3",
                   "config": {
                     "text": {
                       "mode": "fixed",
@@ -1175,121 +1600,197 @@ data:
                     "color": {
                       "fixed": "#f2f2ec"
                     },
-                    "size": 18,
+                    "size": 15,
                     "align": "left",
                     "valign": "middle"
                   },
-                  "placement": {
-                    "left": 60.47,
-                    "top": 304,
-                    "right": 0.0,
-                    "height": 24
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
                   },
                   "constraint": {
                     "horizontal": "scale",
                     "vertical": "top"
-                  }
+                  },
+                  "placement": {
+                    "left": 79.497,
+                    "right": 0.5,
+                    "top": 39,
+                    "height": 24
+                  },
+                  "links": []
                 },
                 {
                   "type": "metric-value",
-                  "name": "worker 3 pods",
+                  "name": "count3",
                   "config": {
                     "text": {
                       "mode": "field",
-                      "field": "pods workloads-prod-a-worker-3",
+                      "field": "workloads-prod-a-worker-3",
                       "fixed": ""
-                    },
-                    "color": {
-                      "field": "pods workloads-prod-a-worker-3",
-                      "fixed": "#f2f2ec"
-                    },
-                    "size": 14,
-                    "align": "left",
-                    "valign": "middle"
-                  },
-                  "placement": {
-                    "left": 60.47,
-                    "top": 327,
-                    "right": 0.0,
-                    "height": 20
-                  },
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  }
-                },
-                {
-                  "type": "text",
-                  "name": "worker 3 uptime label",
-                  "config": {
-                    "text": {
-                      "mode": "fixed",
-                      "fixed": "uptime"
                     },
                     "color": {
                       "fixed": "#8a97ab"
                     },
-                    "size": 13,
-                    "align": "left",
+                    "size": 16,
+                    "align": "right",
                     "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
                   },
                   "constraint": {
                     "horizontal": "scale",
                     "vertical": "top"
                   },
                   "placement": {
-                    "left": 60.47,
-                    "top": 347,
-                    "right": 25.12,
-                    "height": 20
-                  }
+                    "left": 79.497,
+                    "right": 7.079,
+                    "top": 39,
+                    "height": 24
+                  },
+                  "links": []
                 },
                 {
                   "type": "metric-value",
-                  "name": "worker 3 uptime",
+                  "name": "limit1",
                   "config": {
                     "text": {
                       "mode": "field",
-                      "field": "uptime workloads-prod-a-worker-3",
+                      "field": "limit workloads-prod-a-worker-1",
                       "fixed": ""
                     },
                     "color": {
-                      "field": "uptime workloads-prod-a-worker-3",
-                      "fixed": "#f2f2ec"
+                      "fixed": "#8a97ab"
                     },
-                    "size": 14,
+                    "size": 16,
                     "align": "left",
                     "valign": "middle"
                   },
-                  "placement": {
-                    "left": 74.88,
-                    "top": 347,
-                    "right": 0.0,
-                    "height": 20
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
                   },
                   "constraint": {
                     "horizontal": "scale",
                     "vertical": "top"
-                  }
+                  },
+                  "placement": {
+                    "left": 51.603,
+                    "right": 42.605,
+                    "top": 39,
+                    "height": 24
+                  },
+                  "links": []
                 },
                 {
-                  "type": "rectangle",
-                  "name": "worker 3 arrow",
-                  "config": {},
-                  "placement": {
-                    "left": 57.67,
-                    "top": 335,
-                    "right": 41.4,
-                    "height": 4
+                  "type": "metric-value",
+                  "name": "limit2",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "limit workloads-prod-a-worker-2",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 16,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
                   },
                   "constraint": {
                     "horizontal": "scale",
                     "vertical": "top"
-                  }
+                  },
+                  "placement": {
+                    "left": 72.655,
+                    "right": 21.553,
+                    "top": 39,
+                    "height": 24
+                  },
+                  "links": []
+                },
+                {
+                  "type": "metric-value",
+                  "name": "limit3",
+                  "config": {
+                    "text": {
+                      "mode": "field",
+                      "field": "limit workloads-prod-a-worker-3",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 16,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 93.708,
+                    "right": 0.5,
+                    "top": 39,
+                    "height": 24
+                  },
+                  "links": []
                 },
                 {
                   "type": "text",
-                  "name": "fleet-hub control plane",
+                  "name": "label hub",
                   "config": {
                     "text": {
                       "mode": "fixed",
@@ -1298,190 +1799,77 @@ data:
                     "color": {
                       "fixed": "#f2f2ec"
                     },
-                    "size": 18,
+                    "size": 15,
                     "align": "left",
                     "valign": "middle"
                   },
-                  "placement": {
-                    "left": 60.47,
-                    "top": 0,
-                    "right": 0.0,
-                    "height": 24
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
                   },
                   "constraint": {
                     "horizontal": "scale",
                     "vertical": "top"
-                  }
+                  },
+                  "placement": {
+                    "left": 0.55,
+                    "right": 84.711,
+                    "top": 39,
+                    "height": 24
+                  },
+                  "links": []
                 },
                 {
                   "type": "metric-value",
-                  "name": "fleet-hub control plane pods",
+                  "name": "count hub",
                   "config": {
                     "text": {
                       "mode": "field",
-                      "field": "pods fleet-hub-control-plane-1",
+                      "field": "fleet-hub-control-plane-1",
                       "fixed": ""
-                    },
-                    "color": {
-                      "field": "pods fleet-hub-control-plane-1",
-                      "fixed": "#f2f2ec"
-                    },
-                    "size": 14,
-                    "align": "left",
-                    "valign": "middle"
-                  },
-                  "placement": {
-                    "left": 60.47,
-                    "top": 23,
-                    "right": 0.0,
-                    "height": 20
-                  },
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  }
-                },
-                {
-                  "type": "text",
-                  "name": "fleet-hub control plane uptime label",
-                  "config": {
-                    "text": {
-                      "mode": "fixed",
-                      "fixed": "uptime"
                     },
                     "color": {
                       "fixed": "#8a97ab"
                     },
-                    "size": 13,
-                    "align": "left",
+                    "size": 16,
+                    "align": "right",
                     "valign": "middle"
                   },
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  },
-                  "placement": {
-                    "left": 60.47,
-                    "top": 43,
-                    "right": 25.12,
-                    "height": 20
-                  }
-                },
-                {
-                  "type": "metric-value",
-                  "name": "fleet-hub control plane uptime",
-                  "config": {
-                    "text": {
-                      "mode": "field",
-                      "field": "uptime fleet-hub-control-plane-1",
-                      "fixed": ""
-                    },
+                  "background": {
                     "color": {
-                      "field": "uptime fleet-hub-control-plane-1",
-                      "fixed": "#f2f2ec"
-                    },
-                    "size": 14,
-                    "align": "left",
-                    "valign": "middle"
-                  },
-                  "placement": {
-                    "left": 74.88,
-                    "top": 43,
-                    "right": 0.0,
-                    "height": 20
-                  },
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  }
-                },
-                {
-                  "type": "rectangle",
-                  "name": "fleet-hub control plane arrow",
-                  "config": {},
-                  "placement": {
-                    "left": 57.67,
-                    "top": 31,
-                    "right": 41.4,
-                    "height": 4
-                  },
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  }
-                },
-                {
-                  "type": "icon",
-                  "name": "fleet-hub cluster",
-                  "config": {
-                    "path": {
-                      "mode": "fixed",
-                      "fixed": "img/icons/unicons/layer-group.svg"
-                    },
-                    "fill": {
-                      "fixed": "#f2f2ec"
+                      "fixed": "transparent"
                     }
                   },
-                  "placement": {
-                    "left": 33.49,
-                    "top": 13,
-                    "right": 57.21,
-                    "height": 40
-                  },
-                  "connections": [
-                    {
-                      "source": {
-                        "x": 1.15,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "targetName": "fleet-hub control plane arrow",
-                      "color": {
-                        "field": "ready fleet-hub-control-plane-1",
-                        "fixed": "#5b6678"
-                      },
-                      "size": {
-                        "fixed": 2,
-                        "min": 1,
-                        "max": 10
-                      },
-                      "path": "straight",
-                      "lineStyle": {
-                        "style": "dashed",
-                        "animate": true
-                      },
-                      "direction": {
-                        "mode": "fixed",
-                        "fixed": "forward"
-                      }
-                    }
-                  ],
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "top"
-                  }
-                },
-                {
-                  "type": "rectangle",
-                  "name": "fleet-hub cluster arrow",
-                  "config": {},
-                  "placement": {
-                    "left": 30.7,
-                    "top": 31,
-                    "right": 68.37,
-                    "height": 4
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
                   },
                   "constraint": {
                     "horizontal": "scale",
                     "vertical": "top"
-                  }
+                  },
+                  "placement": {
+                    "left": 0.55,
+                    "right": 86.026,
+                    "top": 39,
+                    "height": 24
+                  },
+                  "links": []
                 },
                 {
                   "type": "text",
-                  "name": "fleet-hub cluster name",
+                  "name": "cluster fleet-hub",
                   "config": {
                     "text": {
                       "mode": "fixed",
@@ -1490,195 +1878,497 @@ data:
                     "color": {
                       "fixed": "#f2f2ec"
                     },
-                    "size": 14,
-                    "align": "center",
+                    "size": 18,
+                    "align": "left",
                     "valign": "middle"
                   },
-                  "placement": {
-                    "left": 26.05,
-                    "top": 53,
-                    "right": 49.77,
-                    "height": 24
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
                   },
                   "constraint": {
                     "horizontal": "scale",
                     "vertical": "top"
-                  }
+                  },
+                  "placement": {
+                    "left": 0.55,
+                    "right": 84.711,
+                    "top": 0,
+                    "height": 26
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "cluster line fleet-hub",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 18,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#5b6678"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 0.55,
+                    "right": 84.711,
+                    "top": 27,
+                    "height": 8
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "cluster prod-a",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "prod-a"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 18,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 16.339,
+                    "right": 0.5,
+                    "top": 0,
+                    "height": 26
+                  },
+                  "links": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "cluster line prod-a",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": ""
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 18,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "#5b6678"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 16.339,
+                    "right": 0.5,
+                    "top": 27,
+                    "height": 8
+                  },
+                  "links": []
                 }
               ]
             }
           },
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              }
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byRegexp",
-                  "options": "/^pods /"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: pods"
-                  },
-                  {
-                    "id": "thresholds",
-                    "value": {
-                      "mode": "absolute",
-                      "steps": [
-                        {
-                          "color": "#ff2ec4",
-                          "value": null
-                        },
-                        {
-                          "color": "#ffb300",
-                          "value": 90
-                        },
-                        {
-                          "color": "#ff3b4a",
-                          "value": 105
-                        }
-                      ]
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byRegexp",
-                  "options": "/^ready /"
-                },
-                "properties": [
-                  {
-                    "id": "thresholds",
-                    "value": {
-                      "mode": "absolute",
-                      "steps": [
-                        {
-                          "color": "#ff3b4a",
-                          "value": null
-                        },
-                        {
-                          "color": "#19e0e6",
-                          "value": 1
-                        }
-                      ]
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byRegexp",
-                  "options": "/^uptime /"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "s"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 1
-                  },
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "down",
-                            "index": 0
-                          },
-                          "0": {
-                            "text": "up",
-                            "index": 1
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "thresholds",
-                    "value": {
-                      "mode": "absolute",
-                      "steps": [
-                        {
-                          "color": "#ff3b4a",
-                          "value": null
-                        },
-                        {
-                          "color": "#8fff00",
-                          "value": 0
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "id": 47,
+          "type": "stat",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 5,
+            "y": 8,
+            "w": 3,
+            "h": 8
           },
           "targets": [
             {
               "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "expr": "sum by(node)(kubelet_running_pods) or 0 * max by(node)(last_over_time(kube_node_info[15m])) or count by(node)(fleet_hub_kube_pod_info * on(namespace,pod) group_left() (fleet_hub_kube_pod_status_phase{phase=\"Running\"} == 1)) or 0 * max by(node)(last_over_time(up{job=\"fleet-hub\"}[15m]))",
-              "legendFormat": "pods {{node}}",
               "instant": true,
-              "range": false
-            },
-            {
-              "refId": "B",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "expr": "max by(node)(kube_node_status_condition{condition=\"Ready\",status=\"true\"} or up{job=\"fleet-hub\"})",
-              "legendFormat": "ready {{node}}",
-              "instant": true,
-              "range": false
-            },
-            {
-              "refId": "C",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "expr": "min(max by(node)(kube_node_status_condition{condition=\"Ready\",status=\"true\"}))",
-              "legendFormat": "ready cluster",
-              "instant": true,
-              "range": false
-            },
-            {
-              "refId": "D",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "expr": "(time() - max by(nodename)(node_boot_time_seconds{job=~\"node-exporter|fleet-hub\"} * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=~\"node-exporter|fleet-hub\"})) and on(nodename) label_replace(max by(node)(kube_node_status_condition{condition=\"Ready\",status=\"true\"} or up{job=\"fleet-hub\"}), \"nodename\", \"$1\", \"node\", \"(.*)\") == 1) or on(nodename) label_replace(max by(node)(kube_node_status_condition{condition=\"Ready\",status=\"true\"} or up{job=\"fleet-hub\"}), \"nodename\", \"$1\", \"node\", \"(.*)\") - 1",
-              "legendFormat": "uptime {{nodename}}",
-              "instant": true,
-              "range": false
+              "format": "table",
+              "expr": "sort($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"fleet-hub-control-plane-1\"}) or topk(scalar(60 - count($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"fleet-hub-control-plane-1\"}))), {__name__=~\"(fleet_hub_)?kube_pod_info\",node!=\"fleet-hub-control-plane-1\"} * 0))"
             }
           ],
-          "id": 3
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#1b2330",
+                    "value": null
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 1
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 2
+                  },
+                  {
+                    "color": "#ff2ec4",
+                    "value": 3
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "background_solid",
+            "graphMode": "none",
+            "textMode": "none",
+            "orientation": "auto",
+            "reduceOptions": {
+              "values": true,
+              "limit": 60,
+              "calcs": [],
+              "fields": "/^Value$/"
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "One square per pod. Magenta is running, amber is starting, red is failed."
+        },
+        {
+          "id": 48,
+          "type": "stat",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 8,
+            "y": 8,
+            "w": 4,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "instant": true,
+              "format": "table",
+              "expr": "sort($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"workloads-prod-a-control-plane-1\"}) or topk(scalar(80 - count($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"workloads-prod-a-control-plane-1\"}))), {__name__=~\"(fleet_hub_)?kube_pod_info\",node!=\"workloads-prod-a-control-plane-1\"} * 0))"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#1b2330",
+                    "value": null
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 1
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 2
+                  },
+                  {
+                    "color": "#ff2ec4",
+                    "value": 3
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "background_solid",
+            "graphMode": "none",
+            "textMode": "none",
+            "orientation": "auto",
+            "reduceOptions": {
+              "values": true,
+              "limit": 80,
+              "calcs": [],
+              "fields": "/^Value$/"
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "One square per pod. Magenta is running, amber is starting, red is failed."
+        },
+        {
+          "id": 49,
+          "type": "stat",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 12,
+            "y": 8,
+            "w": 4,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "instant": true,
+              "format": "table",
+              "expr": "sort($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"workloads-prod-a-worker-1\"}) or topk(scalar(108 - count($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"workloads-prod-a-worker-1\"}))), {__name__=~\"(fleet_hub_)?kube_pod_info\",node!=\"workloads-prod-a-worker-1\"} * 0))"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#1b2330",
+                    "value": null
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 1
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 2
+                  },
+                  {
+                    "color": "#ff2ec4",
+                    "value": 3
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "background_solid",
+            "graphMode": "none",
+            "textMode": "none",
+            "orientation": "auto",
+            "reduceOptions": {
+              "values": true,
+              "limit": 108,
+              "calcs": [],
+              "fields": "/^Value$/"
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "One square per pod. Magenta is running, amber is starting, red is failed."
+        },
+        {
+          "id": 50,
+          "type": "stat",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 16,
+            "y": 8,
+            "w": 4,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "instant": true,
+              "format": "table",
+              "expr": "sort($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"workloads-prod-a-worker-2\"}) or topk(scalar(108 - count($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"workloads-prod-a-worker-2\"}))), {__name__=~\"(fleet_hub_)?kube_pod_info\",node!=\"workloads-prod-a-worker-2\"} * 0))"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#1b2330",
+                    "value": null
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 1
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 2
+                  },
+                  {
+                    "color": "#ff2ec4",
+                    "value": 3
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "background_solid",
+            "graphMode": "none",
+            "textMode": "none",
+            "orientation": "auto",
+            "reduceOptions": {
+              "values": true,
+              "limit": 108,
+              "calcs": [],
+              "fields": "/^Value$/"
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "One square per pod. Magenta is running, amber is starting, red is failed."
+        },
+        {
+          "id": 51,
+          "type": "stat",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 20,
+            "y": 8,
+            "w": 4,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "instant": true,
+              "format": "table",
+              "expr": "sort($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"workloads-prod-a-worker-3\"}) or topk(scalar(108 - count($pod_state * on(job,namespace,pod) group_left() max by (job,namespace,pod)({__name__=~\"(fleet_hub_)?kube_pod_info\",node=\"workloads-prod-a-worker-3\"}))), {__name__=~\"(fleet_hub_)?kube_pod_info\",node!=\"workloads-prod-a-worker-3\"} * 0))"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#1b2330",
+                    "value": null
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 1
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 2
+                  },
+                  {
+                    "color": "#ff2ec4",
+                    "value": 3
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "background_solid",
+            "graphMode": "none",
+            "textMode": "none",
+            "orientation": "auto",
+            "reduceOptions": {
+              "values": true,
+              "limit": 108,
+              "calcs": [],
+              "fields": "/^Value$/"
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "One square per pod. Magenta is running, amber is starting, red is failed."
         },
         {
           "type": "stat",
           "title": "",
           "transparent": true,
           "gridPos": {
-            "x": 7,
-            "y": 6,
-            "w": 17,
+            "x": 5,
+            "y": 16,
+            "w": 3,
             "h": 2
           },
           "datasource": {
@@ -1687,11 +2377,11 @@ data:
           },
           "options": {
             "colorMode": "value",
-            "graphMode": "area",
-            "justifyMode": "auto",
+            "graphMode": "none",
+            "justifyMode": "center",
             "textMode": "value_and_name",
             "orientation": "vertical",
-            "wideLayout": true,
+            "wideLayout": false,
             "reduceOptions": {
               "calcs": [
                 "lastNotNull"
@@ -1700,8 +2390,8 @@ data:
               "values": false
             },
             "text": {
-              "titleSize": 13,
-              "valueSize": 24
+              "titleSize": 12,
+              "valueSize": 20
             }
           },
           "fieldConfig": {
@@ -1809,10 +2499,10 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "100 * (1 - avg(rate(node_cpu_seconds_total{job=~\"node-exporter|fleet-hub\",mode=\"idle\"}[$__rate_interval]) * on(instance) group_left() max by(instance)(node_uname_info{job=~\"node-exporter|fleet-hub\",nodename=\"$vm\"}))) or vector(-1)",
-              "legendFormat": "$vm CPU",
-              "instant": false,
-              "range": true
+              "expr": "100 * (1 - avg(rate(node_cpu_seconds_total{job=~\"node-exporter|fleet-hub\",mode=\"idle\"}[$__rate_interval]) * on(instance) group_left() max by(instance)(node_uname_info{job=~\"node-exporter|fleet-hub\",nodename=\"fleet-hub-control-plane-1\"}))) or vector(-1)",
+              "legendFormat": "CPU",
+              "instant": true,
+              "range": false
             },
             {
               "refId": "B",
@@ -1820,10 +2510,10 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "100 * sum((1 - node_memory_MemAvailable_bytes{job=~\"node-exporter|fleet-hub\"} / node_memory_MemTotal_bytes{job=~\"node-exporter|fleet-hub\"}) * on(instance) group_left() max by(instance)(node_uname_info{job=~\"node-exporter|fleet-hub\",nodename=\"$vm\"})) or vector(-1)",
+              "expr": "100 * sum((1 - node_memory_MemAvailable_bytes{job=~\"node-exporter|fleet-hub\"} / node_memory_MemTotal_bytes{job=~\"node-exporter|fleet-hub\"}) * on(instance) group_left() max by(instance)(node_uname_info{job=~\"node-exporter|fleet-hub\",nodename=\"fleet-hub-control-plane-1\"})) or vector(-1)",
               "legendFormat": "Memory",
-              "instant": false,
-              "range": true
+              "instant": true,
+              "range": false
             },
             {
               "refId": "C",
@@ -1831,26 +2521,690 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "100 * sum((1 - max by(instance)(node_filesystem_avail_bytes{job=~\"node-exporter|fleet-hub\",mountpoint=\"/var\"}) / max by(instance)(node_filesystem_size_bytes{job=~\"node-exporter|fleet-hub\",mountpoint=\"/var\"})) * on(instance) group_left() max by(instance)(node_uname_info{job=~\"node-exporter|fleet-hub\",nodename=\"$vm\"})) or vector(-1)",
+              "expr": "100 * sum((1 - max by(instance)(node_filesystem_avail_bytes{job=~\"node-exporter|fleet-hub\",mountpoint=\"/var\"}) / max by(instance)(node_filesystem_size_bytes{job=~\"node-exporter|fleet-hub\",mountpoint=\"/var\"})) * on(instance) group_left() max by(instance)(node_uname_info{job=~\"node-exporter|fleet-hub\",nodename=\"fleet-hub-control-plane-1\"})) or vector(-1)",
               "legendFormat": "Disk",
-              "instant": false,
-              "range": true
+              "instant": true,
+              "range": false
             }
           ],
-          "repeat": "vm",
-          "repeatDirection": "v",
-          "id": 40,
-          "description": "A dash means there is no reading.",
-          "maxDataPoints": 180,
-          "transformations": [
-            {
-              "id": "renameByRegex",
-              "options": {
-                "regex": "^(?:workloads-prod-a-)?(fleet-hub|control|worker-\\d+).* CPU$",
-                "renamePattern": "$1 CPU"
-              }
+          "id": 52,
+          "description": "A dash means there is no reading."
+        },
+        {
+          "type": "stat",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 8,
+            "y": 16,
+            "w": 4,
+            "h": 2
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "textMode": "value_and_name",
+            "orientation": "vertical",
+            "wideLayout": false,
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "text": {
+              "titleSize": 12,
+              "valueSize": 20
             }
-          ]
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "–",
+              "unit": "percent",
+              "decimals": 0,
+              "min": 0,
+              "fieldMinMax": true,
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "-1": {
+                      "text": "–",
+                      "index": 0
+                    }
+                  }
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#19e0e6",
+                    "value": null
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 80
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 90
+                  }
+                ]
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Memory"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#4a82ff",
+                          "value": null
+                        },
+                        {
+                          "color": "#ffb300",
+                          "value": 80
+                        },
+                        {
+                          "color": "#ff3b4a",
+                          "value": 90
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Disk"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#f2f2ec",
+                          "value": null
+                        },
+                        {
+                          "color": "#ffb300",
+                          "value": 80
+                        },
+                        {
+                          "color": "#ff3b4a",
+                          "value": 90
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * (1 - avg(rate(node_cpu_seconds_total{job=~\"node-exporter|fleet-hub\",mode=\"idle\"}[$__rate_interval]) * on(instance) group_left() max by(instance)(node_uname_info{job=~\"node-exporter|fleet-hub\",nodename=\"workloads-prod-a-control-plane-1\"}))) or vector(-1)",
+              "legendFormat": "CPU",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * sum((1 - node_memory_MemAvailable_bytes{job=~\"node-exporter|fleet-hub\"} / node_memory_MemTotal_bytes{job=~\"node-exporter|fleet-hub\"}) * on(instance) group_left() max by(instance)(node_uname_info{job=~\"node-exporter|fleet-hub\",nodename=\"workloads-prod-a-control-plane-1\"})) or vector(-1)",
+              "legendFormat": "Memory",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * sum((1 - max by(instance)(node_filesystem_avail_bytes{job=~\"node-exporter|fleet-hub\",mountpoint=\"/var\"}) / max by(instance)(node_filesystem_size_bytes{job=~\"node-exporter|fleet-hub\",mountpoint=\"/var\"})) * on(instance) group_left() max by(instance)(node_uname_info{job=~\"node-exporter|fleet-hub\",nodename=\"workloads-prod-a-control-plane-1\"})) or vector(-1)",
+              "legendFormat": "Disk",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "id": 53,
+          "description": "A dash means there is no reading."
+        },
+        {
+          "type": "stat",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 12,
+            "y": 16,
+            "w": 4,
+            "h": 2
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "textMode": "value_and_name",
+            "orientation": "vertical",
+            "wideLayout": false,
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "text": {
+              "titleSize": 12,
+              "valueSize": 20
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "–",
+              "unit": "percent",
+              "decimals": 0,
+              "min": 0,
+              "fieldMinMax": true,
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "-1": {
+                      "text": "–",
+                      "index": 0
+                    }
+                  }
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#19e0e6",
+                    "value": null
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 80
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 90
+                  }
+                ]
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Memory"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#4a82ff",
+                          "value": null
+                        },
+                        {
+                          "color": "#ffb300",
+                          "value": 80
+                        },
+                        {
+                          "color": "#ff3b4a",
+                          "value": 90
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Disk"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#f2f2ec",
+                          "value": null
+                        },
+                        {
+                          "color": "#ffb300",
+                          "value": 80
+                        },
+                        {
+                          "color": "#ff3b4a",
+                          "value": 90
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * (1 - avg(rate(node_cpu_seconds_total{job=~\"node-exporter|fleet-hub\",mode=\"idle\"}[$__rate_interval]) * on(instance) group_left() max by(instance)(node_uname_info{job=~\"node-exporter|fleet-hub\",nodename=\"workloads-prod-a-worker-1\"}))) or vector(-1)",
+              "legendFormat": "CPU",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * sum((1 - node_memory_MemAvailable_bytes{job=~\"node-exporter|fleet-hub\"} / node_memory_MemTotal_bytes{job=~\"node-exporter|fleet-hub\"}) * on(instance) group_left() max by(instance)(node_uname_info{job=~\"node-exporter|fleet-hub\",nodename=\"workloads-prod-a-worker-1\"})) or vector(-1)",
+              "legendFormat": "Memory",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * sum((1 - max by(instance)(node_filesystem_avail_bytes{job=~\"node-exporter|fleet-hub\",mountpoint=\"/var\"}) / max by(instance)(node_filesystem_size_bytes{job=~\"node-exporter|fleet-hub\",mountpoint=\"/var\"})) * on(instance) group_left() max by(instance)(node_uname_info{job=~\"node-exporter|fleet-hub\",nodename=\"workloads-prod-a-worker-1\"})) or vector(-1)",
+              "legendFormat": "Disk",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "id": 54,
+          "description": "A dash means there is no reading."
+        },
+        {
+          "type": "stat",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 16,
+            "y": 16,
+            "w": 4,
+            "h": 2
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "textMode": "value_and_name",
+            "orientation": "vertical",
+            "wideLayout": false,
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "text": {
+              "titleSize": 12,
+              "valueSize": 20
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "–",
+              "unit": "percent",
+              "decimals": 0,
+              "min": 0,
+              "fieldMinMax": true,
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "-1": {
+                      "text": "–",
+                      "index": 0
+                    }
+                  }
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#19e0e6",
+                    "value": null
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 80
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 90
+                  }
+                ]
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Memory"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#4a82ff",
+                          "value": null
+                        },
+                        {
+                          "color": "#ffb300",
+                          "value": 80
+                        },
+                        {
+                          "color": "#ff3b4a",
+                          "value": 90
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Disk"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#f2f2ec",
+                          "value": null
+                        },
+                        {
+                          "color": "#ffb300",
+                          "value": 80
+                        },
+                        {
+                          "color": "#ff3b4a",
+                          "value": 90
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * (1 - avg(rate(node_cpu_seconds_total{job=~\"node-exporter|fleet-hub\",mode=\"idle\"}[$__rate_interval]) * on(instance) group_left() max by(instance)(node_uname_info{job=~\"node-exporter|fleet-hub\",nodename=\"workloads-prod-a-worker-2\"}))) or vector(-1)",
+              "legendFormat": "CPU",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * sum((1 - node_memory_MemAvailable_bytes{job=~\"node-exporter|fleet-hub\"} / node_memory_MemTotal_bytes{job=~\"node-exporter|fleet-hub\"}) * on(instance) group_left() max by(instance)(node_uname_info{job=~\"node-exporter|fleet-hub\",nodename=\"workloads-prod-a-worker-2\"})) or vector(-1)",
+              "legendFormat": "Memory",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * sum((1 - max by(instance)(node_filesystem_avail_bytes{job=~\"node-exporter|fleet-hub\",mountpoint=\"/var\"}) / max by(instance)(node_filesystem_size_bytes{job=~\"node-exporter|fleet-hub\",mountpoint=\"/var\"})) * on(instance) group_left() max by(instance)(node_uname_info{job=~\"node-exporter|fleet-hub\",nodename=\"workloads-prod-a-worker-2\"})) or vector(-1)",
+              "legendFormat": "Disk",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "id": 55,
+          "description": "A dash means there is no reading."
+        },
+        {
+          "type": "stat",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 20,
+            "y": 16,
+            "w": 4,
+            "h": 2
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "textMode": "value_and_name",
+            "orientation": "vertical",
+            "wideLayout": false,
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "text": {
+              "titleSize": 12,
+              "valueSize": 20
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "–",
+              "unit": "percent",
+              "decimals": 0,
+              "min": 0,
+              "fieldMinMax": true,
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "-1": {
+                      "text": "–",
+                      "index": 0
+                    }
+                  }
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#19e0e6",
+                    "value": null
+                  },
+                  {
+                    "color": "#ffb300",
+                    "value": 80
+                  },
+                  {
+                    "color": "#ff3b4a",
+                    "value": 90
+                  }
+                ]
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Memory"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#4a82ff",
+                          "value": null
+                        },
+                        {
+                          "color": "#ffb300",
+                          "value": 80
+                        },
+                        {
+                          "color": "#ff3b4a",
+                          "value": 90
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Disk"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "#f2f2ec",
+                          "value": null
+                        },
+                        {
+                          "color": "#ffb300",
+                          "value": 80
+                        },
+                        {
+                          "color": "#ff3b4a",
+                          "value": 90
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * (1 - avg(rate(node_cpu_seconds_total{job=~\"node-exporter|fleet-hub\",mode=\"idle\"}[$__rate_interval]) * on(instance) group_left() max by(instance)(node_uname_info{job=~\"node-exporter|fleet-hub\",nodename=\"workloads-prod-a-worker-3\"}))) or vector(-1)",
+              "legendFormat": "CPU",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * sum((1 - node_memory_MemAvailable_bytes{job=~\"node-exporter|fleet-hub\"} / node_memory_MemTotal_bytes{job=~\"node-exporter|fleet-hub\"}) * on(instance) group_left() max by(instance)(node_uname_info{job=~\"node-exporter|fleet-hub\",nodename=\"workloads-prod-a-worker-3\"})) or vector(-1)",
+              "legendFormat": "Memory",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * sum((1 - max by(instance)(node_filesystem_avail_bytes{job=~\"node-exporter|fleet-hub\",mountpoint=\"/var\"}) / max by(instance)(node_filesystem_size_bytes{job=~\"node-exporter|fleet-hub\",mountpoint=\"/var\"})) * on(instance) group_left() max by(instance)(node_uname_info{job=~\"node-exporter|fleet-hub\",nodename=\"workloads-prod-a-worker-3\"})) or vector(-1)",
+              "legendFormat": "Disk",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "id": 56,
+          "description": "A dash means there is no reading."
         },
         {
           "id": 37,
@@ -1859,7 +3213,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 16,
+            "y": 18,
             "w": 24,
             "h": 1
           },
@@ -1871,7 +3225,7 @@ data:
           "title": "CPU used",
           "gridPos": {
             "x": 0,
-            "y": 17,
+            "y": 19,
             "w": 6,
             "h": 6
           },
@@ -1945,10 +3299,10 @@ data:
         {
           "id": 5,
           "type": "timeseries",
-          "title": "Memory used",
+          "title": "Memory used by node and cluster",
           "gridPos": {
             "x": 6,
-            "y": 17,
+            "y": 19,
             "w": 6,
             "h": 6
           },
@@ -1961,6 +3315,11 @@ data:
               "refId": "A",
               "expr": "100 * (1 - max by(nodename)(node_memory_MemAvailable_bytes{job=\"proxmox-hosts\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"}) / max by(nodename)(node_memory_MemTotal_bytes{job=\"proxmox-hosts\"} * on(instance) group_left(nodename) node_uname_info{job=\"proxmox-hosts\"}))",
               "legendFormat": "{{nodename}}"
+            },
+            {
+              "refId": "B",
+              "expr": "100 * (1 - sum by(cluster)(label_replace(max by(instance)(node_memory_MemAvailable_bytes{job=~\"node-exporter|fleet-hub\"}) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=~\"node-exporter|fleet-hub\"}), \"cluster\", \"$1\", \"nodename\", \"(?:workloads-)?(.+)-(?:control-plane|worker)-.*\")) / sum by(cluster)(label_replace(max by(instance)(node_memory_MemTotal_bytes{job=~\"node-exporter|fleet-hub\"}) * on(instance) group_left(nodename) max by(instance, nodename)(node_uname_info{job=~\"node-exporter|fleet-hub\"}), \"cluster\", \"$1\", \"nodename\", \"(?:workloads-)?(.+)-(?:control-plane|worker)-.*\")))",
+              "legendFormat": "{{cluster}}"
             }
           ],
           "options": {
@@ -1985,7 +3344,7 @@ data:
               "custom": {
                 "drawStyle": "line",
                 "lineWidth": 2,
-                "fillOpacity": 20,
+                "fillOpacity": 0,
                 "gradientMode": "opacity",
                 "lineInterpolation": "smooth",
                 "showPoints": "never",
@@ -2017,8 +3376,40 @@ data:
               },
               "min": 0
             },
-            "overrides": []
-          }
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "prod-a"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#ff2ec4"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "fleet-hub"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#f2f2ec"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "description": "Each line is a share of its own memory. node-1 is the physical machine. prod-a and fleet-hub are the clusters on it, each with all its VMs added up."
         },
         {
           "id": 6,
@@ -2026,7 +3417,7 @@ data:
           "title": "CPU temperature",
           "gridPos": {
             "x": 12,
-            "y": 17,
+            "y": 19,
             "w": 6,
             "h": 6
           },
@@ -2103,7 +3494,7 @@ data:
           "title": "Worker space reserved",
           "gridPos": {
             "x": 18,
-            "y": 17,
+            "y": 19,
             "w": 6,
             "h": 6
           },
@@ -2238,7 +3629,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 23,
+            "y": 25,
             "w": 24,
             "h": 1
           },
@@ -2250,7 +3641,7 @@ data:
           "title": "Apps using the most CPU, in cores",
           "gridPos": {
             "x": 0,
-            "y": 24,
+            "y": 26,
             "w": 8,
             "h": 8
           },
@@ -2394,7 +3785,7 @@ data:
           "title": "Apps using the most memory",
           "gridPos": {
             "x": 8,
-            "y": 24,
+            "y": 26,
             "w": 8,
             "h": 8
           },
@@ -2538,7 +3929,7 @@ data:
           "title": "Apps closest to a CPU or memory limit",
           "gridPos": {
             "x": 16,
-            "y": 24,
+            "y": 26,
             "w": 8,
             "h": 8
           },
@@ -2706,7 +4097,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 32,
+            "y": 34,
             "w": 24,
             "h": 1
           },
@@ -2718,7 +4109,7 @@ data:
           "title": "Network by node, in (up), out (down)",
           "gridPos": {
             "x": 0,
-            "y": 33,
+            "y": 35,
             "w": 6,
             "h": 7
           },
@@ -2856,7 +4247,7 @@ data:
           "title": "Disk by node, write (up), read (down)",
           "gridPos": {
             "x": 6,
-            "y": 33,
+            "y": 35,
             "w": 6,
             "h": 7
           },
@@ -2994,7 +4385,7 @@ data:
           "title": "Disk free",
           "gridPos": {
             "x": 12,
-            "y": 33,
+            "y": 35,
             "w": 3,
             "h": 7
           },
@@ -3058,7 +4449,7 @@ data:
           "title": "Fullest volumes",
           "gridPos": {
             "x": 15,
-            "y": 33,
+            "y": 35,
             "w": 9,
             "h": 7
           },
@@ -3225,7 +4616,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 40,
+            "y": 42,
             "w": 24,
             "h": 1
           },
@@ -3237,7 +4628,7 @@ data:
           "title": "When each check failed",
           "gridPos": {
             "x": 0,
-            "y": 41,
+            "y": 43,
             "w": 12,
             "h": 13
           },
@@ -3519,7 +4910,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 41,
+            "y": 43,
             "w": 3,
             "h": 3
           },
@@ -3586,7 +4977,7 @@ data:
           },
           "gridPos": {
             "x": 15,
-            "y": 41,
+            "y": 43,
             "w": 3,
             "h": 3
           },
@@ -3653,7 +5044,7 @@ data:
           },
           "gridPos": {
             "x": 18,
-            "y": 41,
+            "y": 43,
             "w": 3,
             "h": 3
           },
@@ -3704,7 +5095,7 @@ data:
           },
           "gridPos": {
             "x": 21,
-            "y": 41,
+            "y": 43,
             "w": 3,
             "h": 3
           },
@@ -3793,7 +5184,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 44,
+            "y": 46,
             "w": 12,
             "h": 5
           },
@@ -3906,7 +5297,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 49,
+            "y": 51,
             "w": 12,
             "h": 5
           },
