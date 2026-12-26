@@ -82,8 +82,13 @@ spec:
         # Backup for a slowdown the median has already absorbed.
         # Guest pods are almost always ready within a minute.
         # One alert per sandbox, not per pod.
+        # A pod still waiting for a node has no Ready status yet, hence the "or".
         - alert: GuestSandboxSlowStart
-          expr: max by (namespace) (kube_pod_status_ready{namespace=~"guest-.*",condition="true"} == 0)
+          expr: |
+            max by (namespace) (
+              kube_pod_status_ready{namespace=~"guest-.*",condition="true"} == 0
+              or kube_pod_status_unschedulable{namespace=~"guest-.*"}
+            )
           for: 1m
           labels:
             audience: cluster
@@ -92,5 +97,6 @@ spec:
             dashboard_url: "https://grafana.local.lab/d/homelab-platform"
             summary: "Sandbox {{ $labels.namespace }} is not Ready after 1 minute"
             description: >-
-              Check the api container logs for AADSTS501051, which means the Temporal role has not reached Entra tokens yet.
+              If a pod is Pending, the workers may have no memory left to reserve.
+              Otherwise check the api container logs for AADSTS501051, which means the Temporal role has not reached Entra tokens yet.
               Then check the Entra panels for a slow ServicePrincipal or RoleAssignment.
