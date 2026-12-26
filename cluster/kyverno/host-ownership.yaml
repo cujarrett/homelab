@@ -44,9 +44,11 @@ spec:
       message: The host is already used by another namespace. Pick a different host.
     # The sandbox cosmic-taco runs in the namespace guest-cosmic-taco.
     # It may serve only cosmic-taco.mattjarrett.dev and cosmic-taco-api.mattjarrett.dev.
+    # Two words, so no sandbox can take a name such as login.mattjarrett.dev.
     # launchpad-api's token can commit any file, so that is enforced here too.
     - expression: >-
         !object.metadata.namespace.startsWith('guest-') ||
+        object.metadata.namespace.matches('^guest-[a-z]+-[a-z]+$') &&
         'guest-' + variables.host in [
           object.metadata.namespace + '.mattjarrett.dev',
           object.metadata.namespace + '-api.mattjarrett.dev'

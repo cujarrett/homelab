@@ -94,13 +94,14 @@ data:
                 A host nobody can explain may be an attacker calling out.
                 For a WordPress site, run /security-log-review.
           # Only the admin kubeconfig opens a shell or port into a pod in normal use.
+          # proxy: a call to nodes/proxy reaches the kubelet, which can run a command in any pod.
           - alert: UnexpectedPodShell
             expr: |
               sum by (user, action, target_namespace, target_pod) (
                 count_over_time(
                   {log_type="audit"}
                   | json user="user.username", code="responseStatus.code", action="objectRef.subresource", target_namespace="objectRef.namespace", target_pod="objectRef.name"
-                  | action=~"exec|attach|portforward|ephemeralcontainers"
+                  | action=~"exec|attach|portforward|ephemeralcontainers|proxy"
                   | user!="admin"
                   | code < 300
                   [10m]
