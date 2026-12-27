@@ -1,0 +1,69 @@
+apiVersion: garage.rajsingh.info/v1beta2
+kind: GarageCluster
+metadata:
+  name: garage
+  namespace: garage
+  annotations:
+    # The operator's CRDs and webhook have to exist before this can apply.
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  zone: homelab
+  # One Garage copy. Longhorn keeps two copies of each volume underneath.
+  replication:
+    factor: 1
+  storage:
+    replicas: 1
+    metadata:
+      size: 2Gi
+      storageClassName: longhorn-retain
+    data:
+      size: 20Gi
+      storageClassName: longhorn-retain
+    # A power cut can corrupt the metadata database, and there is no second Garage copy to rebuild it from.
+    metadataFsync: true
+    metadataAutoSnapshotInterval: 6h
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+    # The image runs as root unless told otherwise.
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 65532
+      runAsGroup: 65532
+      fsGroup: 65532
+      fsGroupChangePolicy: OnRootMismatch
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: [ALL]
+  s3Api:
+    # The same region as the AWS buckets, so request signatures match on both backends.
+    region: us-east-1
+  webApi:
+    enabled: false
+  admin:
+    adminTokenSecretRef:
+      name: garage-admin-token
+      key: admin-token
+---
+# The operator generates the admin token and is its only user.
+apiVersion: garage.rajsingh.info/v1beta1
+kind: GarageAdminToken
+metadata:
+  name: garage-admin-token
+  namespace: garage
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  clusterRef:
+    name: garage
+  secretTemplate:
+    tokenKey: admin-token

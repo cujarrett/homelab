@@ -1,0 +1,33 @@
+# Garage keeps the files behind every private-cloud ObjectStorage. It speaks the S3 API.
+# The operator in the first source runs the server in cluster/garage and makes its buckets and keys.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: garage
+  namespace: argocd
+spec:
+  project: cluster
+  sources:
+    - repoURL: ghcr.io/rajsinghtech/charts
+      chart: garage-operator
+      # Also sets the Garage version, which the operator pins by digest.
+      targetRevision: 0.10.0
+      helm:
+        releaseName: garage-operator
+    - repoURL: https://github.com/cujarrett/homelab.git
+      targetRevision: main
+      path: cluster/garage
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: garage
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # The operator's webhook refuses a GarageCluster until its certificate is ready.
+    retry:
+      limit: 5
+      backoff: {duration: 10s, factor: 2, maxDuration: 2m}
+    syncOptions:
+      # The GarageCluster CRD is too large for a client-side apply.
+      - ServerSideApply=true

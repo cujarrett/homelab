@@ -1,0 +1,15 @@
+# Only this namespace reaches Garage, so only the operator can call its admin API.
+# Kubelet probes come from the pod's own node, which Cilium always allows.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: garage-callers
+  namespace: garage
+spec:
+  podSelector:
+    matchLabels:
+      garage.rajsingh.info/cluster: garage
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector: {}
