@@ -43,15 +43,82 @@ spec:
       readOnlyRootFilesystem: true
       capabilities:
         drop: [ALL]
+    extraVolumes:
+      - name: s3-tls
+        secret:
+          secretName: garage-s3-tls
+    extraContainers:
+      # Garage serves plain HTTP. This takes HTTPS on 3443 and passes it on inside the pod.
+      - name: s3-tls
+        image: ghostunnel/ghostunnel:v1.12.0-distroless@sha256:ad682888ab92d159c569eab690c86fbe2bfd408c0e066532d92412f8a05269be
+        args:
+          - server
+          - --listen=0.0.0.0:3443
+          - --target=127.0.0.1:3900
+          - --cert=/tls/tls.crt
+          - --key=/tls/tls.key
+          # No client certificates. Garage checks each request's signature.
+          - --disable-authentication
+          # Picks up a renewed certificate without a restart.
+          - --timed-reload=1h
+        ports:
+          - name: s3-tls
+            containerPort: 3443
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
+        volumeMounts:
+          - name: s3-tls
+            mountPath: /tls
+            readOnly: true
   s3Api:
     # The same region as the AWS buckets, so request signatures match on both backends.
     region: us-east-1
+    # AWS SDKs put the bucket in the hostname: foo.s3.mattjarrett.dev.
+    rootDomain: .s3.mattjarrett.dev
   webApi:
     enabled: false
   admin:
     adminTokenSecretRef:
       name: garage-admin-token
       key: admin-token
+---
+# Real certificate, so every AWS SDK trusts it with no extra setup.
+# Only pods that bind a bucket can resolve these names to Garage. The Api composition adds that.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: garage-s3-tls
+  namespace: garage
+spec:
+  secretName: garage-s3-tls
+  privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Always}
+  issuerRef: {kind: ClusterIssuer, name: letsencrypt-prod}
+  dnsNames:
+    - s3.mattjarrett.dev
+    - "*.s3.mattjarrett.dev"
+---
+# Where workspaces reach Garage. The operator's own Service has no HTTPS port.
+apiVersion: v1
+kind: Service
+metadata:
+  name: garage-s3
+  namespace: garage
+spec:
+  selector:
+    garage.rajsingh.info/cluster: garage
+  ports:
+    - name: tls
+      port: 443
+      targetPort: 3443
 ---
 # The operator generates the admin token and is its only user.
 apiVersion: garage.rajsingh.info/v1beta1
@@ -67,3 +134,27 @@ spec:
     name: garage
   secretTemplate:
     tokenKey: admin-token
+---
+# Workspaces make their own buckets and keys here through Crossplane.
+# A key reaches only buckets in its own namespace.
+apiVersion: garage.rajsingh.info/v1beta1
+kind: GarageReferenceGrant
+metadata:
+  name: workspaces
+  namespace: garage
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  from:
+    - kind: GarageBucket
+      namespaceSelector:
+        matchLabels:
+          platform.local.lab/workloads: "true"
+    - kind: GarageKey
+      namespaceSelector:
+        matchLabels:
+          platform.local.lab/workloads: "true"
+  to:
+    - kind: GarageCluster
+      name: garage

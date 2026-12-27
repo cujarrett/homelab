@@ -46,7 +46,7 @@ Scheduled work that can cause an outage runs from 3am to 6am Central, every nigh
 | Kubernetes | Talos Linux | VMs on Proxmox |
 | GitOps | ArgoCD | See [GitOps](#gitops) |
 | Ingress | Traefik | A DaemonSet behind the LoadBalancer IP `192.168.10.210` |
-| TLS | cert-manager | Issues the two Gateway certs |
+| TLS | cert-manager | Issues the two Gateway certs and Garage's |
 | Storage | Longhorn | StorageClasses listed below |
 | DNS | AdGuard Home | Two copies behind the LoadBalancer IP `192.168.10.53` |
 | Public access | Cloudflare Tunnel | Two `cloudflared` replicas. The token is in the Secret `cloudflare-tunnel-token` |
