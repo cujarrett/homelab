@@ -95,7 +95,6 @@ spec:
         # needs_you: only a person can clear these. Reboots never happen on their own,
         #   and an overdue item has outlived the automation meant to fix it. The Security dashboard leads with this.
         # needs_you, exploited or critical CVE: a person decides whether it skips the 7-day wait.
-        # waiting: automation or an upstream release will clear these without anyone acting.
         - record: homelab:security_needs_you:count
           expr: |
             homelab:security_open_node_reboot:count
@@ -105,10 +104,6 @@ spec:
             + homelab:security_open_prs_to_merge:count
             + homelab:security_open_kev:count
             + homelab:security_open_critical_public:count
-        - record: homelab:security_waiting:count
-          expr: |
-            (homelab:security_open_node_updates:count - homelab:security_overdue_node_updates:count)
-            + homelab:security_open_image_cves:count
         # Renovate holds each release 7 days.
         # 9 days leaves 2 days of slack, so past that the update likely needs a person.
         # A group restarts its wait when one of its updates gets a newer release, so a busy group can pass 9 with nothing stuck.
