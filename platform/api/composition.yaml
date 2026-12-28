@@ -116,13 +116,26 @@ spec:
             {{- /* Started without it, the pods can't sign in and are replaced once it arrives.          */}}
             {{- /* Only the first create waits. An existing Deployment always renders, so a missed read  */}}
             {{- /* of the Entra app can never delete it.                                                 */}}
-            {{- /* A Temporal caller also waits for its role grant. Entra remembers a refused sign-in for */}}
-            {{- /* about 5 minutes, so a pod that asks before the grant exists stays locked out that long. */}}
+            {{- /* A Temporal caller also waits for its role grant, since Entra refuses sign-in without   */}}
+            {{- /* it. Ready means Entra accepted the grant. Sign-in can still fail for several minutes.  */}}
             {{- $grantPending := $workflowPrivate }}
             {{- range dig "resource" "status" "conditions" list (index $observedResources "temporal-grant" | default dict) }}
             {{- if and (eq .type "Ready") (eq .status "True") }}{{- $grantPending = false }}{{- end }}
             {{- end }}
-            {{- $holdDeploy := and $entraNeeded (or (not $entraClientId) $grantPending) (not $deployObs.resource) }}
+            {{- /* A private-cloud bucket's key arrives as a Secret. A pod started before it exists would   */}}
+            {{- /* wait up to a minute for the kubelet to look again.                                      */}}
+            {{- $bucketKeyPending := false }}
+            {{- range $ref := $objectStorageRefs }}
+            {{- if eq ($ref.backend | default "public-cloud") "private-cloud" }}
+            {{- $keyReady := false }}
+            {{- range dig "resource" "status" "conditions" list (index $observedResources (printf "bucket-key-%s" $ref.name) | default dict) }}
+            {{- if and (eq .type "Ready") (eq .status "True") }}{{- $keyReady = true }}{{- end }}
+            {{- end }}
+            {{- if not $keyReady }}{{- $bucketKeyPending = true }}{{- end }}
+            {{- end }}
+            {{- end }}
+            {{- $entraPending := and $entraNeeded (or (not $entraClientId) $grantPending) }}
+            {{- $holdDeploy := and (or $entraPending $bucketKeyPending) (not $deployObs.resource) }}
             {{- $healthCheckPath := $xr.spec.parameters.readinessCheckPath | default "/healthz" }}
             {{- $sizeResourceMap := dict "xs" (dict "cpuReq" "25m" "cpuLim" "100m" "memReq" "32Mi" "memLim" "64Mi") "sm" (dict "cpuReq" "50m" "cpuLim" "200m" "memReq" "64Mi" "memLim" "128Mi") "md" (dict "cpuReq" "100m" "cpuLim" "500m" "memReq" "128Mi" "memLim" "256Mi") "lg" (dict "cpuReq" "250m" "cpuLim" "1000m" "memReq" "256Mi" "memLim" "512Mi") }}
             {{- $sizeKey := $xr.spec.parameters.size | default "sm" }}
@@ -140,14 +153,24 @@ spec:
             {{- /* dir: the directory under /bindings, the volume name stem and AWS profile */ -}}
             {{- /* label: what the init container prints while it waits                    */ -}}
             {{- /* secretName: the binding Secret mounted at dir                           */ -}}
-            {{- /* awsProfileEnv: read only for entries in $awsBindings                    */ -}}
+            {{- /* awsProfileEnv: read only for entries in $awsBindings and $garageBindings */ -}}
+            {{- /* keySecretName: the Garage key Secret, private-cloud buckets only         */ -}}
             {{- $objectStorage := list }}
+            {{- $awsBindings := list }}
+            {{- $garageBindings := list }}
             {{- range $ref := $objectStorageRefs }}
-              {{- $objectStorage = append $objectStorage (dict
+              {{- $entry := dict
                   "dir" (printf "object-storage-%s" $ref.name)
                   "label" $ref.name
                   "secretName" (printf "%s-%s" $name $ref.name)
-                  "awsProfileEnv" (printf "AWS_PROFILE_OBJECT_STORAGE_%s" ($ref.name | upper | replace "-" "_"))) }}
+                  "keySecretName" (printf "%s-%s.key" $name $ref.name)
+                  "awsProfileEnv" (printf "AWS_PROFILE_OBJECT_STORAGE_%s" ($ref.name | upper | replace "-" "_")) }}
+              {{- $objectStorage = append $objectStorage $entry }}
+              {{- if eq ($ref.backend | default "public-cloud") "private-cloud" }}
+                {{- $garageBindings = append $garageBindings $entry }}
+              {{- else }}
+                {{- $awsBindings = append $awsBindings $entry }}
+              {{- end }}
             {{- end }}
             {{- $sqlSecretName := $sqlRefName }}
             {{- if eq $sqlBackend "public-cloud" }}{{- $sqlSecretName = printf "%s-sql" $name }}{{- end }}
@@ -162,8 +185,8 @@ spec:
             {{- if $sqlRefName }}{{- $bindings = append $bindings $sql }}{{- end }}
             {{- if $nosqlRefName }}{{- $bindings = append $bindings $nosql }}{{- end }}
             {{- if $cacheEnabled }}{{- $bindings = append $bindings $cache }}{{- end }}
-            {{- /* The subset the credential sidecar fetches AWS keys for. */ -}}
-            {{- $awsBindings := $objectStorage }}
+            {{- /* $awsBindings: the credential sidecar trades this pod's identity for AWS keys. */ -}}
+            {{- /* $garageBindings: it copies a Garage key instead. Both become AWS profiles.   */ -}}
             {{- if $nosqlRefName }}{{- $awsBindings = append $awsBindings $nosql }}{{- end }}
             {{- if $sqlOnAws }}{{- $awsBindings = append $awsBindings $sql }}{{- end }}
             {{- if $cacheOnAws }}{{- $awsBindings = append $awsBindings $cache }}{{- end }}
@@ -171,6 +194,11 @@ spec:
             {{- $sidecarBindingParts := list }}
             {{- range $b := $awsBindings }}
               {{- $sidecarBindingParts = append $sidecarBindingParts (printf "/bindings/%s:%s" $b.dir $b.dir) }}
+            {{- end }}
+            {{- $profileBindings := concat $awsBindings $garageBindings }}
+            {{- $keyBindingParts := list }}
+            {{- range $b := $garageBindings }}
+              {{- $keyBindingParts = append $keyBindingParts (printf "/keys/%s:%s" $b.dir $b.dir) }}
             {{- end }}
             {{- /* Each managed secret has a binding under /bindings and a value under /secrets. */ -}}
             {{- $managedSecrets := list }}
@@ -199,9 +227,11 @@ spec:
               {{- $derivedHosts = append $derivedHosts "sts.us-east-1.amazonaws.com" }}
             {{- end }}
             {{- range $ref := $objectStorageRefs }}
+              {{- if ne ($ref.backend | default "public-cloud") "private-cloud" }}
               {{- /* Virtual-hosted style is the AWS SDK default, so SNI carries the      */ -}}
               {{- /* bucket name - one host per bucket, not one regional endpoint.        */ -}}
               {{- $derivedHosts = append $derivedHosts (printf "platform-%s-%s.s3.us-east-1.amazonaws.com" $ns $ref.name) }}
+              {{- end }}
             {{- end }}
             {{- if $nosqlRefName }}
               {{- /* Every table in a region shares this endpoint - the table name is in */ -}}
@@ -219,6 +249,18 @@ spec:
               {{- /* above - opting into Entra is what declares this, so the app never   */ -}}
               {{- /* restates it and cannot forget to.                                   */ -}}
               {{- $derivedHosts = append $derivedHosts "login.microsoftonline.com" }}
+            {{- end }}
+            {{- /* Private-cloud buckets, by the same kind of names as S3. Each one leads   */ -}}
+            {{- /* to Garage's Service, so no DNS server holds a record for it.            */ -}}
+            {{- $garageHosts := list }}
+            {{- if $garageBindings }}
+              {{- /* SDKs that put the bucket in the path call the bare name.             */ -}}
+              {{- $garageHosts = append $garageHosts "s3.mattjarrett.dev" }}
+            {{- end }}
+            {{- range $ref := $objectStorageRefs }}
+              {{- if eq ($ref.backend | default "public-cloud") "private-cloud" }}
+              {{- $garageHosts = append $garageHosts (printf "platform-%s-%s.s3.mattjarrett.dev" $ns $ref.name) }}
+              {{- end }}
             {{- end }}
             {{- /* Nothing for public-cloud Sql or Cache - RDS and ElastiCache are VPC   */ -}}
             {{- /* only, so unreachable from this cluster. If that changes, the call     */ -}}
@@ -299,12 +341,24 @@ spec:
                     # The nats NetworkPolicy admits these pods. Teams can't create pods, so only topicRef or subscriptionRef sets it.
                     platform.local.lab/uses-nats: "true"
                     {{- end }}
-                  {{- if $xr.spec.parameters.callsClusterApi }}
+                    {{- if $garageBindings }}
+                    # The garage NetworkPolicy admits these pods. Teams can't create pods, so only objectStorageRefs sets it.
+                    platform.local.lab/uses-garage: "true"
+                    {{- end }}
+                  {{- if or $garageBindings $xr.spec.parameters.callsClusterApi }}
                   annotations:
+                    {{- if $garageBindings }}
+                    # The mesh proxy answers DNS for this pod, so bucket names lead to Garage.
+                    proxy.istio.io/config: |
+                      proxyMetadata:
+                        ISTIO_META_DNS_CAPTURE: "true"
+                    {{- end }}
+                    {{- if $xr.spec.parameters.callsClusterApi }}
                     # Calls to the Kubernetes API go around the sidecar.
                     # The sidecar drops long-running watches.
                     # 10.96.0.1 is the Kubernetes API address on Talos by default.
                     traffic.sidecar.istio.io/excludeOutboundIPRanges: "10.96.0.1/32"
+                    {{- end }}
                   {{- end }}
                 spec:
                   serviceAccountName: {{ $name }}
@@ -342,9 +396,9 @@ spec:
                           mountPath: /bindings/{{ $wait.dir }}
                           readOnly: true
                     {{- end }}
-                    {{- if or $awsBindings $entraNeeded $managedSecrets }}
+                    {{- if or $profileBindings $entraNeeded $managedSecrets }}
                     - name: workload-identity-sidecar
-                      image: ghcr.io/cujarrett/workload-identity-sidecar:main@sha256:4aead7d72547eb4e4a3cffba7b8ba67ac1987cbb47b5092ddf3823661c6516bf
+                      image: ghcr.io/cujarrett/workload-identity-sidecar:main@sha256:00e80a7a96866f2cc04161bdb6e3cd6babb09c9895b7ae3ddabecac3d36a8f5b
                       imagePullPolicy: Always
                       # A native sidecar. Kubernetes starts the app only after this
                       # container's startupProbe passes.
@@ -374,6 +428,12 @@ spec:
                         {{- if gt (len $awsBindings) 0 }}
                         - name: AWS_BINDINGS
                           value: {{ join "," $sidecarBindingParts | quote }}
+                        {{- end }}
+                        {{- if $garageBindings }}
+                        - name: KEY_BINDINGS
+                          value: {{ join "," $keyBindingParts | quote }}
+                        {{- end }}
+                        {{- if $profileBindings }}
                         - name: CREDS_FILE
                           value: /aws-credentials/credentials
                         {{- end }}
@@ -391,13 +451,18 @@ spec:
                         - name: spiffe-bundle
                           mountPath: /var/run/secrets/spiffe.io
                           readOnly: true
-                        {{- if gt (len $awsBindings) 0 }}
+                        {{- if $profileBindings }}
                         - name: aws-credentials
                           mountPath: /aws-credentials
                         {{- end }}
                         {{- if $entraNeeded }}
                         - name: entra-identity
                           mountPath: /entra-identity
+                        {{- end }}
+                        {{- range $b := $garageBindings }}
+                        - name: {{ $b.dir }}-key
+                          mountPath: /keys/{{ $b.dir }}
+                          readOnly: true
                         {{- end }}
                         {{- range $b := $awsBindings }}
                         - name: {{ $b.dir }}-binding
@@ -479,10 +544,15 @@ spec:
                         # servicebinding.io convention: $SERVICE_BINDING_ROOT/<binding>/<key>
                         - name: SERVICE_BINDING_ROOT
                           value: /bindings
-                      {{- if gt (len $awsBindings) 0 }}
+                      {{- if $profileBindings }}
                         - name: AWS_SHARED_CREDENTIALS_FILE
                           value: /aws-credentials/credentials
-                        {{- range $b := $awsBindings }}
+                        {{- if $garageBindings }}
+                        # Sends each private-cloud profile to its in-cluster endpoint.
+                        - name: AWS_CONFIG_FILE
+                          value: /aws-credentials/config
+                        {{- end }}
+                        {{- range $b := $profileBindings }}
                         - name: {{ $b.awsProfileEnv }}
                           value: {{ $b.dir }}
                         {{- end }}
@@ -571,7 +641,7 @@ spec:
                       volumeMounts:
                         - name: tmp
                           mountPath: /tmp
-                        {{- if gt (len $awsBindings) 0 }}
+                        {{- if $profileBindings }}
                         - name: aws-credentials
                           mountPath: /aws-credentials
                           readOnly: true
@@ -601,15 +671,22 @@ spec:
                   volumes:
                     - name: tmp
                       emptyDir: {}
-                    {{- if or $awsBindings $entraNeeded $managedSecrets $workflowCloud }}
+                    {{- if or $profileBindings $entraNeeded $managedSecrets $workflowCloud }}
                     - name: spiffe-bundle
                       csi:
                         driver: csi.spiffe.io
                         readOnly: true
                     {{- end }}
-                    {{- if gt (len $awsBindings) 0 }}
+                    {{- if $profileBindings }}
                     - name: aws-credentials
                       emptyDir: {}
+                    {{- end }}
+                    {{- range $b := $garageBindings }}
+                    # Mounted in the credential sidecar only.
+                    - name: {{ $b.dir }}-key
+                      secret:
+                        secretName: {{ $b.keySecretName }}
+                        optional: true
                     {{- end }}
                     {{- if $entraNeeded }}
                     - name: entra-identity
@@ -648,6 +725,7 @@ spec:
             {{- /* Both are deleted with this Api.                                        */ -}}
             {{- $iamBindings := list }}
             {{- range $ref := $objectStorageRefs }}
+            {{- if ne ($ref.backend | default "public-cloud") "private-cloud" }}
             {{- $refName := $ref.name }}
             {{- $bucketName := printf "platform-%s-%s" $ns $refName }}
             {{- /* IAM role names are capped at 64 chars. Hash the name when it would exceed that. */}}
@@ -669,6 +747,7 @@ spec:
                 "bindingType" "s3"
                 "dataKey" "bucket" "dataValue" $bucketName
                 "roleArn" (printf "arn:aws:iam::%s:role/crossplane/%s" $awsAccountId $roleExternalName)) }}
+            {{- end }}
             {{- end }}
             {{- if $nosqlRefName }}
             {{- /* No hashing fallback here - a table role name is short by construction. */}}
@@ -755,6 +834,56 @@ spec:
               role-arn: {{ $b.roleArn }}
             {{- end }}
             {{- end }}{{- /* end AWS IAM resources */}}
+            {{- range $ref := $objectStorageRefs }}
+            {{- if eq ($ref.backend | default "public-cloud") "private-cloud" }}
+            {{- $keyReady := "False" }}
+            {{- range dig "resource" "status" "conditions" list (index $observedResources (printf "bucket-key-%s" $ref.name) | default dict) }}
+            {{- if and (eq .type "Ready") (eq .status "True") }}{{- $keyReady = "True" }}{{- end }}
+            {{- end }}
+            ---
+            # This Api's own key, which works on this one bucket. Deleted with this Api.
+            apiVersion: garage.rajsingh.info/v1beta1
+            kind: GarageKey
+            metadata:
+              name: {{ $name }}-{{ $ref.name }}
+              namespace: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: bucket-key-{{ $ref.name }}
+                gotemplating.fn.crossplane.io/ready: {{ $keyReady | quote }}
+            spec:
+              clusterRef:
+                name: garage
+                namespace: garage
+              bucketPermissions:
+                - bucketRef:
+                    name: {{ $ref.name }}
+                  read: true
+                  write: true
+              secretTemplate:
+                # A ref name can't hold a dot, so this never matches a binding Secret's name.
+                name: {{ $name }}-{{ $ref.name }}.key
+                # The operator would write its own plain HTTP address here.
+                includeEndpoint: false
+                additionalData:
+                  endpoint: https://s3.mattjarrett.dev
+            ---
+            # Same Secret shape as public-cloud, without the role.
+            apiVersion: v1
+            kind: Secret
+            metadata:
+              name: {{ $name }}-{{ $ref.name }}
+              namespace: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: binding-secret-object-storage-{{ $ref.name }}
+                gotemplating.fn.crossplane.io/ready: "True"
+            type: servicebinding.io/s3
+            stringData:
+              type: s3
+              provider: in-cluster
+              bucket: platform-{{ $ns }}-{{ $ref.name }}
+              region: us-east-1
+            {{- end }}
+            {{- end }}
             {{- if $entraNeeded }}
             ---
             # Entra app registration for this Api. owners is required - an app created
@@ -1270,7 +1399,7 @@ spec:
                     # The WorkflowSpace renders the ServiceEntry only while Temporal Cloud is turned on.
                     - "./*.tmprl.cloud"
                     {{- end }}
-                    {{- range $h := $derivedHosts }}
+                    {{- range $h := concat $derivedHosts $garageHosts }}
                     # Implied by a binding on this XR, so the app never declares it.
                     - "./{{ $h }}"
                     {{- end }}
@@ -1297,6 +1426,9 @@ spec:
             {{- $serviceEntries := list }}
             {{- range $h := $derivedHosts }}
             {{- $serviceEntries = append $serviceEntries (dict "key" $h "host" $h "port" 443 "protocol" "TLS") }}
+            {{- end }}
+            {{- range $h := $garageHosts }}
+            {{- $serviceEntries = append $serviceEntries (dict "key" $h "host" $h "endpoint" "garage-s3.garage.svc.cluster.local" "port" 443 "protocol" "TLS") }}
             {{- end }}
             {{- range $c := $consumes }}
             {{- $port := $c.port | default 443 }}
@@ -1334,9 +1466,9 @@ spec:
               location: MESH_EXTERNAL
               resolution: {{ if $se.address }}STATIC{{ else }}DNS{{ end }}
               exportTo: ["."]
-              {{- if $se.address }}
+              {{- with $se.address | default $se.endpoint }}
               endpoints:
-                - address: {{ $se.address | quote }}
+                - address: {{ . | quote }}
               {{- end }}
               ports:
                 - number: {{ $se.port }}
@@ -1387,6 +1519,13 @@ spec:
                         matchLabels: { kubernetes.io/metadata.name: nats }
                   ports:
                     - { protocol: TCP, port: 4222 }
+                {{- end }}
+                {{- if $garageBindings }}
+                - to:
+                    - namespaceSelector:
+                        matchLabels: { kubernetes.io/metadata.name: garage }
+                  ports:
+                    - { protocol: TCP, port: 3443 }
                 {{- end }}
                 {{- if $workflowPrivate }}
                 - to:

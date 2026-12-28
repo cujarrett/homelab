@@ -355,7 +355,7 @@ $PRIVATE_ONLY || kubectl apply -f "$SCRIPT_DIR/manifests/public.yaml" >/dev/null
 INFLATE_OK=true
 # Quick resources first; the long AWS ones provision concurrently in the
 # background, so later waits mostly return immediately.
-for spec in "topic:e2e-topic:180" "subscription:e2e-sub:180" "sql:e2e-sql-private:300"; do
+for spec in "topic:e2e-topic:180" "subscription:e2e-sub:180" "objectstorage:e2e-files-private:180" "sql:e2e-sql-private:300"; do
   IFS=':' read -r kind name timeout <<< "$spec"
   if wait_ready "$kind" "$name" "$timeout"; then
     record inflate "$kind/$name Ready" PASS ""
@@ -416,6 +416,7 @@ if $INFLATE_OK; then
 
   check_secret "sql private binding has password, no ARNs" e2e-sql-private password role-arn
   check_secret "cache private binding" e2e-api-private-cache host role-arn
+  check_secret "object storage private binding" e2e-api-private-e2e-files-private bucket role-arn
 
   PRIV_DEPLOY=$(kubectl get deployment e2e-api-private -n "$NS" -o json 2>/dev/null)
   if grep -q '"name": "NATS_STREAM"' <<< "$PRIV_DEPLOY" && grep -q '"name": "NATS_CONSUMER"' <<< "$PRIV_DEPLOY"; then
@@ -423,10 +424,10 @@ if $INFLATE_OK; then
   else
     record contract "private deploy has NATS env vars" FAIL "NATS_STREAM/NATS_CONSUMER missing"
   fi
-  if grep -q 'workload-identity-sidecar' <<< "$PRIV_DEPLOY"; then
-    record contract "private deploy has no AWS sidecar" FAIL "sidecar present without AWS bindings"
+  if grep -q '"name": "AWS_BINDINGS"' <<< "$PRIV_DEPLOY"; then
+    record contract "private deploy asks for no AWS role" FAIL "AWS_BINDINGS present without AWS bindings"
   else
-    record contract "private deploy has no AWS sidecar" PASS ""
+    record contract "private deploy asks for no AWS role" PASS ""
   fi
 
   if ! $PRIVATE_ONLY; then
@@ -501,7 +502,7 @@ if $INFLATE_OK; then
   # Phase 3 - data plane via the probe app
   # -------------------------------------------------------------------------
   echo "== Phase 3: data plane (probes retried while sidecars warm up)"
-  check_probes e2e-api-private 18081 "SQL Database,Cache,Topic,Subscription"
+  check_probes e2e-api-private 18081 "SQL Database,Cache,Object Storage,Topic,Subscription"
   $PRIVATE_ONLY || check_probes e2e-api-public 18082 "SQL Database,Cache,NoSQL Database,Object Storage"
 else
   echo "== Skipping contract + data-plane checks (inflate failed)"
@@ -547,7 +548,7 @@ wait_gone cache e2e-api-public-cache 900 || record teardown "cache/e2e-api-publi
 kubectl delete -f "$SCRIPT_DIR/manifests/private.yaml" --ignore-not-found >/dev/null 2>&1
 $PRIVATE_ONLY || kubectl delete -f "$SCRIPT_DIR/manifests/public.yaml" --ignore-not-found >/dev/null 2>&1
 
-for spec in "topic:e2e-topic:120" "subscription:e2e-sub:120" "sql:e2e-sql-private:300"; do
+for spec in "topic:e2e-topic:120" "subscription:e2e-sub:120" "objectstorage:e2e-files-private:120" "sql:e2e-sql-private:300"; do
   IFS=':' read -r kind name timeout <<< "$spec"
   if wait_gone "$kind" "$name" "$timeout"; then
     record teardown "$kind/$name deleted" PASS ""

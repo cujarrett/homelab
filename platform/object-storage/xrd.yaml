@@ -22,9 +22,26 @@ spec:
                 parameters:
                   type: object
                   required: []
+                  x-kubernetes-validations:
+                    - rule: "self.backend != 'private-cloud' || has(self.storageSize)"
+                      message: "a private-cloud ObjectStorage needs storageSize"
                   properties:
+                    backend:
+                      type: string
+                      default: public-cloud
+                      enum: [private-cloud, public-cloud]
+                      description: "Where the files live. public-cloud keeps them in AWS; private-cloud keeps them in the cluster."
+                      # Each backend is a different bucket, so a switch would orphan the data.
+                      x-kubernetes-validations:
+                        - rule: self == oldSelf
+                          message: "backend cannot change after create. To change it, delete the XR and create it again."
+                    storageSize:
+                      type: string
+                      # Whole Gi only, 1Gi to 100Gi, so the pattern alone caps the size.
+                      pattern: "^([1-9][0-9]?|100)Gi$"
+                      description: "Most the bucket can hold, 1Gi to 100Gi (e.g. 1Gi). Writes past it are refused. Required for private-cloud, ignored on public-cloud."
                     dataRetention:
                       type: string
                       default: delete
                       enum: [retain, delete]
-                      description: "AWS resource reclaim behavior when the XR is deleted. delete=Crossplane deletes the S3 bucket (data is unrecoverable); retain=Crossplane orphans it (bucket persists in AWS, data recoverable)."
+                      description: "What happens to the bucket when the XR is deleted. delete: the bucket is deleted and the data is gone. On private-cloud the bucket must be empty first. retain: the bucket and its data stay."

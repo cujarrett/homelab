@@ -1,9 +1,19 @@
-# Private-cloud e2e scenario: in-cluster Postgres, Redis, and NATS.
+# Private-cloud e2e scenario: in-cluster Postgres, Redis, Garage and NATS.
 # Applied directly by platform/test/e2e.sh - never via ArgoCD.
 apiVersion: platform.local.lab/v1alpha1
 kind: Sql
 metadata:
   name: e2e-sql-private
+  namespace: platform-e2e
+spec:
+  parameters:
+    backend: private-cloud
+    storageSize: 1Gi
+---
+apiVersion: platform.local.lab/v1alpha1
+kind: ObjectStorage
+metadata:
+  name: e2e-files-private
   namespace: platform-e2e
 spec:
   parameters:
@@ -45,6 +55,9 @@ spec:
     sqlRef:
       name: e2e-sql-private
       backend: private-cloud
+    objectStorageRefs:
+      - name: e2e-files-private
+        backend: private-cloud
     cache:
       enabled: true
       backend: private-cloud

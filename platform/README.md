@@ -23,7 +23,7 @@ Declare what your app needs in an XR file. The platform builds it, connects it a
 | [`Sql`](sql/README.md) | Relational database | Postgres on Longhorn | AWS RDS Postgres |
 | [`Cache`](cache/README.md) | Cache cluster (owned by Api) | Redis | AWS ElastiCache |
 | [`NoSql`](nosql/README.md) | Key-value / document store | ExtendDB *(planned)* | AWS DynamoDB |
-| [`ObjectStorage`](object-storage/README.md) | Object store | MinIO *(planned)* | AWS S3 |
+| [`ObjectStorage`](object-storage/README.md) | Object store | Garage | AWS S3 |
 | [`Topic`](topic/README.md) | Durable message stream | NATS JetStream | - |
 | [`Subscription`](subscription/README.md) | Durable consumer cursor | NATS JetStream | - |
 | [`ManagedSecret`](managed-secret/README.md) | A console-set value, delivered as files | - | AWS Secrets Manager |
@@ -48,7 +48,8 @@ Each binding is a directory of files under `/bindings/`, one value per file. The
   cache/                type  provider  host  port                                (private-cloud)
   cache/                type  provider  host  port  role-arn                      (public-cloud)
   nosql/                type  provider  table-name  region  role-arn
-  object-storage-foo/   type  provider  bucket  region  role-arn
+  object-storage-foo/   type  provider  bucket  region                            (private-cloud)
+  object-storage-foo/   type  provider  bucket  region  role-arn                  (public-cloud)
 ```
 
 Each `objectStorageRefs` entry mounts at `object-storage-<ref-name>/`. A `managedSecretRefs` value lands at `/secrets/<ref-name>/<key>` instead. Every other kind binds once per `Api`. File values are in [Api → Binding secrets](./api/README.md#binding-secrets).
@@ -64,7 +65,9 @@ pass, _ := os.ReadFile("/bindings/sql/password")
 
 ## AWS credential binding
 
-AWS-backed bindings hold a role ARN, never a key. That covers `ObjectStorage`, `NoSql`, and `Sql` or `Cache` on `backend: public-cloud`.
+AWS-backed bindings hold a role ARN, never a key. That covers `NoSql`, and `ObjectStorage`, `Sql` or `Cache` on `backend: public-cloud`.
+
+A `private-cloud` `ObjectStorage` gives the app the same kind of profile, holding a key for that one bucket. The key belongs to one Api and is deleted with it.
 
 1. The [`workload-identity-sidecar`](https://github.com/cujarrett/workload-identity-sidecar) trades the pod's SVID with AWS STS for 1-hour credentials, every 50 minutes.
 2. It writes them to a shared volume as named AWS profiles.

@@ -8,7 +8,7 @@ spec:
     kind: ObjectStorage
   mode: Pipeline
   pipeline:
-    - step: render-aws-resources
+    - step: render-bucket
       functionRef:
         name: function-go-templating
       input:
@@ -38,6 +38,26 @@ spec:
             {{- if and (eq .type "Ready") (eq .status "True") }}{{- $ready = "True" }}{{- end }}
             {{- end }}
             {{- end }}
+            {{- if eq ($xr.spec.parameters.backend | default "public-cloud") "private-cloud" }}
+            ---
+            # The Garage operator makes the bucket. Its server runs in cluster/garage.
+            apiVersion: garage.rajsingh.info/v1beta1
+            kind: GarageBucket
+            metadata:
+              name: {{ $name }}
+              namespace: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: bucket
+                gotemplating.fn.crossplane.io/ready: {{ $ready | quote }}
+            spec:
+              clusterRef:
+                name: garage
+                namespace: garage
+              globalAlias: {{ $bucketName }}
+              deletionPolicy: {{ if eq $dataRetention "delete" }}Delete{{ else }}Retain{{ end }}
+              quotas:
+                maxSize: {{ $xr.spec.parameters.storageSize }}
+            {{- else }}
             ---
             apiVersion: s3.aws.m.upbound.io/v1beta1
             kind: Bucket
@@ -55,3 +75,4 @@ spec:
                 tags:
                   App: {{ $name }}
                   Namespace: {{ $ns }}
+            {{- end }}
