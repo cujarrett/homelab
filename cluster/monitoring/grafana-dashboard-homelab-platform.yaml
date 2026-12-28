@@ -834,7 +834,7 @@ data:
               "refId": "B"
             },
             {
-              "expr": "label_replace(\n  (\n    platform_pod_init_container_seconds_instance{exported_namespace!=\"platform-exporter\",init_container!~\"linkerd.*|istio-proxy|wait-for-object-storage-.*-binding\"}\n    or\n    label_replace(\n      platform_pod_init_container_seconds_instance{exported_namespace!=\"platform-exporter\",init_container=~\"wait-for-object-storage-.*-binding\"},\n      \"init_container\", \"wait-for-object-storage-binding\",\n      \"init_container\", \".*\"\n    )\n  ),\n  \"stage\", \"$1\",\n  \"init_container\", \"wait-for-(.*)-binding\"\n) < 3600",
+              "expr": "max by (exported_namespace, exported_pod, stage) (\n  label_replace(\n    label_replace(\n      platform_pod_init_container_seconds_instance{exported_namespace!=\"platform-exporter\",init_container!~\"linkerd.*|istio-proxy\"},\n      \"stage\", \"$1\", \"init_container\", \"wait-for-(.*)-binding\"\n    ),\n    \"stage\", \"object-storage\", \"init_container\", \"wait-for-object-storage-.*-binding\"\n  )\n) < 3600",
               "legendFormat": "{{exported_namespace}} · {{stage}}",
               "refId": "C"
             }
@@ -1126,7 +1126,7 @@ data:
           },
           "targets": [
             {
-              "expr": "max by (exported_namespace, exported_pod, stage) (label_replace(label_replace((\n    platform_pod_init_container_seconds_instance{init_container!~\"linkerd.*|istio-proxy|wait-for-object-storage-.*-binding\"}\n    or\n    label_replace(\n      platform_pod_init_container_seconds_instance{init_container=~\"wait-for-object-storage-.*-binding\"},\n      \"init_container\", \"wait-for-object-storage-binding\",\n      \"init_container\", \".*\"\n    )\n  ), \"stage\", \"$1\", \"init_container\", \"(.+)\"), \"stage\", \"$1\", \"init_container\", \"wait-for-(.*)-binding\")) > 0",
+              "expr": "max by (exported_namespace, exported_pod, stage) (\n  label_replace(\n    label_replace(\n      label_replace(\n        platform_pod_init_container_seconds_instance{init_container!~\"linkerd.*|istio-proxy\"},\n        \"stage\", \"$1\", \"init_container\", \"(.+)\"\n      ),\n      \"stage\", \"$1\", \"init_container\", \"wait-for-(.*)-binding\"\n    ),\n    \"stage\", \"object-storage\", \"init_container\", \"wait-for-object-storage-.*-binding\"\n  )\n) > 0",
               "format": "table",
               "instant": true,
               "legendFormat": "",
