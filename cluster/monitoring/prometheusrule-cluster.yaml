@@ -145,9 +145,15 @@ spec:
 
         # The kernel restarts an OOM-killed container in place, so the pod stays Running
         # and KubePodCrashLooping only fires after several kills.
+        # Kubernetes' own restart record is read here. The kernel's kill counter goes away
+        # with the killed container, often before Prometheus reads it.
         - alert: ContainerOOMKilled
           expr: |
-            increase(container_oom_events_total{container!=""}[10m]) > 0
+            max by (namespace, pod, container) (
+              increase({__name__=~"kube_pod_(init_)?container_status_restarts_total"}[10m])
+            ) > 0
+              and on (namespace, pod, container)
+            {__name__=~"kube_pod_(init_)?container_status_last_terminated_reason", reason="OOMKilled"} == 1
           labels:
             audience: cluster
             severity: warning
