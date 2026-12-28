@@ -8,7 +8,7 @@ metadata:
 data:
   orphans.json: |-
     {
-      "title": "Orphaned Resources",
+      "title": "What is failing",
       "uid": "homelab-orphans",
       "editable": true,
       "graphTooltip": 1,
@@ -19,14 +19,31 @@ data:
       "timepicker": {},
       "refresh": "5m",
       "schemaVersion": 38,
+      "templating": {
+        "list": [
+          {
+            "name": "area",
+            "type": "custom",
+            "label": "Area",
+            "includeAll": true,
+            "multi": false,
+            "allValue": ".*",
+            "current": {
+              "text": "All",
+              "value": "$__all"
+            },
+            "query": "Apps : apps, Pods : pods, Storage : storage, Certs and secrets : secrets, Platform : platform, Internet and sign-in : internet"
+          }
+        ]
+      },
       "panels": [
         {
           "id": 10,
           "type": "table",
-          "title": "Not ready now",
-          "description": "Every app, deployment, pod, volume and secret that a Homelab tile counts as failing.",
+          "title": "Failing now: ${area:text}",
+          "description": "Everything the matching tile on the Homelab dashboard counts as failing. Click a name to look closer.",
           "gridPos": {
-            "h": 5,
+            "h": 9,
             "w": 24,
             "x": 0,
             "y": 0
@@ -39,7 +56,7 @@ data:
               "custom": {
                 "align": "left"
               },
-              "noValue": "Everything is ready"
+              "noValue": "Nothing is failing"
             },
             "overrides": [
               {
@@ -75,6 +92,28 @@ data:
                   {
                     "id": "displayName",
                     "value": "Name"
+                  },
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Look closer",
+                        "url": "${__data.fields.link:raw}",
+                        "targetBlank": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "link"
+                },
+                "properties": [
+                  {
+                    "id": "custom.hidden",
+                    "value": true
                   }
                 ]
               },
@@ -94,14 +133,59 @@ data:
           },
           "targets": [
             {
-              "refId": "A",
+              "refId": "apps",
               "instant": true,
               "legendFormat": "",
               "format": "table",
-              "expr": "max by (what, where, item, problem) (label_replace(label_replace(label_replace(label_replace(argocd_app_info{sync_status!=\"Synced\"}, \"what\", \"Argo CD app\", \"\", \"\"), \"where\", \"$1\", \"dest_namespace\", \"(.*)\"), \"item\", \"$1\", \"name\", \"(.*)\"), \"problem\", \"$1\", \"sync_status\", \"(.*)\")) or max by (what, where, item, problem) (label_replace(label_replace(label_replace(label_replace(argocd_app_info{health_status!=\"Healthy\"}, \"what\", \"Argo CD app\", \"\", \"\"), \"where\", \"$1\", \"dest_namespace\", \"(.*)\"), \"item\", \"$1\", \"name\", \"(.*)\"), \"problem\", \"$1\", \"health_status\", \"(.*)\")) or max by (what, where, item, problem) (label_replace(label_replace(label_replace(label_replace(kube_deployment_status_condition{condition=\"Available\",status=\"false\"} == 1, \"what\", \"Deployment\", \"\", \"\"), \"where\", \"$1\", \"namespace\", \"(.*)\"), \"item\", \"$1\", \"deployment\", \"(.*)\"), \"problem\", \"Not available\", \"\", \"\")) or max by (what, where, item, problem) (label_replace(label_replace(label_replace(label_replace(kube_pod_container_status_waiting_reason{reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"} == 1, \"what\", \"Pod\", \"\", \"\"), \"where\", \"$1\", \"namespace\", \"(.*)\"), \"item\", \"$1\", \"pod\", \"(.*)\"), \"problem\", \"$1\", \"reason\", \"(.*)\")) or max by (what, where, item, problem) (label_replace(label_replace(label_replace(label_replace(longhorn_volume_robustness{state!=\"healthy\"} == 1, \"what\", \"Volume\", \"\", \"\"), \"where\", \"$1\", \"pvc_namespace\", \"(.*)\"), \"item\", \"$1\", \"pvc\", \"(.*)\"), \"problem\", \"$1\", \"state\", \"(.*)\")) or max by (what, where, item, problem) (label_replace(label_replace(label_replace(label_replace(kube_persistentvolumeclaim_status_phase{phase!=\"Bound\"} == 1, \"what\", \"Volume claim\", \"\", \"\"), \"where\", \"$1\", \"namespace\", \"(.*)\"), \"item\", \"$1\", \"persistentvolumeclaim\", \"(.*)\"), \"problem\", \"$1\", \"phase\", \"(.*)\")) or max by (what, where, item, problem) (label_replace(label_replace(label_replace(label_replace(externalsecret_status_condition{condition=\"Ready\",status=\"False\"} == 1, \"what\", \"Secret\", \"\", \"\"), \"where\", \"$1\", \"exported_namespace\", \"(.*)\"), \"item\", \"$1\", \"name\", \"(.*)\"), \"problem\", \"Not synced\", \"\", \"\"))"
+              "expr": "max by (what, where, item, problem, link) (label_replace(label_replace(label_replace(label_replace(label_replace(argocd_app_info{sync_status!=\"Synced\"}, \"what\", \"Argo CD app\", \"\", \"\"), \"where\", \"$1\", \"dest_namespace\", \"(.*)\"), \"item\", \"$1\", \"name\", \"(.*)\"), \"problem\", \"$1\", \"sync_status\", \"(.*)\"), \"link\", \"https://argocd.local.lab/applications/argocd/$1\", \"name\", \"(.*)\")) or max by (what, where, item, problem, link) (label_replace(label_replace(label_replace(label_replace(label_replace(argocd_app_info{health_status!=\"Healthy\"}, \"what\", \"Argo CD app\", \"\", \"\"), \"where\", \"$1\", \"dest_namespace\", \"(.*)\"), \"item\", \"$1\", \"name\", \"(.*)\"), \"problem\", \"$1\", \"health_status\", \"(.*)\"), \"link\", \"https://argocd.local.lab/applications/argocd/$1\", \"name\", \"(.*)\")) or max by (what, where, item, problem, link) (label_replace(label_replace(label_replace(label_replace(label_replace(kube_deployment_status_condition{condition=\"Available\",status=\"false\"} == 1, \"what\", \"Deployment\", \"\", \"\"), \"where\", \"$1\", \"namespace\", \"(.*)\"), \"item\", \"$1\", \"deployment\", \"(.*)\"), \"problem\", \"Not available\", \"\", \"\"), \"link\", \"/d/homelab-namespace-overview/workload?var-namespace=$1\", \"namespace\", \"(.*)\"))"
+            },
+            {
+              "refId": "pods",
+              "instant": true,
+              "legendFormat": "",
+              "format": "table",
+              "expr": "max by (what, where, item, problem, link) (label_replace(label_replace(label_replace(label_replace(label_replace(kube_pod_container_status_waiting_reason{reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"} == 1, \"what\", \"Pod\", \"\", \"\"), \"where\", \"$1\", \"namespace\", \"(.*)\"), \"item\", \"$1\", \"pod\", \"(.*)\"), \"problem\", \"$1\", \"reason\", \"(.*)\"), \"link\", \"/d/homelab-namespace-overview/workload?var-namespace=$1\", \"namespace\", \"(.*)\")) or max by (what, where, item, problem, link) (label_replace(label_replace(label_replace(label_replace(label_replace(kube_pod_status_unschedulable == 1, \"what\", \"Pod\", \"\", \"\"), \"where\", \"$1\", \"namespace\", \"(.*)\"), \"item\", \"$1\", \"pod\", \"(.*)\"), \"problem\", \"No node can take it\", \"\", \"\"), \"link\", \"/d/homelab-namespace-overview/workload?var-namespace=$1\", \"namespace\", \"(.*)\")) or max by (what, where, item, problem, link) (label_replace(label_replace(label_replace(label_replace(label_replace(kube_pod_status_phase{phase=~\"Failed|Unknown\"} == 1, \"what\", \"Pod\", \"\", \"\"), \"where\", \"$1\", \"namespace\", \"(.*)\"), \"item\", \"$1\", \"pod\", \"(.*)\"), \"problem\", \"$1\", \"phase\", \"(.*)\"), \"link\", \"/d/homelab-namespace-overview/workload?var-namespace=$1\", \"namespace\", \"(.*)\"))"
+            },
+            {
+              "refId": "storage",
+              "instant": true,
+              "legendFormat": "",
+              "format": "table",
+              "expr": "max by (what, where, item, problem, link) (label_replace(label_replace(label_replace(label_replace(label_replace(longhorn_volume_robustness{state!=\"healthy\"} == 1, \"what\", \"Volume\", \"\", \"\"), \"where\", \"$1\", \"pvc_namespace\", \"(.*)\"), \"item\", \"$1\", \"pvc\", \"(.*)\"), \"problem\", \"$1\", \"state\", \"(.*)\"), \"link\", \"/d/homelab-namespace-overview/workload?var-namespace=$1\", \"pvc_namespace\", \"(.*)\")) or max by (what, where, item, problem, link) (label_replace(label_replace(label_replace(label_replace(label_replace(kube_persistentvolumeclaim_status_phase{phase!=\"Bound\"} == 1, \"what\", \"Volume claim\", \"\", \"\"), \"where\", \"$1\", \"namespace\", \"(.*)\"), \"item\", \"$1\", \"persistentvolumeclaim\", \"(.*)\"), \"problem\", \"$1\", \"phase\", \"(.*)\"), \"link\", \"/d/homelab-namespace-overview/workload?var-namespace=$1\", \"namespace\", \"(.*)\"))"
+            },
+            {
+              "refId": "secrets",
+              "instant": true,
+              "legendFormat": "",
+              "format": "table",
+              "expr": "max by (what, where, item, problem, link) (label_replace(label_replace(label_replace(label_replace(label_replace(certmanager_certificate_ready_status{condition!=\"True\"} == 1, \"what\", \"Certificate\", \"\", \"\"), \"where\", \"$1\", \"exported_namespace\", \"(.*)\"), \"item\", \"$1\", \"name\", \"(.*)\"), \"problem\", \"Not ready\", \"\", \"\"), \"link\", \"/d/homelab-namespace-overview/workload?var-namespace=$1\", \"exported_namespace\", \"(.*)\")) or max by (what, where, item, problem, link) (label_replace(label_replace(label_replace(label_replace(label_replace(externalsecret_status_condition{condition=\"Ready\",status=\"False\"} == 1, \"what\", \"Secret\", \"\", \"\"), \"where\", \"$1\", \"exported_namespace\", \"(.*)\"), \"item\", \"$1\", \"name\", \"(.*)\"), \"problem\", \"Not synced\", \"\", \"\"), \"link\", \"/d/homelab-namespace-overview/workload?var-namespace=$1\", \"exported_namespace\", \"(.*)\"))"
+            },
+            {
+              "refId": "platform",
+              "instant": true,
+              "legendFormat": "",
+              "format": "table",
+              "expr": "max by (what, where, item, problem, link) (label_replace(label_replace(label_replace(label_replace(label_replace(kube_namespace_status_phase{phase=\"Terminating\"} == 1, \"what\", \"Namespace\", \"\", \"\"), \"where\", \"$1\", \"namespace\", \"(.*)\"), \"item\", \"$1\", \"namespace\", \"(.*)\"), \"problem\", \"Stuck deleting\", \"\", \"\"), \"link\", \"/d/homelab-namespace-overview/workload?var-namespace=$1\", \"namespace\", \"(.*)\")) or max by (what, where, item, problem, link) (label_replace(label_replace(label_replace(label_replace(label_replace(ceil(sum by (controller) (increase(controller_runtime_reconcile_errors_total{job=\"crossplane-metrics\"}[5m]))) > 0, \"what\", \"Crossplane controller\", \"\", \"\"), \"where\", \"crossplane-system\", \"\", \"\"), \"item\", \"$1\", \"controller\", \"(.*)\"), \"problem\", \"Errors in the last 5 minutes\", \"\", \"\"), \"link\", \"/d/homelab-platform\", \"\", \"\")) or max by (what, where, item, problem, link) (label_replace(label_replace(label_replace(label_replace(label_replace(ceil(sum by (controller) (increase(circuit_breaker_opens_total[5m]))) > 0, \"what\", \"Crossplane controller\", \"\", \"\"), \"where\", \"crossplane-system\", \"\", \"\"), \"item\", \"$1\", \"controller\", \"(.*)\"), \"problem\", \"Circuit breaker tripped in the last 5 minutes\", \"\", \"\"), \"link\", \"/d/homelab-platform\", \"\", \"\"))"
+            },
+            {
+              "refId": "internet",
+              "instant": true,
+              "legendFormat": "",
+              "format": "table",
+              "expr": "max by (what, where, item, problem, link) (label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(probe_success{probe_group=\"internet\"}[2m]) == 0 and on() max(max_over_time(probe_success{probe_group=\"internet\"}[2m])) == 0, \"what\", \"Internet\", \"\", \"\"), \"where\", \"\", \"\", \"\"), \"item\", \"$1\", \"instance\", \"(.*)\"), \"problem\", \"No answer\", \"\", \"\"), \"link\", \"$1\", \"instance\", \"(.*)\")) or max by (what, where, item, problem, link) (label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(probe_success{probe_group=\"aws-oidc\"}[5m]) == 0, \"what\", \"AWS sign-in\", \"\", \"\"), \"where\", \"\", \"\", \"\"), \"item\", \"$1\", \"instance\", \"(.*)\"), \"problem\", \"No answer\", \"\", \"\"), \"link\", \"$1\", \"instance\", \"(.*)\")) or max by (what, where, item, problem, link) (label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(probe_success{probe_group=\"entra-oidc\"}[5m]) == 0, \"what\", \"Entra sign-in\", \"\", \"\"), \"where\", \"\", \"\", \"\"), \"item\", \"$1\", \"instance\", \"(.*)\"), \"problem\", \"No answer\", \"\", \"\"), \"link\", \"$1\", \"instance\", \"(.*)\")) or max by (what, where, item, problem, link) (label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(probe_success{probe_group=\"argocd-webhook\"}[15m]) == 0, \"what\", \"Argo CD webhook\", \"\", \"\"), \"where\", \"\", \"\", \"\"), \"item\", \"$1\", \"instance\", \"(.*)\"), \"problem\", \"No answer\", \"\", \"\"), \"link\", \"$1\", \"instance\", \"(.*)\"))"
             }
           ],
           "transformations": [
+            {
+              "id": "filterByRefId",
+              "options": {
+                "include": "/^(${area:raw})$/"
+              }
+            },
+            {
+              "id": "merge",
+              "options": {}
+            },
             {
               "id": "filterFieldsByName",
               "options": {
@@ -110,7 +194,8 @@ data:
                     "what",
                     "where",
                     "item",
-                    "problem"
+                    "problem",
+                    "link"
                   ]
                 }
               }
@@ -122,7 +207,8 @@ data:
                   "what": 0,
                   "where": 1,
                   "item": 2,
-                  "problem": 3
+                  "problem": 3,
+                  "link": 4
                 }
               }
             }
@@ -137,7 +223,7 @@ data:
             "h": 5,
             "w": 7,
             "x": 0,
-            "y": 5
+            "y": 9
           },
           "options": {
             "sortBy": [
@@ -352,7 +438,7 @@ data:
             "h": 5,
             "w": 5,
             "x": 7,
-            "y": 5
+            "y": 9
           },
           "options": {
             "enablePagination": true
@@ -531,7 +617,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 10
+            "y": 14
           },
           "fieldConfig": {
             "defaults": {
@@ -733,7 +819,7 @@ data:
             "h": 5,
             "w": 12,
             "x": 12,
-            "y": 5
+            "y": 9
           },
           "options": {
             "sortBy": [
@@ -1016,7 +1102,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 10
+            "y": 14
           },
           "id": 11,
           "options": {
