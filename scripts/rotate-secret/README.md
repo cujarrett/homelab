@@ -28,7 +28,7 @@ Regenerate the value on the page named. Then run its line and paste the value at
 
 ```bash
 scripts/rotate-secret/rotate-secret.sh /homelab/cert-manager/cloudflare-api-token
-scripts/rotate-secret/rotate-secret.sh /homelab/cloudflare/tunnel-token cloudflare/deployment/cloudflared
+scripts/rotate-secret/rotate-secret.sh /homelab/cloudflare/tunnel-token-prod-a cloudflare/deployment/cloudflared
 scripts/rotate-secret/rotate-secret.sh /homelab/monitoring/discord-webhook-url
 scripts/rotate-secret/rotate-secret.sh /homelab/apollo-operator-test/apollo-api-key apollo-operator-test/deployment/apollo-operator
 scripts/rotate-secret/rotate-secret.sh /homelab/apollo-operator-prod/apollo-api-key apollo-operator-prod/deployment/apollo-operator
