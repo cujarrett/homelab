@@ -611,58 +611,38 @@ data:
         {
           "id": 8,
           "type": "table",
-          "title": "Container restarts in an hour, by namespace",
-          "description": "Total container restart rate per namespace. Sustained restarts may indicate a stuck or crashlooping workload.",
+          "title": "Containers that crashed in the last 24 hours",
+          "description": "Restarts, with why the container last stopped. Guest sandboxes share one row. Error covers a crash and a node restart.",
           "gridPos": {
             "h": 8,
             "w": 12,
             "x": 0,
             "y": 14
           },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "fieldConfig": {
             "defaults": {
-              "unit": "short",
-              "decimals": 0,
-              "color": {
-                "mode": "fixed",
-                "fixedColor": "#f2f2ec"
-              },
               "custom": {
-                "align": "left",
-                "cellOptions": {
-                  "type": "auto"
-                }
+                "align": "left"
               },
-              "noValue": "No restarts in this time range"
+              "noValue": "Nothing crashed"
             },
             "overrides": [
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Now"
+                  "options": "Times"
                 },
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 170
+                    "value": 85
                   },
                   {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "lcd",
-                      "valueDisplayMode": "text"
-                    }
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#4a82ff"
-                    }
-                  },
-                  {
-                    "id": "min",
+                    "id": "decimals",
                     "value": 0
                   }
                 ]
@@ -670,43 +650,39 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Peak"
+                  "options": "Reason"
                 },
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 85
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Trend"
-                },
-                "properties": [
+                    "value": 150
+                  },
                   {
-                    "id": "custom.width",
-                    "value": 140
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "OOMKilled": {
+                            "text": "Out of memory",
+                            "color": "#ff3b4a",
+                            "index": 0
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
                   },
                   {
                     "id": "color",
                     "value": {
                       "mode": "fixed",
-                      "fixedColor": "#4a82ff"
-                    }
-                  },
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "sparkline",
-                      "hideValue": true,
-                      "lineWidth": 1,
-                      "gradientMode": "none",
-                      "fillOpacity": 15,
-                      "drawStyle": "line",
-                      "showPoints": "never",
-                      "spanNulls": true
+                      "fixedColor": "#f2f2ec"
                     }
                   }
                 ]
@@ -720,92 +696,32 @@ data:
           },
           "targets": [
             {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
               "refId": "A",
-              "expr": "max by(namespace)(sum by (namespace) (increase(kube_pod_container_status_restarts_total[1h])) > 0) and on(namespace) topk(8, max_over_time((max by(namespace)(sum by (namespace) (increase(kube_pod_container_status_restarts_total[1h])) > 0))[$__range:5m]))",
-              "legendFormat": "{{namespace}}"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "refId": "B",
-              "expr": "max by(namespace)(sum by (namespace) (increase(kube_pod_container_status_restarts_total[1h])) > 0) and on(namespace) topk(8, max_over_time((max by(namespace)(sum by (namespace) (increase(kube_pod_container_status_restarts_total[1h])) > 0))[$__range:5m]))",
-              "legendFormat": "",
-              "format": "table",
-              "instant": true
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "refId": "C",
-              "expr": "max_over_time((max by(namespace)(sum by (namespace) (increase(kube_pod_container_status_restarts_total[1h])) > 0))[$__range:5m]) and on(namespace) topk(8, max_over_time((max by(namespace)(sum by (namespace) (increase(kube_pod_container_status_restarts_total[1h])) > 0))[$__range:5m]))",
+              "expr": "sort_desc(sum by (namespace, container, reason) (label_replace(max by (namespace, pod, container, reason) (last_over_time({__name__=~\"kube_pod_(init_)?container_status_last_terminated_reason\", reason!=\"Completed\"}[24h])) * on (namespace, pod, container) group_left () (max by (namespace, pod, container) (round(increase({__name__=~\"kube_pod_(init_)?container_status_restarts_total\"}[24h]))) > 0), \"namespace\", \"Guest sandboxes\", \"namespace\", \"guest-.*\")))",
               "legendFormat": "",
               "format": "table",
               "instant": true
             }
           ],
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "maxDataPoints": 60,
           "transformations": [
-            {
-              "id": "timeSeriesTable",
-              "options": {}
-            },
-            {
-              "id": "joinByField",
-              "options": {
-                "byField": "namespace",
-                "mode": "outer"
-              }
-            },
             {
               "id": "organize",
               "options": {
                 "excludeByName": {
-                  "Time": true,
-                  "Time 1": true,
-                  "Time 2": true,
-                  "Time 3": true
+                  "Time": true
                 },
                 "indexByName": {
                   "namespace": 0,
-                  "Value #B": 1,
-                  "Value #C": 2,
-                  "Trend #A": 3
+                  "container": 1,
+                  "reason": 2,
+                  "Value": 3
                 },
                 "renameByName": {
                   "namespace": "Namespace",
-                  "Value #B": "Now",
-                  "Value #C": "Peak",
-                  "Trend #A": "Trend"
+                  "container": "Container",
+                  "reason": "Reason",
+                  "Value": "Times"
                 }
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "sort": [
-                  {
-                    "field": "Now",
-                    "desc": true
-                  }
-                ]
-              }
-            },
-            {
-              "id": "limit",
-              "options": {
-                "limitField": "8"
               }
             }
           ]
