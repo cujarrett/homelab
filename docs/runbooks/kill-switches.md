@@ -37,9 +37,10 @@ Undo: `kubectl delete ciliumnetworkpolicy quarantine -n $NS`.
 
 ## AWS
 
-Kill every key Crossplane signs in with. Undo with the same loop and `--status Active`.
+Kill every key Crossplane signs in with. The `admin` profile asks for an MFA code. Undo with the same loop and `--status Active`.
 
 ```bash
+export AWS_PROFILE=admin
 for k in $(aws iam list-access-keys --user-name crossplane-user --query 'AccessKeyMetadata[].AccessKeyId' --output text); do
   aws iam update-access-key --user-name crossplane-user --access-key-id "$k" --status Inactive
 done
