@@ -20,7 +20,7 @@ Declare what your app needs in an XR file. The platform builds it, connects it a
 | [`Api`](api/README.md) | Deployment · Service · Route | - | - |
 | [`Spa`](spa/README.md) | Static frontend via nginx | - | - |
 | [`Wordpress`](wordpress/README.md) | WordPress site with its own database | - | - |
-| [`Sql`](sql/README.md) | Relational database | Postgres on Longhorn | AWS RDS Postgres |
+| [`Sql`](sql/README.md) | Relational database | Postgres on Longhorn, run by [CloudNativePG](https://cloudnative-pg.io/) | AWS RDS Postgres |
 | [`Cache`](cache/README.md) | Cache cluster (owned by Api) | Redis | AWS ElastiCache |
 | [`NoSql`](nosql/README.md) | Key-value / document store | ExtendDB *(planned)* | AWS DynamoDB |
 | [`ObjectStorage`](object-storage/README.md) | Object store | Garage | AWS S3 |

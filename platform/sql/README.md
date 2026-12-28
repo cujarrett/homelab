@@ -4,7 +4,7 @@ A Sql is a Postgres database with its own lifecycle. An `Api` binds to it with `
 
 ## Backends
 
-- **`private-cloud`:** Postgres in the cluster, on a persistent volume. Only an `Api` that names it in `sqlRef` can connect. The Sql name can be 41 characters at most.
+- **`private-cloud`:** Postgres in the cluster, run by [CloudNativePG](https://cloudnative-pg.io/) on a persistent volume. Only an `Api` that names it in `sqlRef` can connect. The Sql name can be 41 characters at most.
 - **`public-cloud`:** AWS RDS Postgres with IAM database auth. The binding holds no password.
 
 > **`public-cloud` has no network path from this cluster.** The instance lands in a private AWS VPC. Provisioning and the credential exchange both work, but a pod cannot open a connection. No workload uses it today.
