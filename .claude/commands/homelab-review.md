@@ -83,6 +83,7 @@ Each pass forgets the others, so two reviewers may disagree. Write both down.
      - Every name, namespace and link in the steps exists. Every manifest passes `--dry-run=server`.
      - The sign-in each step uses is allowed to run it. Ask the owner to run the read-only half when it needs MFA.
      - Losing one app, the cluster or node 1 has a written restore, and its backup is recent.
+     - Every drill in `/gameday` passed in the last 90 days, by `local-only/gameday.md`. Name the most overdue one.
    Single CVEs belong to `/cve-check`, and site logs to `/security-log-review`.
 2. Kubernetes API reviewer: does each XRD behave like a good Kubernetes resource?
    - Ready and status conditions that tell the truth
