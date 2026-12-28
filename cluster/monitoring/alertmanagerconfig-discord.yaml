@@ -29,6 +29,15 @@ spec:
         matchers:
           - name: audience
             value: workload
+      # One cause trips these for many sandboxes or images at once.
+      # Each sends one message for the whole burst, then an update at most hourly.
+      - receiver: discord
+        matchers:
+          - name: alertname
+            value: GuestSandboxSlowStart|ImageNotScanned
+            matchType: =~
+        groupBy: [alertname]
+        groupInterval: 1h
       # Fires permanently by design, for an external dead-man's-switch to watch.
       # Here it is just a heartbeat carrying no cluster state.
       - receiver: "null"
