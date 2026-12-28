@@ -39,6 +39,7 @@ The connection policy works like this.
 | `cache.enabled` | no | `false` | Create a cache owned by this Api. |
 | `cache.backend` | no | `private-cloud` | `private-cloud`=in-cluster Redis, `public-cloud`=AWS ElastiCache. |
 | `objectStorageRefs` | no | - | List of `ObjectStorage` instances to bind. Each name is at most 31 characters. |
+| `objectStorageRefs[].backend` | no | `public-cloud` | Must match the `ObjectStorage` backend. |
 | `sqlRef.name` | no | - | `Sql` instance to bind. |
 | `sqlRef.backend` | no | `private-cloud` | Must match the `Sql` backend. `public-cloud` signs in to the database with AWS credentials. |
 | `nosqlRef.name` | no | - | `NoSql` instance to bind. |
@@ -133,7 +134,7 @@ Each binding mounts at `/bindings/<binding>/`, one file per key. A ref named `fo
 | File | `object-storage-<ref>/` | `sql/` | `nosql/` | `cache/` |
 |---|---|---|---|---|
 | `type` | `s3` | `postgresql` | `dynamodb` | `redis` |
-| `provider` | `aws` | `in-cluster` or `aws` | `aws` | `in-cluster` or `aws` |
+| `provider` | `in-cluster` or `aws` | `in-cluster` or `aws` | `aws` | `in-cluster` or `aws` |
 | `host` | - | Postgres hostname | - | Cache endpoint hostname |
 | `port` | - | `5432` | - | `6379` |
 | `database` | - | The Sql name. On `public-cloud`, dashes become underscores. | - | - |
@@ -142,21 +143,23 @@ Each binding mounts at `/bindings/<binding>/`, one file per key. A ref named `fo
 | `bucket` | `platform-{namespace}-{ref-name}` | - | - | - |
 | `table-name` | - | - | DynamoDB table name | - |
 | `region` | `us-east-1` | - | `us-east-1` | - |
-| `role-arn` | IAM role ARN for this bucket and pod | `public-cloud` only | IAM role ARN for this table and pod | `public-cloud` only |
+| `role-arn` | `public-cloud` only | `public-cloud` only | IAM role ARN for this table and pod | `public-cloud` only |
 
 A `role-arn` binding gives the app an AWS profile instead of a password.
 
 | Binding | How the app signs in |
 |---|---|
-| ObjectStorage, NoSql | Use the profile with the standard AWS SDK. |
+| ObjectStorage, NoSql | Use the profile with the standard AWS SDK. A `private-cloud` ObjectStorage works the same way. |
 | Sql | Call `rds:GenerateDBAuthToken` with the profile. The short-lived token is the database password. |
 | Cache | Sign in to ElastiCache with IAM auth. |
 
 ## Workload identity credential injection
 
-The [`workload-identity-sidecar`](https://github.com/cujarrett/workload-identity-sidecar) joins the pod when this Api has an AWS binding or needs an Entra identity. It reads the SPIRE agent socket through the `spiffe-bundle` volume.
+The [`workload-identity-sidecar`](https://github.com/cujarrett/workload-identity-sidecar) joins the pod when this Api has an AWS binding, a `private-cloud` bucket, or needs an Entra identity. It reads the SPIRE agent socket through the `spiffe-bundle` volume.
 
-**AWS**, for `objectStorageRefs`, `nosqlRef`, `managedSecretRefs`, or a `public-cloud` `sqlRef` or cache:
+**Private-cloud buckets**, for `objectStorageRefs` with `backend: private-cloud`: the sidecar writes this Api's bucket key as an AWS profile. `AWS_CONFIG_FILE` points that profile at the in-cluster endpoint. The SDK reads both on its own.
+
+**AWS**, for `public-cloud` `objectStorageRefs`, `nosqlRef`, `managedSecretRefs`, or a `public-cloud` `sqlRef` or cache:
 
 | Item | Detail |
 |---|---|

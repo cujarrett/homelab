@@ -5,15 +5,17 @@ An object store for files. It lives on its own, apart from any one Api. Bind it 
 ## What it provisions
 
 - `public-cloud`: an **AWS S3 bucket** named `platform-{namespace}-{name}`.
-- `private-cloud`: *(in-cluster MinIO planned)*.
+- `private-cloud`: an **in-cluster bucket** with the same name, capped at `storageSize`. It speaks the S3 API, so app code is the same.
 
-ObjectStorage owns only the bucket. The referencing `Api` creates the access role and binding when it declares the ref.
+ObjectStorage owns only the bucket. The referencing `Api` creates its own access and binding when it declares the ref.
 
 ## Parameters
 
 | Parameter | Required | Default | Description |
 |---|---|---|---|
-| `dataRetention` | no | `delete` | What happens to the bucket when the XR is deleted: `delete`=bucket is deleted (data unrecoverable); `retain`=bucket stays in AWS (data recoverable). |
+| `backend` | no | `public-cloud` | `public-cloud`=AWS S3, `private-cloud`=in-cluster. Fixed at create. |
+| `storageSize` | on `private-cloud` | - | Most the bucket can hold, `1Gi` to `100Gi`. Writes past it are refused. |
+| `dataRetention` | no | `delete` | What happens to the bucket when the XR is deleted: `delete`=bucket is deleted (data unrecoverable); `retain`=bucket and data stay. A `private-cloud` bucket must be empty before `delete` finishes. |
 
 ## Binding secret
 
@@ -22,15 +24,15 @@ The referencing `Api` writes the Secret, named `{api-name}-{ref-name}`, in the A
 | Key | Value |
 |---|---|
 | `type` | `s3` |
-| `provider` | `aws` |
+| `provider` | `aws` or `in-cluster` |
 | `bucket` | Bucket name (`platform-{namespace}-{ref-name}`) |
 | `region` | `us-east-1` |
-| `role-arn` | IAM role ARN (scoped to this bucket, created by Api) |
+| `role-arn` | `public-cloud` only. IAM role ARN (scoped to this bucket, created by Api) |
 
 The app reads `AWS_PROFILE_OBJECT_STORAGE_<REF>` and uses the standard AWS SDK. Full design: [Platform Workload Identity](../docs/workload-identity.md).
 
 - **Reach:** this bucket only.
-- **Actions:** `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, `s3:ListBucket`.
+- **Actions:** get, put, delete and list.
 
 ## Example
 
@@ -42,7 +44,9 @@ metadata:
   namespace: foo
 spec:
   parameters:
-# Bucket "platform-foo-foo-assets" is created in AWS.
+    backend: private-cloud   # or public-cloud
+    storageSize: 1Gi
+# Bucket "platform-foo-foo-assets" is created in the cluster.
 # Binding Secret "{api-name}-foo-assets" is written to namespace "foo" by the referencing Api.
 ```
 
@@ -53,6 +57,7 @@ spec:
   parameters:
     objectStorageRefs:
       - name: foo-assets
+        backend: private-cloud
 ```
 
 Instance files live in [`homelab-workspaces/`](https://github.com/cujarrett/homelab-workspaces).

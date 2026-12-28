@@ -32,7 +32,7 @@ volumeMounts:
 
 ## What `role-arn` means instead of a password
 
-`ObjectStorage`, `NoSql`, and any `Sql` or `Cache` on `backend: public-cloud` never put an AWS credential in the binding. The Secret holds only an IAM role ARN and resource metadata.
+`NoSql`, and any `ObjectStorage`, `Sql` or `Cache` on `backend: public-cloud` never put an AWS credential in the binding. The Secret holds only an IAM role ARN and resource metadata.
 
 | Who | Does |
 |---|---|
@@ -80,7 +80,7 @@ var conn = buildConn(os.ReadFile("/bindings/sql/host"))
 
 ## `backend: private-cloud` vs `public-cloud`
 
-`Sql` and `Cache` take a `backend` parameter. The app sees the same binding files either way.
+`Sql`, `Cache` and `ObjectStorage` take a `backend` parameter. The app reads the same binding path either way.
 
 ```yaml
 spec:
@@ -88,7 +88,7 @@ spec:
     backend: private-cloud   # or public-cloud
 ```
 
-- **`private-cloud`:** an in-cluster Postgres that CloudNativePG runs, or a Redis Deployment. The binding Secret appears at once, with the Service DNS name as `host`.
+- **`private-cloud`:** an in-cluster Postgres that CloudNativePG runs, a Redis Deployment, or a bucket on Garage. The binding Secret appears at once. For Postgres and Redis, `host` is the Service DNS name.
 - **`public-cloud`:** the AWS resource. The binding Secret comes from its connection details once provisioning finishes.
 
 ## Manual wiring vs. the ServiceBinding operator
