@@ -72,6 +72,7 @@ data:
           # Sidecars log only blocked calls (istio-blocked-calls.yaml).
           # called: the TLS host name, else the HTTP host, else the IP and port.
           # example.com: the connections demo calls it on purpose, to show a blocked call.
+          # dynamodb, s3: a guest can remove a store, and the old copy calls it until it stops.
           - alert: AppCalledBlockedHost
             expr: |
               sum by (namespace, pod, called) (
@@ -81,6 +82,7 @@ data:
                   | regexp `"(?P<authority>[^"]*)" "[^"]*" \S+ \S+ (?P<ip>\S+) \S+ (?P<sni>\S+) \S+$`
                   | label_format called=`{{ if ne .sni "-" }}{{ .sni }}{{ else if ne .authority "-" }}{{ .authority }}{{ else }}{{ .ip }}{{ end }}`
                   | called != "example.com" or namespace != "platform-connections-demo"
+                  | called !~ "(.+[.])?(dynamodb|s3)[.]us-east-1[.]amazonaws[.]com" or namespace !~ "guest-.+"
                   [15m]
                 )
               ) > 0
@@ -116,7 +118,7 @@ data:
                 An account other than admin opened a shell or port into a pod.
                 If nobody you know did it, follow
                 https://github.com/cujarrett/homelab/blob/main/docs/runbooks/kill-switches.md#a-pod-is-compromised
-          # Tetragon exports only programs that apache2, nginx or mariadbd started (cluster/argocd/tetragon.yaml).
+          # Tetragon exports only programs that a web server, database or sandbox API started (cluster/argocd/tetragon.yaml).
           # Those servers never start one in normal use, so any line here is a shell or tool an attacker ran.
           # Same pod only: Tetragon can name a dead process as the parent when its PID is reused.
           # Those lines name a parent from another pod, such as a Longhorn probe under nginx.
@@ -139,7 +141,7 @@ data:
               dashboard_url: "https://grafana.local.lab/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22P8E80F9AEF21F6940%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22expr%22%3A%22%7Bnamespace%3D%5C%22kube-system%5C%22%2C%20container%3D%5C%22export-stdout%5C%22%7D%20%7C%20json%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22P8E80F9AEF21F6940%22%7D%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-1h%22%2C%22to%22%3A%22now%22%7D%7D%7D"
               summary: "{{ $labels.parent }} in {{ $labels.pod_name }} started {{ $labels.binary }} ({{ $labels.pod_namespace }})"
               description: >-
-                A web server or database started a program, which may mean someone has a shell in the pod.
+                A web server, database or sandbox API started a program, which may mean someone has a shell in the pod.
                 The dashboard link shows the full command line.
                 If nobody you know ran it, cut {{ $labels.pod_namespace }} off with
                 https://github.com/cujarrett/homelab/blob/main/docs/runbooks/kill-switches.md#a-pod-is-compromised
