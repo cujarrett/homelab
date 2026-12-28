@@ -8,7 +8,7 @@ Review the platform, cluster and Launchpad code, and write a todo list. Done mea
 ## Scope
 - `platform/` (XRDs, compositions, docs), `cluster/` (Kyverno, Argo, monitoring rules)
 - `launchpad-api/render.go` and `homelab-workspaces`, where they touch platform fields
-- `talos/` and `proxmox/`, for the security engineer only
+- `talos/`, `proxmox/` and `docs/runbooks/`, for the security engineer only
 - The live cluster, read-only
 - Memory sizes belong to `/memory-review`. Leave them out.
 
@@ -74,10 +74,15 @@ Each pass forgets the others, so two reviewers may disagree. Write both down.
 
 1. Security engineer: tenant breakout, injection through XR fields, unchecked images or
    egress, auth rules that admit more than they claim. Say which actor does it and what they get.
-   Answer these three every week from the live system, even when no code changed:
+   Answer these four every week from the live system, even when no code changed:
    - Internet attacker: which hostnames are public, what sits behind each, and what stops a flood or a login guess?
    - CVE attacker: if one public pod is taken over today, what can it reach? How many days does a critical fix take to land?
    - Person in the house: which admin pages, node ports and APIs answer from the home network, and which need no login?
+   - Owner in an incident: would each step in `kill-switches.md` work today? Never pull a switch in a review.
+     - Every key in `k get externalsecret -A`, plus `aws-eso-creds`, has a way to kill or replace it in `kill-switches.md` or `scripts/rotate-secret/`.
+     - Every name, namespace and link in the steps exists. Every manifest passes `--dry-run=server`.
+     - The sign-in each step uses is allowed to run it. Ask the owner to run the read-only half when it needs MFA.
+     - Losing one app, the cluster or node 1 has a written restore, and its backup is recent.
    Single CVEs belong to `/cve-check`, and site logs to `/security-log-review`.
 2. Kubernetes API reviewer: does each XRD behave like a good Kubernetes resource?
    - Ready and status conditions that tell the truth
