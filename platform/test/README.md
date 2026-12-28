@@ -82,9 +82,9 @@ just test-e2e-workflow-cloud   # public-cloud WorkflowSpace with a real Temporal
 | Credential | Used for | Source |
 |---|---|---|
 | kubeconfig | Every cluster step. | The files in your `KUBECONFIG`, over Tailscale. |
-| AWS CLI | Read-only teardown checks on RDS, DynamoDB, S3, Secrets Manager, IAM and ElastiCache in `us-east-1`. | Your AWS CLI credentials. `aws sts get-caller-identity` must work. |
+| AWS CLI | Read-only teardown checks on RDS, DynamoDB, S3, Secrets Manager, IAM and ElastiCache in `us-east-1`. | The `admin` profile. Sign in with `export AWS_PROFILE=admin`, which asks for an MFA code. The full run stops early if a check would be refused. |
 
-Your CLI credentials never create anything. Crossplane provisions with the `aws-creds` secret in `crossplane-system`. Pods reach AWS through workload identity (SPIFFE → OIDC → STS), which the test also covers.
+Your CLI credentials only set the test ManagedSecret's value and clear a leftover one. Crossplane provisions with the `aws-creds` secret in `crossplane-system`. Pods reach AWS through workload identity (SPIFFE → OIDC → STS), which the test also covers.
 
 ## What the e2e inflates
 
@@ -92,8 +92,8 @@ These manifests go into the `platform-e2e` namespace through `kubectl`. ArgoCD n
 
 | Manifest | XRs |
 |---|---|
-| `manifests/private.yaml` | `Sql e2e-sql-private`, `Topic e2e-topic`, `Subscription e2e-sub`, and `Api e2e-api-private` using all of them plus a cache. |
-| `manifests/public.yaml` | `Sql e2e-sql-public` (RDS, xs), `NoSql e2e-nosql`, `ObjectStorage e2e-assets`, `ManagedSecret e2e-secret`, and `Api e2e-api-public` using all of them plus a cache. |
+| `manifests/private.yaml` | `Sql e2e-sql-private`, `ObjectStorage e2e-files-private`, `ObjectStorage e2e-files-other`, `Topic e2e-topic`, `Subscription e2e-sub`, and `Api e2e-api-private` using all but `e2e-files-other`, plus a cache. |
+| `manifests/public.yaml` | `Sql e2e-sql-public` (RDS, xs), `NoSql e2e-nosql`, `ObjectStorage e2e-assets`, `ManagedSecret e2e-secret`, and `Api e2e-api-public` using all of them plus a cache and `e2e-files-private`. |
 
 The Api runs `ghcr.io/cujarrett/demo-api:latest`. It round-trips every binding and reports each at `GET /`.
 
@@ -101,8 +101,8 @@ The Api runs `ghcr.io/cujarrett/demo-api:latest`. It round-trips every binding a
 
 1. **Preflight:** cluster, Crossplane, NATS, SPIRE and AWS CLI work. `platform-e2e` is free. The last run's ElastiCache group has finished its ~5-10 min delete.
 2. **Inflate:** apply the manifests. Wait for every XR `Ready=True`, the cache binding secret (~12 min) and both pods.
-3. **Contract checks:** binding keys match the docs. Public sql has `role-arn` and no `password`, private the reverse. The AWS sidecar is on the public Api only, NATS env vars on the private only. RBAC roles are per Api.
-4. **Data plane:** port-forward and poll `GET /` until every integration says `ok`. Postgres, Redis, NATS durable consumer, DynamoDB and S3 all round-trip.
+3. **Contract checks:** binding keys match the docs. Public sql has `role-arn` and no `password`, private the reverse. Only the public Api asks for AWS roles, NATS env vars on the private only. RBAC roles are per Api.
+4. **Data plane:** port-forward and poll `GET /` until every integration says `ok`. Postgres, Redis, NATS durable consumer, DynamoDB, S3 and Garage all round-trip. A Garage key opens its own bucket and is refused on another.
 5. **Teardown:** delete the Apis, which removes their Cache. Then delete the standalone XRs and wait.
 6. **Verify teardown:** the namespace, NATS stream and consumer are gone. The AWS CLI confirms RDS, DynamoDB, S3, the Secrets Manager secret and IAM roles are gone. ElastiCache may report `PASS (deleting)`. Any orphan is a FAIL that names it.
 

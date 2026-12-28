@@ -35,6 +35,15 @@ for arg in "$@"; do
   esac
 done
 
+# aws_state <command...> -> what AWS returned, or nothing when AWS says it doesn't exist.
+# Any other error is printed too. A lookup that was refused proves nothing is gone.
+aws_state() {
+  local out
+  if out=$("$@" 2>&1) || ! grep -qE 'NotFound|Not Found|\(404\)' <<< "$out"; then
+    echo "$out"
+  fi
+}
+
 # Release finalizers on managed resources whose AWS object is already gone.
 #
 # A namespace deleted while its managed resources are still deleting wedges, because
@@ -52,14 +61,14 @@ unlatch_namespace() {
 
     live=""; unknown=0
     case "$r" in
-      usergroup.elasticache.*)        live=$(aws elasticache describe-user-groups --user-group-id "$ext" --region "$region" --query 'UserGroups[].Status' --output text 2>/dev/null) ;;
-      user.elasticache.*)             live=$(aws elasticache describe-users --user-id "$ext" --region "$region" --query 'Users[].Status' --output text 2>/dev/null) ;;
-      replicationgroup.elasticache.*) live=$(aws elasticache describe-replication-groups --replication-group-id "$ext" --region "$region" --query 'ReplicationGroups[].Status' --output text 2>/dev/null) ;;
-      instance.rds.*)                 live=$(aws rds describe-db-instances --db-instance-identifier "$ext" --region "$region" --query 'DBInstances[].DBInstanceStatus' --output text 2>/dev/null) ;;
-      table.dynamodb.*)               live=$(aws dynamodb describe-table --table-name "$ext" --region "$region" --query 'Table.TableStatus' --output text 2>/dev/null) ;;
-      bucket.s3.*)                    live=$(aws s3api head-bucket --bucket "$ext" --region "$region" 2>/dev/null && echo present) ;;
-      secret.secretsmanager.*|secretversion.secretsmanager.*) live=$(aws secretsmanager describe-secret --secret-id "$ext" --region "$region" --query 'Name' --output text 2>/dev/null) ;;
-      role.iam.*)                     live=$(aws iam get-role --role-name "$ext" --query 'Role.RoleName' --output text 2>/dev/null) ;;
+      usergroup.elasticache.*)        live=$(aws_state aws elasticache describe-user-groups --user-group-id "$ext" --region "$region" --query 'UserGroups[].Status' --output text) ;;
+      user.elasticache.*)             live=$(aws_state aws elasticache describe-users --user-id "$ext" --region "$region" --query 'Users[].Status' --output text) ;;
+      replicationgroup.elasticache.*) live=$(aws_state aws elasticache describe-replication-groups --replication-group-id "$ext" --region "$region" --query 'ReplicationGroups[].Status' --output text) ;;
+      instance.rds.*)                 live=$(aws_state aws rds describe-db-instances --filters "Name=dbi-resource-id,Values=$ext" --region "$region" --query 'DBInstances[].DBInstanceStatus' --output text) ;;
+      table.dynamodb.*)               live=$(aws_state aws dynamodb describe-table --table-name "$ext" --region "$region" --query 'Table.TableStatus' --output text) ;;
+      bucket.s3.*)                    live=$(aws_state bash -c "aws s3api head-bucket --bucket $ext --region $region >/dev/null && echo present") ;;
+      secret.secretsmanager.*|secretversion.secretsmanager.*) live=$(aws_state aws secretsmanager describe-secret --secret-id "$ext" --region "$region" --query 'Name' --output text) ;;
+      role.iam.*)                     live=$(aws_state aws iam get-role --role-name "$ext" --query 'Role.RoleName' --output text) ;;
       *)                              unknown=1 ;;
     esac
 
@@ -232,16 +241,45 @@ check_probes() {
   done
 }
 
-# PASS when the command exits non-zero (resource not found / grep found
-# nothing). Every command below is written so that "exists" = exit 0.
+# PASS only when AWS says the resource does not exist.
 aws_gone() { # check_name command...
   local check=$1; shift
   local out
-  if out=$("$@" 2>&1); then
-    record teardown-verify "$check" FAIL "orphan: ${out:-exists}"
+  out=$(aws_state "$@")
+  if [[ -n "$out" ]]; then
+    record teardown-verify "$check" FAIL "still there or unknown: $out"
   else
     record teardown-verify "$check" PASS ""
   fi
+}
+
+# check_bucket_access -> the private Api's key opens its own bucket and no other.
+# The key goes to curl on stdin, so it never shows in the process list.
+check_bucket_access() {
+  local port=18083 pf_pid name bucket want auth code
+  kubectl port-forward -n garage svc/garage "$port:3900" --address 127.0.0.1 >/dev/null 2>&1 &
+  pf_pid=$!
+  sleep 3
+  auth=$(kubectl get secret e2e-api-private-e2e-files-private.key -n "$NS" -o json 2>/dev/null \
+    | python3 -c 'import base64,json,sys; d=json.load(sys.stdin)["data"]; print("user = \"%s:%s\"" % tuple(base64.b64decode(d[k]).decode() for k in ("access-key-id","secret-access-key")))' 2>/dev/null)
+  while IFS='|' read -r name bucket want; do
+    if [[ "$name" == *"no key"* ]]; then
+      code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:$port/platform-$NS-$bucket")
+    else
+      code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 --aws-sigv4 "aws:amz:$REGION:s3" -K - \
+        "http://127.0.0.1:$port/platform-$NS-$bucket" <<< "$auth")
+    fi
+    if [[ "$code" == "$want" ]]; then
+      record data-plane "$name" PASS "HTTP $code"
+    else
+      record data-plane "$name" FAIL "HTTP $code, want $want"
+    fi
+  done <<'EOF'
+bucket key opens its own bucket|e2e-files-private|200
+bucket key is refused on another bucket|e2e-files-other|403
+bucket is refused with no key|e2e-files-private|403
+EOF
+  kill "$pf_pid" 2>/dev/null
 }
 
 # ---------------------------------------------------------------------------
@@ -289,20 +327,20 @@ if ! $PRIVATE_ONLY; then
 fi
 
 if ! $PRIVATE_ONLY; then
-  if aws sts get-caller-identity --region "$REGION" >/dev/null 2>&1; then
-    record preflight "aws cli credentials" PASS ""
-  else
-    record preflight "aws cli credentials" FAIL "needed for teardown verification"
-    report; exit 1
-  fi
+  # One read per service the teardown checks. Without them an orphan would go unseen.
+  for lookup in "rds describe-db-instances" "dynamodb list-tables" "secretsmanager list-secrets" \
+                "iam list-roles" "elasticache describe-replication-groups"; do
+    # shellcheck disable=SC2086 # two words on purpose
+    if ! aws $lookup --region "$REGION" --max-items 1 >/dev/null 2>&1; then
+      record preflight "aws cli can read what it checks" FAIL "aws $lookup refused. Sign in with AWS_PROFILE=admin"
+      report; exit 1
+    fi
+  done
+  record preflight "aws cli can read what it checks" PASS ""
 
   # The previous run's ElastiCache replication group deletes asynchronously for
   # ~5-10 min after the run ends and the new run reuses the same id - wait it
   # out so back-to-back runs don't stall on the create.
-  # Unique per run, so a value left behind by an earlier run cannot make the
-  # delivery check pass without the sidecar having fetched anything.
-  SECRET_SENTINEL="e2e-$(date +%s)"
-
   # Any secret with this name blocks CreateSecret - scheduled for deletion keeps the
   # name for the whole recovery window, and a live one from --keep collides outright.
   # Left alone either fails seven minutes into inflate, so force the name free here.
@@ -355,7 +393,7 @@ $PRIVATE_ONLY || kubectl apply -f "$SCRIPT_DIR/manifests/public.yaml" >/dev/null
 INFLATE_OK=true
 # Quick resources first; the long AWS ones provision concurrently in the
 # background, so later waits mostly return immediately.
-for spec in "topic:e2e-topic:180" "subscription:e2e-sub:180" "objectstorage:e2e-files-private:180" "sql:e2e-sql-private:300"; do
+for spec in "topic:e2e-topic:180" "subscription:e2e-sub:180" "objectstorage:e2e-files-private:180" "objectstorage:e2e-files-other:180" "sql:e2e-sql-private:300"; do
   IFS=':' read -r kind name timeout <<< "$spec"
   if wait_ready "$kind" "$name" "$timeout"; then
     record inflate "$kind/$name Ready" PASS ""
@@ -388,18 +426,46 @@ else
 fi
 
 if ! $PRIVATE_ONLY; then
-  if wait_ready apis.platform.local.lab e2e-api-public 960; then
-    record inflate "api/e2e-api-public Ready" PASS ""
-  else
-    record inflate "api/e2e-api-public Ready" FAIL "timeout 960s"; INFLATE_OK=false
-  fi
+  # AWS picks this id, so note it while the instance exists. Teardown looks it up.
+  RDS_ID=$(kubectl get instances.rds.aws.m.upbound.io e2e-sql-public -n "$NS" \
+    -o jsonpath='{.metadata.annotations.crossplane\.io/external-name}' 2>/dev/null)
   # The cache binding secret is written only after the ElastiCache replication
-  # group is ready (~12 min) - the Api XR reports Ready before that, and the
-  # pod stays Pending until this secret exists to mount.
+  # group is ready (~12 min). The pod waits for it.
   if wait_secret e2e-api-public-cache 960; then
     record inflate "cache binding secret written" PASS ""
   else
     record inflate "cache binding secret written" FAIL "timeout 960s"; INFLATE_OK=false
+  fi
+  # The app starts only once its ManagedSecret has a value. Check it is held, then set one.
+  # Neither image has a shell. The sidecar's own ready command says whether a file exists.
+  PUB_POD=""
+  for _ in $(seq 1 24); do
+    PUB_POD=$(kubectl get pod -n "$NS" -l app.kubernetes.io/instance=e2e-api-public -o json 2>/dev/null | python3 -c '
+import json, sys
+for p in json.load(sys.stdin)["items"]:
+    for c in p["status"].get("initContainerStatuses", []):
+        if c["name"] == "workload-identity-sidecar" and "running" in c["state"]:
+            print(p["metadata"]["name"])' 2>/dev/null)
+    [[ -n "$PUB_POD" ]] && break
+    sleep 5
+  done
+  if [[ -z "$PUB_POD" ]]; then
+    record inflate "app held until its secret has a value" FAIL "sidecar not running after 120s"
+  elif kubectl exec "$PUB_POD" -n "$NS" -c workload-identity-sidecar -- \
+        /usr/local/bin/workload-identity-sidecar ready /secrets/e2e-secret/E2E_TOKEN >/dev/null 2>&1 \
+      || [[ $(kubectl get pod "$PUB_POD" -n "$NS" -o jsonpath='{.status.containerStatuses[?(@.name=="api")].started}') == "true" ]]; then
+    record inflate "app held until its secret has a value" FAIL "file exists or app started while unset"
+  else
+    record inflate "app held until its secret has a value" PASS ""
+  fi
+
+  aws secretsmanager put-secret-value --secret-id "platform/$NS/e2e-secret" \
+    --secret-string '{"E2E_TOKEN":"not-a-real-secret"}' --region "$REGION" >/dev/null 2>&1
+
+  if wait_ready apis.platform.local.lab e2e-api-public 300; then
+    record inflate "api/e2e-api-public Ready" PASS ""
+  else
+    record inflate "api/e2e-api-public Ready" FAIL "timeout 300s"; INFLATE_OK=false
   fi
   if kubectl wait deployment e2e-api-public -n "$NS" --for=condition=Available --timeout=300s >/dev/null 2>&1; then
     record inflate "public pod Available" PASS ""
@@ -433,7 +499,8 @@ if $INFLATE_OK; then
   if ! $PRIVATE_ONLY; then
     check_secret "sql public binding has role-arn, no password" e2e-api-public-sql role-arn password
     check_secret "nosql binding" e2e-api-public-nosql table-name ""
-    check_secret "object-storage binding" e2e-api-public-e2e-assets bucket ""
+    check_secret "object-storage binding" e2e-api-public-e2e-assets role-arn ""
+    check_secret "object-storage private binding on the public Api" e2e-api-public-e2e-files-private bucket role-arn
     check_secret "cache public binding has role-arn" e2e-api-public-cache role-arn ""
     check_secret "managed secret binding has secret-id, no value" e2e-api-public-secret-e2e-secret secret-id E2E_TOKEN
 
@@ -444,7 +511,7 @@ if $INFLATE_OK; then
       record contract "public deploy has AWS sidecar" FAIL "workload-identity-sidecar missing"
     fi
     # Names follow AWS_PROFILE_<KIND>_<REF>; only cache has no ref to name it by.
-    for var in AWS_PROFILE_OBJECT_STORAGE_E2E_ASSETS AWS_PROFILE_NOSQL_E2E_NOSQL \
+    for var in AWS_PROFILE_OBJECT_STORAGE_E2E_ASSETS AWS_PROFILE_OBJECT_STORAGE_E2E_FILES_PRIVATE AWS_PROFILE_NOSQL_E2E_NOSQL \
                AWS_PROFILE_SQL_E2E_SQL_PUBLIC AWS_PROFILE_CACHE; do
       if grep -q "\"name\": \"$var\"" <<< "$PUB_DEPLOY"; then
         record contract "public deploy has $var" PASS ""
@@ -453,32 +520,12 @@ if $INFLATE_OK; then
       fi
     done
 
-    # The value only exists once someone sets it, so the platform starts with a
-    # placeholder and writes no files. Prove that, then set a value and prove the
-    # sidecar picks it up without a restart - the whole point of the offering.
-    PUB_POD=$(kubectl get pod -n "$NS" -l app.kubernetes.io/instance=e2e-api-public \
-      -o jsonpath='{.items[0].metadata.name}' 2>/dev/null)
-    # Run these in the sidecar, not the app - the app image is distroless and has no
-    # test, ls or grep, so every check there fails on a missing binary rather than a
-    # missing file. Both containers mount the same volume.
-    if kubectl exec "$PUB_POD" -n "$NS" -c workload-identity-sidecar -- test -e /secrets/e2e-secret/E2E_TOKEN 2>/dev/null; then
-      record contract "managed secret withheld before a value is set" FAIL "file exists while unset"
-    else
-      record contract "managed secret withheld before a value is set" PASS ""
-    fi
-
-    umask 077 && SECRET_STAGE=$(mktemp)
-    printf '{"E2E_TOKEN":"%s"}' "$SECRET_SENTINEL" > "$SECRET_STAGE"
-    aws secretsmanager put-secret-value --secret-id "platform/$NS/e2e-secret" \
-      --secret-string "file://$SECRET_STAGE" --region "$REGION" >/dev/null 2>&1
-    rm -f "$SECRET_STAGE"
-
     # The fetcher retries every 30s while a value is missing, so this lands well
     # inside the window without waiting out the 15 minute steady-state refresh.
     SECRET_DELIVERED=false
     for _ in $(seq 1 12); do
       if kubectl exec "$PUB_POD" -n "$NS" -c workload-identity-sidecar -- \
-          grep -q "$SECRET_SENTINEL" /secrets/e2e-secret/E2E_TOKEN 2>/dev/null; then
+          /usr/local/bin/workload-identity-sidecar ready /secrets/e2e-secret/E2E_TOKEN >/dev/null 2>&1; then
         SECRET_DELIVERED=true; break
       fi
       sleep 10
@@ -503,6 +550,7 @@ if $INFLATE_OK; then
   # -------------------------------------------------------------------------
   echo "== Phase 3: data plane (probes retried while sidecars warm up)"
   check_probes e2e-api-private 18081 "SQL Database,Cache,Object Storage,Topic,Subscription"
+  check_bucket_access
   $PRIVATE_ONLY || check_probes e2e-api-public 18082 "SQL Database,Cache,NoSQL Database,Object Storage"
 else
   echo "== Skipping contract + data-plane checks (inflate failed)"
@@ -548,7 +596,7 @@ wait_gone cache e2e-api-public-cache 900 || record teardown "cache/e2e-api-publi
 kubectl delete -f "$SCRIPT_DIR/manifests/private.yaml" --ignore-not-found >/dev/null 2>&1
 $PRIVATE_ONLY || kubectl delete -f "$SCRIPT_DIR/manifests/public.yaml" --ignore-not-found >/dev/null 2>&1
 
-for spec in "topic:e2e-topic:120" "subscription:e2e-sub:120" "objectstorage:e2e-files-private:120" "sql:e2e-sql-private:300"; do
+for spec in "topic:e2e-topic:120" "subscription:e2e-sub:120" "objectstorage:e2e-files-private:120" "objectstorage:e2e-files-other:120" "sql:e2e-sql-private:300"; do
   IFS=':' read -r kind name timeout <<< "$spec"
   if wait_gone "$kind" "$name" "$timeout"; then
     record teardown "$kind/$name deleted" PASS ""
@@ -631,26 +679,27 @@ fi
 
 if ! $PRIVATE_ONLY; then
   aws_gone "RDS instance gone" \
-    aws rds describe-db-instances --db-instance-identifier e2e-sql-public --region "$REGION" \
+    aws rds describe-db-instances --filters "Name=dbi-resource-id,Values=$RDS_ID" --region "$REGION" \
       --query 'DBInstances[].DBInstanceIdentifier' --output text
   aws_gone "DynamoDB table gone" \
     aws dynamodb describe-table --table-name "platform-$NS-e2e-nosql" --region "$REGION" \
       --query 'Table.TableName' --output text
   aws_gone "S3 bucket gone" \
-    aws s3api head-bucket --bucket "platform-$NS-e2e-assets" --region "$REGION"
+    bash -c "aws s3api head-bucket --bucket platform-$NS-e2e-assets --region $REGION >/dev/null && echo exists"
   # dataRetention defaults to retain, so the secret is scheduled for deletion rather
   # than erased. DeletedDate set is the platform having done its job.
   # dataRetention delete purges immediately, so the name must be free for the next run.
   aws_gone "Secrets Manager secret gone" \
     aws secretsmanager describe-secret --secret-id "platform/$NS/e2e-secret" \
       --region "$REGION" --query 'Name' --output text
-  aws_gone "IAM roles gone" bash -c \
-    "aws iam list-roles --path-prefix /crossplane/ --query 'Roles[?contains(RoleName, \`$NS\`)].RoleName' --output text --region $REGION | grep ."
+  aws_gone "IAM roles gone" \
+    aws iam list-roles --path-prefix /crossplane/ --query "Roles[?contains(RoleName, '$NS')].RoleName" \
+      --output text --region "$REGION"
   # $RG_ID computed in preflight (mirrors the composition's 40-char naming).
   # AWS deletes replication groups asynchronously for ~5-10 min after the XR
   # is gone - "deleting" means the platform did its job, so count it as done.
-  RG_STATUS=$(aws elasticache describe-replication-groups --replication-group-id "$RG_ID" --region "$REGION" \
-    --query 'ReplicationGroups[].Status' --output text 2>/dev/null)
+  RG_STATUS=$(aws_state aws elasticache describe-replication-groups --replication-group-id "$RG_ID" --region "$REGION" \
+    --query 'ReplicationGroups[].Status' --output text)
   case "$RG_STATUS" in
     "")        record teardown-verify "ElastiCache replication group gone" PASS "" ;;
     deleting)  record teardown-verify "ElastiCache replication group gone" "PASS (deleting)" "AWS async deletion in progress" ;;
