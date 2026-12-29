@@ -4,6 +4,8 @@
 
 - **Learning lab for a Fortune 100 self-service IDP.** The goal is the skills, patterns and thinking behind an internal developer platform for app teams, built on KRM.
 - **App teams are mock.** The owner is the only real user. Design for imagined app teams anyway: golden paths, self-service KRM, no one-off shortcuts.
+- **The cleanest design wins.** Propose it before any workaround.
+- **Agree on outages and data risk before building.** Say what goes down, for how long, and what you recommend.
 - **Keep this repo thin.** Before adding a file, doc or manifest, look for something to reuse or delete. Point out dead or duplicate content when you see it.
 
 ## Rules
@@ -104,6 +106,15 @@ Ask what the app gets while it runs: its env vars, the API it calls, the fields 
 - **Same at runtime, differs in cost, size or durability:** an enum field, such as `dataRetention`.
 - **Same at runtime, differs only at creation:** an enum with a CEL `self == oldSelf` rule, such as a seed language.
 - **Differs at runtime:** a new kind, such as `Sql` and `NoSql`. Half the fields applying to one value is the signal.
+
+### New offering
+Agree on the whole life of an offering before building it. Propose an answer to each:
+- **Create:** what an app team writes, and what they get back.
+- **Change:** which fields can change later, and which are fixed at create.
+- **Delete:** what happens to the data. The default is `dataRetention: retain`. Launchpad sandboxes always send `delete` and must leave nothing to clean up by hand.
+- **Recreate:** what a new one with the same name finds.
+- **Leftovers:** how `LeftoverData` finds kept data, and how a person restores or deletes it.
+- **Done:** which e2e checks prove all of this on both backends.
 
 ### XR instances
 
