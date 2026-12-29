@@ -217,8 +217,12 @@ data:
         {
           "id": 5,
           "type": "table",
-          "title": "Released and failed volumes",
-          "description": "PersistentVolumes not in Bound state.",
+          "title": "Data nobody owns",
+          "description": "Data still stored after its app was removed. It costs money or space until someone deletes it. AWS and Garage are checked once a day, volumes all the time.",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Mixed --"
+          },
           "gridPos": {
             "h": 5,
             "w": 7,
@@ -226,12 +230,6 @@ data:
             "y": 9
           },
           "options": {
-            "sortBy": [
-              {
-                "displayName": "phase",
-                "desc": false
-              }
-            ],
             "enablePagination": true
           },
           "fieldConfig": {
@@ -239,168 +237,18 @@ data:
               "custom": {
                 "align": "left"
               },
-              "noValue": "No released or failed volumes"
+              "noValue": "Every store has an owner"
             },
             "overrides": [
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Value"
-                },
-                "properties": [
-                  {
-                    "id": "custom.hidden",
-                    "value": true
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Time"
-                },
-                "properties": [
-                  {
-                    "id": "custom.hidden",
-                    "value": true
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "__name__"
-                },
-                "properties": [
-                  {
-                    "id": "custom.hidden",
-                    "value": true
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "job"
-                },
-                "properties": [
-                  {
-                    "id": "custom.hidden",
-                    "value": true
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "instance"
-                },
-                "properties": [
-                  {
-                    "id": "custom.hidden",
-                    "value": true
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "phase"
+                  "options": "Where"
                 },
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 100
-                  },
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "Released": {
-                            "text": "Released",
-                            "color": "#ffb300",
-                            "index": 0
-                          },
-                          "Failed": {
-                            "text": "Failed",
-                            "color": "#ff3b4a",
-                            "index": 1
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "color-text"
-                    }
-                  },
-                  {
-                    "id": "displayName",
-                    "value": "State"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "persistentvolume"
-                },
-                "properties": [
-                  {
-                    "id": "displayName",
-                    "value": "Volume"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "namespace"
-                },
-                "properties": [
-                  {
-                    "id": "displayName",
-                    "value": "Namespace"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "pod"
-                },
-                "properties": [
-                  {
-                    "id": "displayName",
-                    "value": "Pod"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "container"
-                },
-                "properties": [
-                  {
-                    "id": "displayName",
-                    "value": "Container"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "reason"
-                },
-                "properties": [
-                  {
-                    "id": "displayName",
-                    "value": "Reason"
+                    "value": 90
                   }
                 ]
               }
@@ -408,22 +256,56 @@ data:
           },
           "targets": [
             {
-              "expr": "kube_persistentvolume_status_phase{phase=~\"Released|Failed\"} == 1",
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "queryType": "instant",
+              "expr": "sum by (where, what) (count_over_time({namespace=~\"crossplane-system|garage\", container=\"scan\"} |= `LEFTOVER` | logfmt [25h]))"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "instant": true,
-              "legendFormat": "",
-              "format": "table",
-              "refId": "A"
+              "expr": "max by (where, what) (ALERTS{alertname=\"LeftoverData\"})"
             }
           ],
           "transformations": [
+            {
+              "id": "labelsToFields",
+              "options": {
+                "mode": "columns"
+              }
+            },
+            {
+              "id": "merge",
+              "options": {}
+            },
             {
               "id": "filterFieldsByName",
               "options": {
                 "include": {
                   "names": [
-                    "persistentvolume",
-                    "phase"
+                    "where",
+                    "what"
                   ]
+                }
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "indexByName": {
+                  "where": 0,
+                  "what": 1
+                },
+                "renameByName": {
+                  "where": "Where",
+                  "what": "What"
                 }
               }
             }

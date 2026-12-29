@@ -50,3 +50,29 @@ spec:
             description: >-
               Kubelet already deletes unused images at 85%, so check
               /var/lib/longhorn (replica data) first. Pods are evicted at 90%.
+
+        # A volume whose claim is gone, or whose PersistentVolume was deleted by hand.
+        # The last line keeps quiet when kube-state-metrics is down and every volume looks unclaimed.
+        # lokirule-storage.yaml raises the same alert for AWS and Garage. Keep the description identical.
+        - alert: LeftoverData
+          expr: |
+            max by (where, what) (
+              label_replace(
+                label_join(
+                  longhorn_volume_capacity_bytes
+                    unless on (volume) label_replace(kube_persistentvolume_status_phase{phase="Bound"} == 1, "volume", "$1", "persistentvolume", "(.*)"),
+                  "what", "/", "pvc_namespace", "pvc", "volume"
+                ),
+                "where", "Volume", "", ""
+              )
+            ) and on () count(kube_persistentvolume_status_phase) > 0
+          for: 1h
+          labels:
+            audience: cluster
+            severity: warning
+          annotations:
+            dashboard_url: "https://grafana.local.lab/d/homelab-orphans/what-is-failing"
+            summary: "{{ $labels.where }}: {{ $labels.what }}"
+            description: >-
+              No app owns this any more, and it still takes up space or costs money.
+              Delete it if nobody needs the data. AWS and Garage entries clear a day later.

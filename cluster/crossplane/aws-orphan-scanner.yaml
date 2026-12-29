@@ -1,5 +1,6 @@
-# An AWS resource whose Crossplane managed resource is gone bills forever, since
-# nothing is left to reconcile or delete it. Exits non-zero so KubeJobFailed alerts.
+# Lists every AWS resource that Crossplane made and no longer manages.
+# That covers data kept on purpose and anything a delete missed. Both keep billing.
+# LeftoverData (cluster/monitoring/lokirule-storage.yaml) reads the LEFTOVER lines.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -12,7 +13,7 @@ metadata:
   name: aws-orphan-scanner
 rules:
   - apiGroups: ["rds.aws.m.upbound.io", "s3.aws.m.upbound.io", "dynamodb.aws.m.upbound.io", "elasticache.aws.m.upbound.io", "iam.aws.m.upbound.io", "secretsmanager.aws.m.upbound.io"]
-    resources: ["instances", "buckets", "tables", "replicationgroups", "roles", "secrets"]
+    resources: ["instances", "buckets", "tables", "replicationgroups", "users", "usergroups", "roles", "secrets"]
     verbs: ["list"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -36,36 +37,25 @@ metadata:
 data:
   scan.sh: |
     #!/bin/bash
+    # A failed lookup stops the scan, so an outage never reads as nothing left over.
     set -uo pipefail
     API=https://kubernetes.default.svc
     SA=/var/run/secrets/kubernetes.io/serviceaccount
 
-    # Every external-name Crossplane currently tracks, one per line. An AWS id absent
-    # from this list has nothing left to manage it.
-    tracked=$(for g in rds/instances s3/buckets dynamodb/tables \
-                       elasticache/replicationgroups iam/roles secretsmanager/secrets; do
-      curl -s --cacert "$SA/ca.crt" -H "Authorization: Bearer $(cat $SA/token)" \
-        "$API/apis/${g%/*}.aws.m.upbound.io/v1beta1/${g#*/}"
-    done | grep -o '"crossplane.io/external-name": *"[^"]*"' | sed 's/.*"\([^"]*\)"$/\1/')
+    owned=$(for g in rds/instances s3/buckets dynamodb/tables \
+                     elasticache/{replicationgroups,users,usergroups} iam/roles secretsmanager/secrets; do
+      curl -sSf --cacert "$SA/ca.crt" -H "Authorization: Bearer $(cat $SA/token)" \
+        "$API/apis/${g%/*}.aws.m.upbound.io/v1beta1/${g#*/}" || exit 1
+    done) || exit 1
 
-    orphans=0
-    while read -r arn; do
-      [ -n "$arn" ] || continue
-      # Secrets Manager: the external-name is the full ARN.
-      # Everything else: the external-name is the last ARN segment.
-      case "$arn" in
-        arn:aws:secretsmanager:*) id=$arn ;;
-        *)                        id=${arn##*[:/]} ;;
-      esac
-      if ! grep -qxF "$id" <<< "$tracked"; then
-        echo "ORPHAN $arn"
-        orphans=$((orphans + 1))
-      fi
-    done < <(aws resourcegroupstaggingapi get-resources --region us-east-1 \
-               --tag-filters Key=crossplane-kind --query 'ResourceTagMappingList[].ResourceARN' --output text | tr '\t' '\n')
+    arns=$(aws resourcegroupstaggingapi get-resources --region us-east-1 --tag-filters Key=crossplane-kind \
+             --query 'ResourceTagMappingList[].ResourceARN' --output text) || exit 1
 
-    echo "$orphans orphaned"
-    [ "$orphans" -eq 0 ]
+    for arn in $arns; do
+      grep -qF "\"$arn\"" <<< "$owned" ||
+        echo "LEFTOVER where=AWS what=$(cut -d: -f3,6- <<< "$arn")"
+    done
+    echo "scan finished"
 ---
 apiVersion: batch/v1
 kind: CronJob
