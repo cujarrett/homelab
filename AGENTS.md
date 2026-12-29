@@ -138,7 +138,7 @@ Scripts are in [scripts/wordpress/](./scripts/wordpress/). The procedure is in [
 All homelab Go services share one layout. [.claude/assets/new-go-api/](./.claude/assets/new-go-api/) holds the canonical files, and the `/new-go-api` skill scaffolds every new Go API from them.
 
 - **Code style:** [Go](./docs/go.md) holds the rules that need judgement, and [golangci.yml](./.github/golangci.yml) the ones a linter checks. `/go-check` runs both.
-- **Build tool:** `just`, never `make`. Run `just ci` (lint, test, build) before pushing.
+- **Build tool:** `just`. Run `just ci` (lint, test, build) before pushing. Controllers made with kubebuilder use `make`, because kubebuilder writes their Makefile.
 - **Binary name matches the repo name.** The race detector is always on in tests.
 - **Stdlib only.** Use `net/http` and `slog`, with no HTTP framework.
 - **Graceful shutdown** through `signal.NotifyContext`.
