@@ -15,7 +15,12 @@ ObjectStorage owns only the bucket. The referencing `Api` creates its own access
 |---|---|---|---|
 | `backend` | no | `public-cloud` | `public-cloud`=AWS S3, `private-cloud`=in-cluster. Fixed at create. |
 | `storageSize` | on `private-cloud` | - | Most the bucket can hold, `1Gi` to `100Gi`. Writes past it are refused. |
-| `dataRetention` | no | `delete` | What happens to the bucket when the XR is deleted: `delete`=bucket is deleted (data unrecoverable); `retain`=bucket and data stay. A `private-cloud` bucket must be empty before `delete` finishes. |
+| `dataRetention` | no | `retain` | What happens to the bucket when the XR is deleted. `retain` keeps the bucket and its files. `delete` erases both for good. On `private-cloud`, `delete` waits until the bucket is empty. |
+
+A new ObjectStorage with the same name as a kept bucket:
+
+- `public-cloud`: reconnects to it.
+- `private-cloud`: stays not Ready until a person deletes or renames the kept bucket.
 
 ## Binding secret
 
