@@ -51,7 +51,7 @@ spec:
             {{- with index (.observed.resources | default dict) $passwordSecret }}
               {{- $password = .resource.data.password | b64dec }}
             {{- end }}
-            {{- $dataRetention := $xr.spec.parameters.dataRetention | default "delete" }}
+            {{- $dataRetention := $xr.spec.parameters.dataRetention | default "retain" }}
             {{- $storageSize := $xr.spec.parameters.storageSize }}
             {{- /* dataRetention cannot change after create, so neither can the storage class. */}}
             {{- $storageClass := eq $dataRetention "retain" | ternary "longhorn-retain" "longhorn-delete" }}
@@ -232,9 +232,14 @@ spec:
                 engineVersion: "16"
                 instanceClass: {{ $instanceClass }}
                 allocatedStorage: {{ $storageSize | trimSuffix "Gi" | atoi }}
-                # WARNING: skipFinalSnapshot=true means deleting this XR drops the RDS instance
-                # with no snapshot. Intentional for homelab cost management - data is unrecoverable.
-                skipFinalSnapshot: true
+                # A snapshot keeps the data without paying for a running database.
+                # The uid keeps its name free when a Sql with the same name is deleted again.
+                skipFinalSnapshot: {{ eq $dataRetention "delete" }}
+                {{- if eq $dataRetention "retain" }}
+                finalSnapshotIdentifier: {{ regexReplaceAll "-+" (printf "platform-%s-%s-%s" $ns $name (trunc 8 $xr.metadata.uid)) "-" }}
+                {{- end }}
+                # The daily leftover scan finds the snapshot by these tags.
+                copyTagsToSnapshot: true
                 publiclyAccessible: false
                 username: app
                 passwordSecretRef:

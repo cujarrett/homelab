@@ -41,7 +41,7 @@ RDS also needs an admin password. The platform keeps it in its own Secret, and t
 |---|---|---|---|
 | `backend` | no | `private-cloud` | `private-cloud` for in-cluster Postgres. `public-cloud` for AWS RDS Postgres. Fixed at create. |
 | `size` | no | `sm` | RDS instance size, `public-cloud` only. `xs`: `db.t4g.micro`. `sm`: `db.t4g.small`. `md`: `db.t4g.medium`. `lg`: `db.t4g.large`. |
-| `dataRetention` | no | `delete` | `private-cloud` only. `retain` keeps the volume after the XR is deleted. A new Sql with the same name starts empty until a person reattaches it. `delete` wipes the data. Fixed at create. |
+| `dataRetention` | no | `retain` | What happens to the data when the XR is deleted. `retain` keeps the volume on `private-cloud`, and takes a final RDS snapshot on `public-cloud`. A new Sql with the same name starts empty until a person restores the data. `delete` wipes the data. Fixed at create. |
 | `storageSize` | yes | - | `1Gi` to `100Gi`, such as `1Gi`. `public-cloud` needs at least `20Gi`. You can raise it later but never lower it. |
 | `consumerServiceAccounts` | `public-cloud` | - | Api names that bind this database. Each must match an Api `metadata.name` in the same namespace. Each gets its own IAM role and binding secret. |
 
@@ -103,7 +103,61 @@ The database and the consumer roles come up first. Each binding secret follows o
 
 See [Platform Workload Identity](../docs/workload-identity.md) for the full identity design.
 
-> **Deleting the XR destroys the data.** RDS takes no final snapshot, so there is no recovery.
+## Kept data
+
+With `dataRetention: retain`, deleting the XR leaves the data behind. `LeftoverData` lists it in Discord every day until someone restores or deletes it.
+
+### private-cloud
+
+The volume stays as a `Released` PersistentVolume. To restore it, attach it before you create the new Sql:
+
+```bash
+NS=foo DB=foo-db SIZE=1Gi
+kubectl get pv | grep "$NS/$DB-postgres-1"
+PV=<volume name from the first column>
+
+# Free the volume from its old claim
+kubectl patch pv $PV --type=json -p '[{"op":"remove","path":"/spec/claimRef"}]'
+
+# The labels and annotations tell CloudNativePG to use this volume as it is
+kubectl apply -f - <<EOF
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: $DB-postgres-1
+  namespace: $NS
+  labels: {cnpg.io/cluster: $DB-postgres, cnpg.io/instanceName: $DB-postgres-1, cnpg.io/pvcRole: PG_DATA}
+  annotations: {cnpg.io/nodeSerial: "1", cnpg.io/pvcStatus: ready}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn-retain
+  volumeName: $PV
+  resources: {requests: {storage: $SIZE}}
+EOF
+```
+
+Then create the Sql again with the same name, size and `dataRetention: retain`. The rows are back once it is Ready, with a new password in the binding Secret.
+
+To delete it instead, remove both objects. Deleting only the PersistentVolume leaves the files on disk.
+
+```bash
+kubectl delete pv $PV
+kubectl delete volumes.longhorn.io $PV -n longhorn-system
+```
+
+### public-cloud
+
+The final snapshot is named `platform-{namespace}-{name}-{first 8 characters of the XR uid}`. A restore makes a database that Crossplane does not manage. The tag keeps it in the daily alert, so nobody forgets it.
+
+```bash
+SNAP=<snapshot name>
+aws rds restore-db-instance-from-db-snapshot --db-snapshot-identifier $SNAP \
+  --db-instance-identifier $SNAP-restored --db-instance-class db.t4g.micro \
+  --no-publicly-accessible --tags Key=crossplane-kind,Value=restored
+
+# To delete the snapshot instead
+aws rds delete-db-snapshot --db-snapshot-identifier $SNAP
+```
 
 ## Operations
 
