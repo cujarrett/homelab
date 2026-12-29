@@ -79,7 +79,7 @@ data:
               "value": "$__all"
             },
             "valuesFormat": "json",
-            "query": "[{\"text\": \"Apps\", \"value\": \"B|C|D\", \"url\": \"/d/homelab-orphans/what-is-failing?var-area=apps\"}, {\"text\": \"Pods\", \"value\": \"E|F\", \"url\": \"/d/homelab-orphans/what-is-failing?var-area=pods\"}, {\"text\": \"Storage\", \"value\": \"G|H\", \"url\": \"/d/homelab-orphans/what-is-failing?var-area=storage\"}, {\"text\": \"Certs and secrets\", \"value\": \"I|J\", \"url\": \"/d/homelab-orphans/what-is-failing?var-area=secrets\"}, {\"text\": \"Platform\", \"value\": \"K|L|M\", \"url\": \"/d/homelab-orphans/what-is-failing?var-area=platform\"}, {\"text\": \"Internet and sign-in\", \"value\": \"O|P|Q|R\", \"url\": \"/d/homelab-orphans/what-is-failing?var-area=internet\"}, {\"text\": \"Security\", \"value\": \"N\", \"url\": \"/d/homelab-security/security\"}, {\"text\": \"Alerts\", \"value\": \"A\", \"url\": \"/d/homelab-alerts/alerts\"}]"
+            "query": "[{\"text\": \"Apps\", \"value\": \"B|C|D\", \"url\": \"/d/homelab-orphans/what-is-failing?var-area=apps\"}, {\"text\": \"Pods\", \"value\": \"E|F\", \"url\": \"/d/homelab-orphans/what-is-failing?var-area=pods\"}, {\"text\": \"Storage\", \"value\": \"G|H|S|T\", \"url\": \"/d/homelab-orphans/what-is-failing?var-area=storage\"}, {\"text\": \"Certs and secrets\", \"value\": \"I|J\", \"url\": \"/d/homelab-orphans/what-is-failing?var-area=secrets\"}, {\"text\": \"Platform\", \"value\": \"K|L|M\", \"url\": \"/d/homelab-orphans/what-is-failing?var-area=platform\"}, {\"text\": \"Internet and sign-in\", \"value\": \"O|P|Q|R\", \"url\": \"/d/homelab-orphans/what-is-failing?var-area=internet\"}, {\"text\": \"Security\", \"value\": \"N\", \"url\": \"/d/homelab-security/security\"}, {\"text\": \"Alerts\", \"value\": \"A\", \"url\": \"/d/homelab-alerts/alerts\"}]"
           }
         ]
       },
@@ -4949,12 +4949,16 @@ data:
             "h": 11
           },
           "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
+            "type": "datasource",
+            "uid": "-- Mixed --"
           },
           "targets": [
             {
               "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "min_over_time((count(argocd_app_info{sync_status!=\"Synced\"}) or 0 * count(argocd_app_info))[10m:1m]) or vector(-1)",
               "legendFormat": "Apps out of sync",
               "instant": false,
@@ -4962,6 +4966,10 @@ data:
             },
             {
               "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "(count(argocd_app_info{health_status!=\"Healthy\"})) or 0 * count(argocd_app_info) or vector(-1)",
               "legendFormat": "Apps unhealthy",
               "instant": false,
@@ -4969,6 +4977,10 @@ data:
             },
             {
               "refId": "D",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "(sum(kube_deployment_status_condition{condition=\"Available\",status=\"false\"})) or 0 * count(kube_deployment_status_condition) or vector(-1)",
               "legendFormat": "Deployments down",
               "instant": false,
@@ -4976,6 +4988,10 @@ data:
             },
             {
               "refId": "E",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "(sum(kube_pod_status_phase{phase=~\"Failed|Unknown\"})) or 0 * count(kube_pod_status_phase) or vector(-1)",
               "legendFormat": "Pods failed",
               "instant": false,
@@ -4983,6 +4999,10 @@ data:
             },
             {
               "refId": "F",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "(sum(max by(namespace, pod)(kube_pod_container_status_waiting_reason{reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"} or kube_pod_status_unschedulable))) or 0 * count(kube_pod_status_phase) or vector(-1)",
               "legendFormat": "Pods stuck",
               "instant": false,
@@ -4990,6 +5010,10 @@ data:
             },
             {
               "refId": "G",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "(sum(longhorn_volume_robustness{state!=\"healthy\"})) or 0 * count(longhorn_volume_robustness) or vector(-1)",
               "legendFormat": "Volumes unhealthy",
               "instant": false,
@@ -4997,13 +5021,42 @@ data:
             },
             {
               "refId": "H",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "(sum(kube_persistentvolumeclaim_status_phase{phase!=\"Bound\"})) or 0 * count(kube_persistentvolumeclaim_status_phase) or vector(-1)",
               "legendFormat": "Volumes not bound",
               "instant": false,
               "range": true
             },
             {
+              "refId": "S",
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "count(sum by (where, what) (count_over_time({namespace=~\"crossplane-system|garage\", container=\"scan\"} |= `LEFTOVER` | logfmt [25h]))) or 0 * sum(count_over_time({namespace=~\"crossplane-system|garage\", container=\"scan\"} |= `scan finished` [25h])) or vector(1) * -1",
+              "legendFormat": "Stores nobody owns",
+              "queryType": "range"
+            },
+            {
+              "refId": "T",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "count(ALERTS{alertname=\"LeftoverData\",alertstate=\"firing\"}) or 0 * count(ALERTS) or vector(-1)",
+              "legendFormat": "Volumes nobody owns",
+              "instant": false,
+              "range": true
+            },
+            {
               "refId": "I",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "(count(certmanager_certificate_ready_status{condition!=\"True\"} == 1)) or 0 * count(certmanager_certificate_ready_status) or vector(-1)",
               "legendFormat": "Certs not ready",
               "instant": false,
@@ -5011,6 +5064,10 @@ data:
             },
             {
               "refId": "J",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "(sum(externalsecret_status_condition{condition=\"Ready\",status=\"False\"})) or 0 * count(externalsecret_status_condition) or vector(-1)",
               "legendFormat": "Secrets not synced",
               "instant": false,
@@ -5018,6 +5075,10 @@ data:
             },
             {
               "refId": "K",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "(sum(kube_namespace_status_phase{phase=\"Terminating\"})) or 0 * count(kube_namespace_status_phase) or vector(-1)",
               "legendFormat": "Namespaces stuck deleting",
               "instant": false,
@@ -5025,6 +5086,10 @@ data:
             },
             {
               "refId": "L",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "(round(sum(increase(controller_runtime_reconcile_errors_total{job=\"crossplane-metrics\"}[5m])))) or 0 * count(up{job=\"crossplane-metrics\"} == 1) or vector(-1)",
               "legendFormat": "Crossplane errors",
               "instant": false,
@@ -5032,6 +5097,10 @@ data:
             },
             {
               "refId": "M",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "(ceil(sum(increase(circuit_breaker_opens_total[5m])))) or 0 * count(up{job=\"crossplane-metrics\"} == 1) or vector(-1)",
               "legendFormat": "Circuit breaker trips",
               "instant": false,
@@ -5039,6 +5108,10 @@ data:
             },
             {
               "refId": "N",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "sum(homelab:security_needs_you:count) or vector(-1)",
               "legendFormat": "Security to fix now",
               "instant": false,
@@ -5046,6 +5119,10 @@ data:
             },
             {
               "refId": "O",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "(1 - max(max_over_time(probe_success{probe_group=\"internet\"}[2m]))) or vector(-1)",
               "legendFormat": "Internet down",
               "instant": false,
@@ -5053,6 +5130,10 @@ data:
             },
             {
               "refId": "P",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "(1 - min(max_over_time(probe_success{probe_group=\"aws-oidc\"}[5m]))) or vector(-1)",
               "legendFormat": "AWS sign-in down",
               "instant": false,
@@ -5060,6 +5141,10 @@ data:
             },
             {
               "refId": "Q",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "(1 - min(max_over_time(probe_success{probe_group=\"entra-oidc\"}[5m]))) or vector(-1)",
               "legendFormat": "Entra sign-in down",
               "instant": false,
@@ -5067,6 +5152,10 @@ data:
             },
             {
               "refId": "R",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "(1 - min(max_over_time(probe_success{probe_group=\"argocd-webhook\"}[15m]))) or vector(-1)",
               "legendFormat": "Argo CD webhook down",
               "instant": false,
@@ -5074,13 +5163,21 @@ data:
             },
             {
               "refId": "A",
-              "expr": "(count(ALERTS{alertstate=\"firing\",alertname!~\"Watchdog|InfoInhibitor|ArgoCDAppOutOfSync|ArgoCDAppDegraded|CertificateNotReady|NamespaceStuckTerminating|UpdateReadyToMerge|SecurityItemsOverdue|NodeRebootDue|AutoMergeBlocked|ExploitedCVERunning|CriticalCVEPublic\",audience!=\"workload\"})) or 0 * count(ALERTS) or vector(-1)",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "(count(ALERTS{alertstate=\"firing\",alertname!~\"Watchdog|InfoInhibitor|LeftoverData|ArgoCDAppOutOfSync|ArgoCDAppDegraded|CertificateNotReady|NamespaceStuckTerminating|UpdateReadyToMerge|SecurityItemsOverdue|NodeRebootDue|AutoMergeBlocked|ExploitedCVERunning|CriticalCVEPublic\",audience!=\"workload\"})) or 0 * count(ALERTS) or vector(-1)",
               "legendFormat": "Other alerts",
               "instant": false,
               "range": true
             },
             {
               "refId": "Y",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "count(ALERTS{alertstate=\"firing\",audience=\"workload\"}) or vector(0)",
               "legendFormat": "Workload alerts",
               "instant": false,
@@ -5088,6 +5185,10 @@ data:
             },
             {
               "refId": "X",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
               "expr": "vector(-2)",
               "legendFormat": "OK",
               "instant": false,
