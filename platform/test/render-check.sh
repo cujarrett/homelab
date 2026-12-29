@@ -242,7 +242,7 @@ def skip(group):
 
 def plural(kind):
     k = kind.lower()
-    if k.endswith('y'):  return k[:-1] + 'ies'
+    if k.endswith('y') and k[-2] not in 'aeiou':  return k[:-1] + 'ies'
     if k.endswith('s'):  return k + 'es'
     return k + 's'
 
