@@ -1,0 +1,66 @@
+# The Go rules a machine can check. docs/go.md holds the ones that need judgement.
+# Go repos download this file each time they lint, so CI and laptops run the same rules.
+version: "2"
+run:
+  allow-parallel-runners: true
+  # Go repos keep the download in bin/, so paths are read from each repo's own root.
+  relative-path-mode: gomod
+linters:
+  default: none
+  enable:
+    # Bugs
+    - bodyclose # An HTTP response left open leaks a connection.
+    - copyloopvar # Go gives each loop pass its own variable, so a copy is leftover code.
+    - errcheck # An ignored error hides a failure.
+    - errorlint # A wrapped error only matches through errors.Is and errors.As.
+    - ginkgolinter # A Gomega check without a matcher passes without testing anything.
+    - gosec # Common security mistakes, such as weak random numbers.
+    - govet # The Go team's own checks for likely bugs.
+    - ineffassign # A value that is set and never read is often a mistake.
+    - staticcheck # The widest set of Go bug checks.
+    # Leftovers
+    - unconvert # A conversion to the same type does nothing.
+    - unparam # A parameter that never varies can go.
+    - unused # Dead code still has to be read.
+    # Readability
+    - dupl # Two long copies of the same code drift apart.
+    - goconst # A repeated string belongs in one constant.
+    - gocyclo # A function with too many branches is hard to test.
+    - lll # Long lines hide code off the screen.
+    - misspell
+    - modernize # Newer Go often has a shorter way.
+    - nakedret # A bare return in a long function hides what it returns.
+    - prealloc # A slice of known size can be made once.
+    - revive
+  settings:
+    revive:
+      rules:
+        - name: comment-spacings
+        - name: context-as-argument # ctx comes first, so every call reads the same.
+        - name: error-naming # Shared error values start with err or Err.
+        - name: error-return # The error is the last result.
+        - name: error-strings # Lowercase with no full stop, because errors get joined together.
+        - name: import-shadowing # A variable named like a package hides the package.
+        - name: indent-error-flow # Handle the error and return, so the main path stays on the left.
+        - name: receiver-naming # One short receiver name per type.
+    modernize:
+      disable:
+        - omitzero
+  exclusions:
+    generated: lax
+    rules:
+      # Kubernetes field descriptions and long signatures read worse when split.
+      - linters: [lll]
+        path: (api|internal)/
+      # Tests spell values out so each one reads on its own, and their servers are fakes.
+      - linters: [goconst, gosec]
+        path: _test\.go
+      # Reconcilers and table tests repeat a shape on purpose.
+      - linters: [dupl]
+        path: (internal/|_test\.go)
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  exclusions:
+    generated: lax
