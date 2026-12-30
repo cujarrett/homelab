@@ -4,23 +4,60 @@
 # Installed at /usr/local/bin/shutdown-node by proxmox/ups-setup.sh.
 # No "set -e": a VM that won't stop must not keep the node running on a dying battery.
 
-running() { qm list | awk '$3 == "running" {print $1, $2}'; }
+declare -A name pid state began took
+workers="" control_planes=""
+while read -r id vm _ _ _ process; do
+  name[$id]=$vm pid[$id]=$process state[$id]=waiting
+  case $vm in *control-plane*) control_planes+=" $id" ;; *) workers+=" $id" ;; esac
+done < <(qm list | awk '$3 == "running"')
 
-stop_vms() {
-  local ids=$1 id
-  # The virtual power button stops pods cleanly and skips the drain.
-  # "qm shutdown" asks Talos to drain, which hangs when no other node can take the pods.
-  for id in $ids; do echo system_powerdown | timeout 20 qm monitor "$id" >/dev/null; done
-  # 5 minutes: one worker took 2.5 minutes to stop on 2026-12-29.
-  for _ in $(seq 100); do
-    running | grep -qwE "^(${ids// /|})" || return 0
-    sleep 3
-  done
-  for id in $ids; do timeout 30 qm stop "$id"; done
+# The rack display reads this file: one line per VM, then this node, as name, state and seconds taken.
+progress() {
+  local id
+  for id in $workers $control_planes; do
+    echo "${name[$id]} ${state[$id]} ${took[$id]:-0}"
+  done >/run/shutdown-progress.new
+  echo "$(hostname) $1 0" >>/run/shutdown-progress.new
+  mv /run/shutdown-progress.new /run/shutdown-progress
 }
 
-workers=$(running | awk '!/control-plane/ {print $1}' | xargs)
-control_planes=$(running | awk '/control-plane/ {print $1}' | xargs)
-[ -z "$workers" ] || stop_vms "$workers"
-[ -z "$control_planes" ] || stop_vms "$control_planes"
+# Marks the VMs whose process has ended. Succeeds once none of the given VMs are left.
+all_stopped() {
+  local id left=0
+  for id in "$@"; do
+    [ "${state[$id]}" = stopping ] || continue
+    took[$id]=$((SECONDS - began[$id]))
+    if [ -d "/proc/${pid[$id]}" ]; then left=1; else state[$id]=stopped; fi
+  done
+  progress waiting
+  return $left
+}
+
+stop_vms() {
+  local id
+  # The virtual power button stops pods cleanly and skips the drain.
+  # "qm shutdown" asks Talos to drain, which hangs when no other node can take the pods.
+  for id in "$@"; do
+    state[$id]=stopping began[$id]=$SECONDS
+    progress waiting
+    echo system_powerdown | timeout 20 qm monitor "$id" >/dev/null
+  done
+  # 5 minutes: one worker took 2.5 minutes to stop on 2026-12-29.
+  for _ in $(seq 100); do
+    all_stopped "$@" && return
+    sleep 3
+  done
+  for id in "$@"; do
+    [ "${state[$id]}" = stopped ] || timeout 30 qm stop "$id"
+  done
+  all_stopped "$@"
+}
+
+progress waiting
+# The lists are split into one argument per VM on purpose.
+# shellcheck disable=SC2086
+{ stop_vms $workers; stop_vms $control_planes; }
+progress stopping
+# Time for the display to show that every VM is off.
+sleep 4
 systemctl poweroff

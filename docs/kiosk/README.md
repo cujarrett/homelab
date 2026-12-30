@@ -7,6 +7,16 @@ Node 1 drives the rack's 7.84" touch display, at 1280×400. It plays Grafana's `
 
 The pages and the playlist live in Grafana's ConfigMaps. See [docs/cluster.md](../cluster.md).
 
+## Power cut
+
+While the UPS runs on battery, the display turns red and counts down to the shutdown. It also shows battery charge, power use and time until empty.
+
+Once the shutdown starts, each VM gets a tile: waiting, stopping or off, and how long it took. Node 1 is last. A planned `shutdown-node` shows the same tiles.
+
+- **Source:** [kiosk-browser](./kiosk-browser) reads the UPS on node 1 every 2 seconds. The page is a local file, so it stays up after Grafana stops.
+- **Progress:** [shutdown-node](../../proxmox/shutdown-node) writes it to `/run/shutdown-progress`.
+- **Playlist:** comes back within about 15 seconds of wall power returning.
+
 ## Touch
 
 A tap anywhere shows Grafana's buttons over the top right of the page. A tap on the page hides them, and so does 20 seconds without a touch.

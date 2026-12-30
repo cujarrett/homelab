@@ -1,8 +1,13 @@
 #!/bin/sh
-# Waits for Grafana, shows the playlist, and exits when Grafana stops answering.
+# Shows the Grafana playlist, or a red countdown page while the UPS runs on battery.
+# It exits when either one should change, and systemd starts it again on the right page.
 grafana=https://grafana.local.lab
 playlist=$grafana/playlists/play/kiosk
 healthy() { curl -s -m 5 --cacert /usr/local/share/ca-certificates/local-lab-ca.crt $grafana/api/health | grep -q "\"database\": \"ok\""; }
+
+# OB: on battery. FSD: NUT has started the shutdown. The file: shutdown-node is running.
+progress=/run/shutdown-progress
+power_out() { [ -e $progress ] || upsc ups ups.status 2>/dev/null | grep -qwE "OB|FSD"; }
 
 # A Chromium extension that fits Grafana to the screen and to a finger.
 # It is written out on each start, so this file stays the kiosk's one download.
@@ -66,15 +71,121 @@ setInterval(() => {
 }, 1000);
 EOF
 
-until healthy; do sleep 10; done
-chromium --ozone-platform=wayland --noerrdialogs --disable-infobars --kiosk --hide-crash-restore-bubble --disable-pinch \
-  --overscroll-history-navigation=0 --disable-translate --disable-features=TranslateUI --force-device-scale-factor=1 --hide-scrollbars \
-  --disable-dev-shm-usage "--js-flags=--max-old-space-size=256" --renderer-process-limit=1 "--load-extension=$ext" \
-  --disable-background-networking --disable-sync --disable-hang-monitor --disable-component-update --process-per-site \
-  "$playlist" &
+show() {
+  chromium --ozone-platform=wayland --noerrdialogs --disable-infobars --kiosk --hide-crash-restore-bubble --disable-pinch \
+    --overscroll-history-navigation=0 --disable-translate --disable-features=TranslateUI --force-device-scale-factor=1 --hide-scrollbars \
+    --disable-dev-shm-usage "--js-flags=--max-old-space-size=256" --renderer-process-limit=1 "--load-extension=$ext" \
+    --disable-background-networking --disable-sync --disable-hang-monitor --disable-component-update --process-per-site \
+    "$1" &
+}
+
+# The power page is a local file, because Grafana stops early in the shutdown.
+# It loads power.js every 2 seconds for new readings, and counts down by itself in between.
+power=$HOME/power
+mkdir -p "$power"
+cat > "$power/index.html" <<'EOF'
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; height: 100%; background: #ff3b4a; color: #0c0d0f; overflow: hidden; }
+  body { font: 700 26px Inter, "DejaVu Sans", sans-serif; font-variant-numeric: tabular-nums; }
+  section { height: 100%; padding: 0 48px; box-sizing: border-box; display: flex; }
+  #countdown { align-items: center; justify-content: space-between; }
+  #count { font-size: 190px; line-height: 1.1; letter-spacing: -6px; }
+  dl { margin: 0; text-align: right; }
+  dd { margin: 0 0 14px; font-size: 56px; line-height: 1; }
+  #shutdown { flex-direction: column; justify-content: center; gap: 22px; }
+  #shutdown header { display: flex; justify-content: space-between; align-items: baseline; }
+  #done { font-size: 64px; letter-spacing: -2px; }
+  #steps { display: flex; gap: 12px; }
+  .step { flex: 1 1 0; min-width: 0; background: #1b2330; color: #8a97ab; border-radius: 12px; padding: 18px; font-size: 16px;
+    border-bottom: 12px solid #2a3446; }
+  .step b { display: block; color: #f2f2ec; font-size: 21px; margin: 4px 0 18px; white-space: nowrap; }
+  .step i { display: block; font-style: normal; font-size: 30px; }
+  .stopping { border-color: #ffb300; } .stopping i { color: #ffb300; }
+  .stopped { border-color: #8fff00; } .stopped i { color: #8fff00; }
+  [hidden] { display: none; }
+</style>
+<section id="countdown">
+  <div><div class="title"></div><div id="count"></div><div>until everything shuts down</div></div>
+  <dl><dt>battery</dt><dd id="charge"></dd><dt>power use</dt><dd id="watts"></dd><dt>battery empty in</dt><dd id="empty"></dd></dl>
+</section>
+<section id="shutdown" hidden>
+  <header><div id="done"></div><div id="summary"></div></header>
+  <div id="steps"></div>
+  <div class="title"></div>
+</section>
+<script>
+const $ = (id) => document.getElementById(id);
+const clock = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+let end = 0;
+function update(ups) {
+  // The shutdown starts at whichever limit comes first, time left or charge.
+  const left = Math.min(ups.runtime - ups.runtimeLow, ups.runtime * (1 - ups.chargeLow / ups.charge));
+  const next = Date.now() + Math.max(0, left) * 1000;
+  // Readings wobble by a few seconds, so only a real change moves the countdown.
+  if (Math.abs(next - end) > 60e3) end = next;
+  const out = /OB|FSD/.test(ups.status);
+  document.querySelectorAll('.title').forEach((el) => { el.textContent = (out ? 'POWER OUT since ' : 'Planned power off, started ') + ups.since; });
+  $('charge').textContent = ups.charge + '%';
+  $('watts').textContent = ups.watts + ' W';
+  $('empty').textContent = Math.round(ups.runtime / 60) + ' min';
+  $('summary').textContent = 'battery ' + ups.charge + '%, empty in ' + Math.round(ups.runtime / 60) + ' min';
+
+  // One tile per machine, in the order they stop.
+  const steps = ups.steps.trim().split(';').filter(Boolean).map((step) => step.split(' '));
+  $('countdown').hidden = steps.length > 0;
+  $('shutdown').hidden = !steps.length;
+  $('done').textContent = 'Shutting down: ' + steps.filter(([, state]) => state === 'stopped').length + ' of ' + steps.length + ' off';
+  $('steps').replaceChildren(...steps.map(([name, state, seconds]) => {
+    const [, cluster, role] = name.match(/^(.*)-((?:control-plane|worker)-\d+)$/) || [, 'Proxmox host', name];
+    const tile = document.createElement('div');
+    tile.className = 'step ' + state;
+    const line = (tag, text) => { const el = document.createElement(tag); el.textContent = text; tile.append(el); };
+    line('span', cluster);
+    line('b', role);
+    line('i', state === 'waiting' ? 'Waiting' : state === 'stopped' ? 'Off' : 'Stopping');
+    line('span', state === 'waiting' || seconds === '0' ? '\u00a0' : (state === 'stopped' ? 'took ' : '') + clock(+seconds));
+    return tile;
+  }));
+}
+setInterval(() => {
+  const s = Math.max(0, Math.round((end - Date.now()) / 1000)), h = Math.floor(s / 3600);
+  $('count').textContent = h ? h + ':' + clock(s % 3600).padStart(5, '0') : clock(s);
+}, 250);
+(function load() {
+  const script = document.createElement('script');
+  script.src = 'power.js?' + Date.now();
+  script.onload = script.onerror = () => { script.remove(); setTimeout(load, 2000); };
+  document.head.append(script);
+})();
+</script>
+EOF
+
+write_power() {
+  upsc ups 2>/dev/null | awk -F': ' -v since="$since" -v steps="$(tr '\n' ';' <$progress 2>/dev/null)" '{ v[$1] = $2 } END {
+    if (v["battery.charge"] == "") exit 1
+    printf "update({since: \"%s\", status: \"%s\", charge: %d, chargeLow: %d, runtime: %d, runtimeLow: %d, watts: %d, steps: \"%s\"});\n",
+      since, v["ups.status"], v["battery.charge"], v["battery.charge.low"], v["battery.runtime"], v["battery.runtime.low"],
+      v["ups.load"] * v["ups.realpower.nominal"] / 100, steps }' > "$power/new.js" && mv "$power/new.js" "$power/power.js"
+}
+
+if power_out; then
+  since=$(date +%-I:%M%p)
+  write_power
+  show "file://$power/index.html"
+  while kill -0 $! 2>/dev/null && power_out; do write_power; sleep 2; done
+  kill $! 2>/dev/null
+  exit
+fi
+
+until healthy; do power_out && exit; sleep 5; done
+show "$playlist"
 
 # Traefik's plain white error page never reloads itself.
 # Exiting makes systemd start this script again, which waits for Grafana.
 # One failed check can be a network blip, so it takes two in a row.
-while kill -0 $! 2>/dev/null && { healthy || { sleep 5; healthy; }; }; do sleep 10; done
+while kill -0 $! 2>/dev/null && { healthy || { sleep 5; healthy; }; }; do
+  for _ in 1 2 3 4 5; do power_out && break 2; sleep 2; done
+done
 kill $! 2>/dev/null
