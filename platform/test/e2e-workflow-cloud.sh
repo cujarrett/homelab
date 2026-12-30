@@ -170,8 +170,8 @@ fi
 check contract "env TEMPORAL_TLS_CERT injected" env_has TEMPORAL_TLS_CERT
 check contract "env TEMPORAL_TLS_KEY injected" env_has TEMPORAL_TLS_KEY
 check contract "no Entra token scope" no_env TEMPORAL_TOKEN_SCOPE
-check contract "no Entra role grant" gone roleassignments.app.azuread.m.upbound.io "$NS-$API-temporal-grant"
-check contract "no Entra app role" gone approles.applications.azuread.m.upbound.io "$NS-$WF-temporal-writer"
+check contract "no Entra role grant" gone entragrants.entra.local.lab "$API-$WF"
+check contract "no Entra app role" gone entraapproles.entra.local.lab "$WF"
 
 kubectl port-forward "deployment/$API" -n "$NS" "$PORT:8080" >/dev/null 2>&1 &
 FORWARD_PID=$!

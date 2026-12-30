@@ -133,7 +133,7 @@ Cluster tools:
 | `argo-rollouts` | Argo Rollouts controller | Runs only the AnalysisRuns Kargo creates |
 | `temporal` | Temporal and `temporal-postgres` | Postgres has 5Gi on `longhorn-retain`. UI at `temporal.local.lab`, signed in through Entra |
 | `temporal-namespace-controller` | temporal-namespace-controller | Creates, corrects and deletes Temporal namespaces from `TemporalNamespace` resources |
-| `entra-controller` | entra-controller | Creates, corrects and deletes the Entra apps, roles and grants of Launchpad sandboxes. Crossplane manages every other Entra app |
+| `entra-controller` | entra-controller | Creates, corrects and deletes the Entra apps, roles and grants of workload apps. Crossplane manages the apps of Temporal and temporal-namespace-controller, and the sign-in app of a Spa with `userAuth` |
 | `platform-exporter` | platform-exporter | Platform metrics, scraped through `platform-exporter-servicemonitor`. Sent from fleet-hub by [fleet-hub/platform-exporter.yaml](../fleet-hub/platform-exporter.yaml) |
 | `reloader` | Stakater Reloader | Restarts a workload when a ConfigMap it names changes. Sent from fleet-hub by [fleet-hub/reloader.yaml](../fleet-hub/reloader.yaml) |
 | `open-cluster-management` | The fleet-hub agent | Its operator also creates `open-cluster-management-agent`, which runs the agent. See [Join a cluster to fleet-hub](#join-a-cluster-to-fleet-hub) |

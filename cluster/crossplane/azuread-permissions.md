@@ -70,7 +70,7 @@ Without it, the app is created once and can never be changed.
 
 ## entra-controller
 
-[entra-controller](../entra-controller/) manages the Entra apps of Launchpad sandboxes. It signs in as its own app registration, made by hand like `crossplane-entra`. It trades its pod's SPIFFE identity for a token, so it has no client secret.
+[entra-controller](../entra-controller/) manages the Entra apps of workloads. It signs in as its own app registration, made by hand like `crossplane-entra`. It trades its pod's SPIFFE identity for a token, so it has no client secret.
 
 1. Create the app and its service principal with step 1, under the name `entra-controller`.
 2. Grant the same Graph permission with step 2.

@@ -34,10 +34,6 @@ spec:
         auth: workload
         allowedCallers:
           - { namespace: team-a, app: reconciler }
-      - name: profile
-        auth: user
-        allowedCallers:
-          - { namespace: team-b, app: storefront-api }
     consumes:
       - { namespace: team-c, app: profiles }
       - { host: api.vendor.com }
@@ -49,13 +45,12 @@ spec:
 | `consumes` | Everything it calls, either an on-platform app or an off-platform host |
 | `auth` | What a caller must prove. Required on every interface, never defaulted |
 
-The three `auth` values:
+The two `auth` values:
 
 | Value | Means | Entra object | Token checked through |
 |---|---|---|---|
 | `mesh` | The caller's workload identity is enough. Most interfaces use this | None | No token |
 | `workload` | A service calling as itself | App role | The `roles` claim |
-| `user` | A service calling for a signed-in person | Delegated scope | The `scp` claim |
 
 A `consumes` entry names only the app, never an interface. The callee's `allowedCallers` already says what the caller may use.
 
@@ -95,9 +90,9 @@ The platform creates and owns every Entra object an app uses. None is made by ha
 | Object | How the platform sets it |
 |---|---|
 | Registration | Created only when an app offers an interface that needs a token, calls an app that might, or uses a `private-cloud` `workflowSpaceRef`. There is no `enabled` flag |
-| Application ID URI | `api://<tenant-id>/platform-<namespace>-<app>`. The tenant refuses a bare `api://<name>` |
+| Application ID URI | `api://<tenant-id>/platform-<namespace>/<app>`. The tenant refuses a bare `api://<name>` |
 | Credential | A federated identity credential whose subject is the pod's SPIFFE ID |
-| `allowedCallers` | Each entry becomes a role assignment or permission grant |
+| `allowedCallers` | Each entry becomes a role grant |
 | Redirect URIs | Derived from the Spa's `host` |
 
 Every derived value lands in the XR's `status`. That covers client ID, audience, issuer, the Spa's redirect URIs, and the scope for each `consumes` entry. Read it with `kubectl get apis.platform.local.lab orders -n team-b -o yaml`.
@@ -113,9 +108,8 @@ One value can be added in spec.
 | Service to service | The caller's Azure SDK trades its SPIFFE token for an Entra access token. See [Platform Workload Identity → Runtime: Entra](./workload-identity.md#runtime-entra). Each `ENTRA_SCOPE_<APP>` ends in `/.default`, which asks for every role the caller holds there. The receiver validates the token |
 | User sign-in | Authorization Code with PKCE, because a browser cannot keep a secret. The `userAuth.client` app does the code exchange, keeps the tokens and sets an httpOnly session cookie. The browser never holds an access token |
 | Browser to its backend | The browser sends only the cookie. The nginx-to-backend hop is a normal meshed call, allowed by the `apiProxies` entry |
-| Downstream as the signed-in user | The backend uses the on-behalf-of grant. It sends its federated credential as `client_assertion`, the incoming user token and the target scope. The incoming token's `aud` must be the backend itself. The downstream interface must be `auth: user`, with the backend in its `allowedCallers`. The downstream app sees `scp`, not `roles` |
 
-No flow needs a secret. Entra accepts a client assertion anywhere it accepts a client secret, on-behalf-of included.
+No flow needs a secret. Entra accepts a client assertion anywhere it accepts a client secret.
 
 ## Config and secrets
 
@@ -146,7 +140,7 @@ Kyverno refuses what a CEL rule on the XRD cannot check. The policies are in [Se
 
 ## Built but unused
 
-`userAuth` and `auth: user` are built, but no app uses them. Neither has run against a real sign-in.
+`userAuth` is built, but no app uses it. It has not run against a real sign-in.
 
 ## Not offered
 
