@@ -460,6 +460,7 @@ data:
           }
         },
         {
+          "description": "Share of new resources that were ready within the seconds shown. The target is 95%. Guest load tests are left out.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -469,20 +470,23 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "#4a82ff",
+                    "color": "#ff3b4a",
                     "value": 0
                   },
                   {
                     "color": "#ffb300",
-                    "value": 30
+                    "value": 0.9
                   },
                   {
-                    "color": "#ff3b4a",
-                    "value": 90
+                    "color": "#8fff00",
+                    "value": 0.95
                   }
                 ]
               },
-              "unit": "s"
+              "decimals": 1,
+              "max": 1,
+              "min": 0,
+              "unit": "percentunit"
             }
           },
           "gridPos": {
@@ -524,12 +528,13 @@ data:
           "pluginVersion": "13.1.0",
           "targets": [
             {
-              "expr": "sum(platform_xr_time_to_ready_seconds_sum{kind!~\"X?Topic|X?Subscription\"}) by (kind, backend)\n/\nsum(platform_xr_time_to_ready_seconds_count{kind!~\"X?Topic|X?Subscription\"}) by (kind, backend)",
-              "legendFormat": "{{kind}} / {{backend}}",
+              "expr": "sort(platform:ready:ratio28d * on (kind) group_left (seconds) count_values by (kind) (\"seconds\", platform:ready:target_seconds))",
+              "instant": true,
+              "legendFormat": "{{kind}} in {{seconds}}s",
               "refId": "A"
             }
           ],
-          "title": "Average time to ready, by kind",
+          "title": "New resources ready on time, 28 days",
           "type": "bargauge"
         },
         {
