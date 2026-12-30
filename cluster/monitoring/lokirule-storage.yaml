@@ -15,14 +15,14 @@ data:
       - name: storage
         interval: 10m
         rules:
-          # Two daily scans write these lines: aws-orphan-scanner and leftover-buckets.
-          # 25h: one scan's lines last until the next scan has run.
+          # Two hourly scans write these lines: aws-orphan-scanner and leftover-buckets.
+          # 125m holds the last two scans, and both must agree. AWS can list a store for a while after its delete.
           # prometheusrule-storage.yaml raises the same alert for volumes. Keep the description identical.
           - alert: LeftoverData
             expr: |
               sum by (where, what) (
-                count_over_time({namespace=~"crossplane-system|garage", container="scan"} |= `LEFTOVER` | logfmt [25h])
-              ) > 0
+                count_over_time({namespace=~"crossplane-system|garage", container="scan"} |= `LEFTOVER` | logfmt [125m])
+              ) > 1
             labels:
               audience: cluster
               severity: warning
@@ -31,4 +31,4 @@ data:
               summary: "{{ $labels.where }}: {{ $labels.what }}"
               description: >-
                 No app owns this any more, and it still takes up space or costs money.
-                Delete it if nobody needs the data. AWS and Garage entries clear a day later.
+                Delete it if nobody needs the data. AWS and Garage entries clear within about an hour.
