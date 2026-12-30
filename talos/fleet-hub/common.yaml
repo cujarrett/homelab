@@ -75,3 +75,10 @@ configuration:
         - group: rbac.authorization.k8s.io
         - group: admissionregistration.k8s.io
     - level: None
+---
+# A reboot leaves every Deployment's old pod behind as finished, and the default keeps 100 of them.
+# 1 is the lowest setting that works, because 0 turns the cleanup off.
+apiVersion: v1alpha1
+kind: KubeControllerManagerConfig
+extraArgs:
+  terminated-pod-gc-threshold: "1"
