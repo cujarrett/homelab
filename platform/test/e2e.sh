@@ -3,7 +3,7 @@
 # Platform end-to-end test.
 #
 # Inflates an Api with every platform integration - private-cloud (Postgres, Redis,
-# NATS) and public-cloud (RDS, ElastiCache, DynamoDB, S3) - verifies each works from
+# NATS) and public-cloud (ElastiCache, DynamoDB, S3) - verifies each works from
 # inside the pod, tears everything down, and verifies nothing was left behind.
 #
 # Usage:
@@ -14,8 +14,9 @@
 # Ends by running e2e-workflow.sh, so the full suite covers WorkflowSpace too.
 #
 # XRs are applied directly with kubectl (never via ArgoCD), so GitOps state stays
-# untouched. RDS/ElastiCache are VPC-internal and unreachable from the cluster by
-# design, so those check provisioning plus the SPIFFE -> OIDC -> STS chain only ("identity-only").
+# untouched. ElastiCache is VPC-internal and unreachable from the cluster by design,
+# so it checks provisioning plus the SPIFFE -> OIDC -> STS chain only ("identity-only").
+# e2e-sql-cloud.sh tests the AWS database.
 
 set -uo pipefail
 
@@ -307,7 +308,7 @@ fi
 record preflight "namespace free" PASS ""
 
 # provider-aws-rds and provider-aws-elasticache idle at replicas 0 between runs, since
-# only this suite creates a public Sql or Cache. Wake them for the run and let the trap
+# only the e2e suites create a public Sql or Cache. Wake them for the run and let the trap
 # put them back. ArgoCD ignores this field so selfHeal will not undo it mid-run.
 scale_e2e_providers() {
   kubectl patch deploymentruntimeconfig worker-nodes-idle --type=merge \
@@ -317,18 +318,17 @@ scale_e2e_providers() {
 if ! $PRIVATE_ONLY; then
   trap 'scale_e2e_providers 0' EXIT
   scale_e2e_providers 1
-  if kubectl wait --for=condition=Healthy provider.pkg.crossplane.io/provider-aws-rds \
-       provider.pkg.crossplane.io/provider-aws-elasticache --timeout=180s >/dev/null 2>&1; then
-    record preflight "rds/elasticache providers awake" PASS ""
+  if kubectl wait --for=condition=Healthy provider.pkg.crossplane.io/provider-aws-elasticache --timeout=180s >/dev/null 2>&1; then
+    record preflight "elasticache provider awake" PASS ""
   else
-    record preflight "rds/elasticache providers awake" FAIL "did not go Healthy in 180s"
+    record preflight "elasticache provider awake" FAIL "did not go Healthy in 180s"
     report; exit 1
   fi
 fi
 
 if ! $PRIVATE_ONLY; then
   # One read per service the teardown checks. Without them an orphan would go unseen.
-  for lookup in "rds describe-db-instances" "dynamodb list-tables" "secretsmanager list-secrets" \
+  for lookup in "dynamodb list-tables" "secretsmanager list-secrets" \
                 "iam list-roles" "elasticache describe-replication-groups"; do
     # shellcheck disable=SC2086 # two words on purpose
     if ! aws $lookup --region "$REGION" --max-items 1 >/dev/null 2>&1; then
@@ -403,7 +403,7 @@ for spec in "topic:e2e-topic:180" "subscription:e2e-sub:180" "objectstorage:e2e-
 done
 
 if ! $PRIVATE_ONLY; then
-  for spec in "nosql:e2e-nosql:180" "objectstorage:e2e-assets:180" "managedsecret:e2e-secret:420" "sql:e2e-sql-public:960"; do
+  for spec in "nosql:e2e-nosql:180" "objectstorage:e2e-assets:180" "managedsecret:e2e-secret:420"; do
     IFS=':' read -r kind name timeout <<< "$spec"
     if wait_ready "$kind" "$name" "$timeout"; then
       record inflate "$kind/$name Ready" PASS ""
@@ -426,9 +426,6 @@ else
 fi
 
 if ! $PRIVATE_ONLY; then
-  # AWS picks this id, so note it while the instance exists. Teardown looks it up.
-  RDS_ID=$(kubectl get instances.rds.aws.m.upbound.io e2e-sql-public -n "$NS" \
-    -o jsonpath='{.metadata.annotations.crossplane\.io/external-name}' 2>/dev/null)
   # The cache binding secret is written only after the ElastiCache replication
   # group is ready (~12 min). The pod waits for it.
   if wait_secret e2e-api-public-cache 960; then
@@ -497,7 +494,6 @@ if $INFLATE_OK; then
   fi
 
   if ! $PRIVATE_ONLY; then
-    check_secret "sql public binding has role-arn, no password" e2e-api-public-sql role-arn password
     check_secret "nosql binding" e2e-api-public-nosql table-name ""
     check_secret "object-storage binding" e2e-api-public-e2e-assets role-arn ""
     check_secret "object-storage private binding on the public Api" e2e-api-public-e2e-files-private bucket role-arn
@@ -512,7 +508,7 @@ if $INFLATE_OK; then
     fi
     # Names follow AWS_PROFILE_<KIND>_<REF>; only cache has no ref to name it by.
     for var in AWS_PROFILE_OBJECT_STORAGE_E2E_ASSETS AWS_PROFILE_OBJECT_STORAGE_E2E_FILES_PRIVATE AWS_PROFILE_NOSQL_E2E_NOSQL \
-               AWS_PROFILE_SQL_E2E_SQL_PUBLIC AWS_PROFILE_CACHE; do
+               AWS_PROFILE_CACHE; do
       if grep -q "\"name\": \"$var\"" <<< "$PUB_DEPLOY"; then
         record contract "public deploy has $var" PASS ""
       else
@@ -551,7 +547,7 @@ if $INFLATE_OK; then
   echo "== Phase 3: data plane (probes retried while sidecars warm up)"
   check_probes e2e-api-private 18081 "SQL Database,Cache,Object Storage,Topic,Subscription"
   check_bucket_access
-  $PRIVATE_ONLY || check_probes e2e-api-public 18082 "SQL Database,Cache,NoSQL Database,Object Storage"
+  $PRIVATE_ONLY || check_probes e2e-api-public 18082 "Cache,NoSQL Database,Object Storage"
 else
   echo "== Skipping contract + data-plane checks (inflate failed)"
   record contract "skipped" SKIP "inflate failed"
@@ -582,7 +578,7 @@ if $KEEP; then
   exit $(( FAILURES > 0 ? 1 : 0 ))
 fi
 
-echo "== Phase 4: teardown (RDS/ElastiCache deletion takes several minutes)"
+echo "== Phase 4: teardown (ElastiCache deletion takes several minutes)"
 # Apis first - deleting them cascades the owned Cache (and ElastiCache).
 kubectl delete apis.platform.local.lab e2e-api-private -n "$NS" --ignore-not-found >/dev/null 2>&1
 kubectl delete apis.platform.local.lab e2e-api-public -n "$NS" --ignore-not-found >/dev/null 2>&1
@@ -605,7 +601,7 @@ for spec in "topic:e2e-topic:120" "subscription:e2e-sub:120" "objectstorage:e2e-
   fi
 done
 if ! $PRIVATE_ONLY; then
-  for spec in "nosql:e2e-nosql:180" "objectstorage:e2e-assets:180" "sql:e2e-sql-public:900"; do
+  for spec in "nosql:e2e-nosql:180" "objectstorage:e2e-assets:180"; do
     IFS=':' read -r kind name timeout <<< "$spec"
     if wait_gone "$kind" "$name" "$timeout"; then
       record teardown "$kind/$name deleted" PASS ""
@@ -678,9 +674,6 @@ else
 fi
 
 if ! $PRIVATE_ONLY; then
-  aws_gone "RDS instance gone" \
-    aws rds describe-db-instances --filters "Name=dbi-resource-id,Values=$RDS_ID" --region "$REGION" \
-      --query 'DBInstances[].DBInstanceIdentifier' --output text
   aws_gone "DynamoDB table gone" \
     aws dynamodb describe-table --table-name "platform-$NS-e2e-nosql" --region "$REGION" \
       --query 'Table.TableName' --output text

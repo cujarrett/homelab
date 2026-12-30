@@ -5,9 +5,11 @@ A Sql is a Postgres database with its own lifecycle. An `Api` binds to it with `
 ## Backends
 
 - **`private-cloud`:** Postgres in the cluster, run by [CloudNativePG](https://cloudnative-pg.io/) on a persistent volume. Only an `Api` that names it in `sqlRef` can connect. The Sql name can be 41 characters at most.
-- **`public-cloud`:** AWS RDS Postgres with IAM database auth. The binding holds no password.
+- **`public-cloud`:** AWS RDS Postgres with AWS sign-in. The binding holds no password.
 
-> **`public-cloud` has no network path from this cluster.** The instance lands in a private AWS VPC. Provisioning and the credential exchange both work, but a pod cannot open a connection. No workload uses it today.
+The app uses the same code for both. It reads the same keys and opens a plain Postgres connection. On `public-cloud`, a sidecar in the pod handles sign-in and encryption.
+
+> **`public-cloud` is switched off for everyone.** It bills by the hour and nothing here needs it. [Turning it on](#turn-public-cloud-on) takes a commit.
 
 ## Binding secret
 
@@ -20,20 +22,47 @@ The Secret lands in the Sql's namespace and mounts at `/bindings/sql/`.
 |---|---|---|
 | `type` | `postgresql` | all |
 | `provider` | `in-cluster` or `aws` | all |
-| `host` | Database endpoint hostname | all |
+| `host` | Database hostname on `private-cloud`. `127.0.0.1` on `public-cloud`, where the sidecar listens | all |
 | `port` | `5432` | all |
 | `database` | The Sql name as-is (`private-cloud`), or with dashes turned to underscores (`public-cloud`) | all |
 | `username` | `app` | all |
 | `password` | Database password | `private-cloud` only |
-| `role-arn` | IAM role ARN | `public-cloud` only |
+| `role-arn` | IAM role ARN, for the sidecar | `public-cloud` only |
+| `endpoint` | The real database address, for the sidecar | `public-cloud` only |
+| `certificates` | Amazon's root certificate, for the sidecar | `public-cloud` only |
 
 `public-cloud` sign-in works like this.
 
-1. The `workload-identity-sidecar` trades the pod's identity for short-lived AWS credentials.
-2. The app calls `aws rds generate-db-auth-token` with them.
-3. The app uses that token as the database password.
+1. The app connects to `127.0.0.1:5432` with no password.
+2. The [`workload-identity-sidecar`](https://github.com/cujarrett/workload-identity-sidecar#postgres) connects to RDS and checks its certificate.
+3. The sidecar trades the pod's identity for short-lived AWS credentials, and signs in with a 15-minute token.
 
-RDS also needs an admin password. The platform keeps it in its own Secret, and the app never sees it.
+AWS has no sign-in proxy that runs outside its own network, so the sidecar includes one. Without it, each app would need its own AWS code.
+
+RDS also needs an admin password. The platform keeps it in its own Secret. A one-time Job uses it to create the `app` user, which can only sign in with a token.
+
+## Network
+
+The database has a public address, because this cluster is outside AWS. Four checks guard it.
+
+- **Firewall:** the `platform-sql` security group admits one address, the homelab's. It admits nobody while unused.
+- **Encryption:** RDS refuses a connection without TLS.
+- **Sign-in:** the `app` user has no password. Each Api's AWS role opens its own database only.
+- **Mesh:** only an Api that names the Sql in `sqlRef` can reach its address.
+
+A private link, such as a VPN, would replace the public address. Nothing in the app or its binding would change.
+
+## Turn public-cloud on
+
+Test it end to end. This takes about 20 minutes and a few cents.
+
+1. In [public-cloud-sql.yaml](../../cluster/kyverno/public-cloud-sql.yaml), set `allowedNamespaces` to `['platform-e2e']`. Commit, push and wait for ArgoCD.
+2. From the home network, run `export AWS_PROFILE=admin`, then `just test-e2e-sql-cloud` in `platform/`. It opens the firewall, wakes the RDS provider, tests, deletes everything and closes both again.
+3. Set `allowedNamespaces` back to `[]`. Commit and push.
+
+If you forget a step, [a time limit](../../cluster/kyverno/public-cloud-time-limit.yaml) deletes any public-cloud Sql after 2 hours. It needs the RDS provider awake.
+
+A real workload needs that time limit lifted, a firewall that follows the homelab's address, and `replicas: 1` for the RDS provider.
 
 ## Parameters
 
@@ -88,7 +117,7 @@ Instance files live in [`homelab-workspaces/`](https://github.com/cujarrett/home
 
 ## Public-cloud provisioning
 
-The database and the consumer roles come up first. Each binding secret follows once the database is ready.
+The database and the consumer roles come up first. Each binding secret follows once the setup Job has made the `app` user.
 
 | Topic | Detail |
 |---|---|
@@ -98,7 +127,7 @@ The database and the consumer roles come up first. Each binding secret follows o
 
 ```json
 "Action": "rds-db:connect",
-"Resource": "arn:aws:rds-db:{region}:{account}:dbuser/*/app"
+"Resource": "arn:aws:rds-db:{region}:{account}:dbuser:{database id}/app"
 ```
 
 See [Platform Workload Identity](../docs/workload-identity.md) for the full identity design.
@@ -176,5 +205,5 @@ kubectl get secret foo-api-sql -n foo \
 kubectl exec -it -n foo foo-db-postgres-1 -c postgres -- psql -d foo-db
 
 # RDS instance status (public-cloud backend)
-aws rds describe-db-instances --db-instance-identifier foo-db
+aws rds describe-db-instances --query "DBInstances[?DBName=='foo_db'].[DBInstanceIdentifier,DBInstanceStatus]"
 ```

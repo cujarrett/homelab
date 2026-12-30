@@ -15,10 +15,16 @@ spec:
         apiVersion: environmentconfigs.fn.crossplane.io/v1beta1
         kind: Input
         spec:
+          # A missing one fails only the Sqls that use it, below.
+          policy:
+            resolution: Optional
           environmentConfigs:
             - type: Reference
               ref:
                 name: aws-platform-config
+            - type: Reference
+              ref:
+                name: rds-root-ca
     - step: render-database
       # environment: cluster → in-cluster Postgres; cloud → AWS RDS Postgres
       functionRef:
@@ -62,9 +68,9 @@ spec:
             {{- $instanceClassMap := dict "xs" "db.t4g.micro" "sm" "db.t4g.small" "md" "db.t4g.medium" "lg" "db.t4g.large" }}
             {{- $instanceClass := get $instanceClassMap $size | default "db.t4g.micro" }}
             {{- $rdsReady := "False" }}
-            {{- $rdsConn := dict }}
+            {{- $rds := dict }}
             {{- with index (.observed.resources | default dict) "rds-instance" }}
-              {{- $rdsConn = .connectionDetails | default dict }}
+              {{- $rds = dig "status" "atProvider" dict .resource }}
               {{- range (.resource.status.conditions | default list) }}
                 {{- if and (eq .type "Ready") (eq .status "True") }}
                   {{- $rdsReady = "True" }}
@@ -199,15 +205,32 @@ spec:
                 matchLabels: { app: {{ $name }}-postgres }
               action: ALLOW
             {{- else }}
+            {{- /* The firewall that admits only this homelab. Without it RDS would use the VPC's default one. */}}
+            {{- $securityGroup := index $envCtx "sqlSecurityGroupId" | default "" }}
+            {{- if not $securityGroup }}{{ fail "sqlSecurityGroupId is not set in aws-platform-config. See platform/sql/README.md." }}{{- end }}
+            {{- $database := $name | replace "-" "_" }}
+            {{- $address := index $rds "address" | default "" }}
+            {{- $endpoint := printf "%s:5432" $address }}
+            {{- $setup := index (.observed.resources | default dict) "database-setup" | default dict }}
+            {{- $setupDone := ge (int (dig "resource" "status" "succeeded" 0 $setup)) 1 }}
+            {{- /* A binding already written stays, so losing the finished Job never cuts off an app. */}}
+            {{- range $key, $_ := .observed.resources }}
+            {{- if hasPrefix "database-secret-" $key }}{{- $setupDone = true }}{{- end }}
+            {{- end }}
+            {{- /* Names in AWS are shared by every namespace, so a hash keeps two alike from meeting. */}}
+            {{- $instanceID := regexReplaceAll "-+" (printf "platform-%s-%s" (trunc 40 $ns) (printf "%s/%s" $ns $name | sha256sum | trunc 12)) "-" }}
+            {{- /* A Job can't change once made, so an image update applies only to new databases. */}}
+            {{- $setupImage := "" }}
+            {{- if $setup }}{{- $setupImage = (first $setup.resource.spec.template.spec.containers).image }}{{- end }}
+            {{- /* Amazon's public certificate, from rds-root-ca.yaml beside this file. */}}
+            {{- $root := index $envCtx "rdsRootCertificate" | default "" }}
+            {{- if not $root }}{{ fail "The rds-root-ca EnvironmentConfig is missing. See platform/sql/rds-root-ca.yaml." }}{{- end }}
             ---
-            # Secret containing the master password. Must exist before Instance creation.
+            # The admin password. Only the setup Job below uses it.
             apiVersion: v1
             kind: Secret
             metadata:
-              # passwordSecretRef/writeConnectionSecretToRef no longer accept a namespace,
-              # so the secret must live alongside the Instance. Name is namespace-qualified
-              # to avoid collisions between same-named Sqls.
-              name: {{ $ns }}-{{ $name }}-master-secret
+              name: {{ $name }}-rds-admin
               namespace: {{ $ns }}
               annotations:
                 gotemplating.fn.crossplane.io/composition-resource-name: master-password-secret
@@ -215,8 +238,8 @@ spec:
             type: Opaque
             stringData:
               password: {{ $password | quote }}
+              certificates: {{ $root | quote }}
             ---
-            # Provider writes endpoint/username/password to a connection secret in $ns once RDS is up
             apiVersion: rds.aws.m.upbound.io/v1beta1
             kind: Instance
             metadata:
@@ -227,10 +250,13 @@ spec:
             spec:
               forProvider:
                 region: {{ $region }}
-                dbName: {{ $name | replace "-" "_" }}
+                identifier: {{ $instanceID }}
+                dbName: {{ $database }}
                 engine: postgres
-                engineVersion: "16"
+                engineVersion: "18"
                 instanceClass: {{ $instanceClass }}
+                storageType: gp3
+                storageEncrypted: true
                 allocatedStorage: {{ $storageSize | trimSuffix "Gi" | atoi }}
                 # A snapshot keeps the data without paying for a running database.
                 # The uid keeps its name free when a Sql with the same name is deleted again.
@@ -240,24 +266,118 @@ spec:
                 {{- end }}
                 # The leftover scan finds the snapshot by these tags.
                 copyTagsToSnapshot: true
-                publiclyAccessible: false
-                username: app
+                # This cluster is outside AWS and has no private route in.
+                # The security group admits one address, TLS is required, and the app user has no password.
+                publiclyAccessible: true
+                vpcSecurityGroupIds: [{{ $securityGroup | quote }}]
+                caCertIdentifier: rds-ca-rsa2048-g1
+                username: platform_admin
                 passwordSecretRef:
-                  name: {{ $ns }}-{{ $name }}-master-secret
+                  name: {{ $name }}-rds-admin
                   key: password
-                # IAM DB Auth: the sidecar exchanges the SVID for STS credentials, then the app
-                # calls rds generate-db-auth-token using those credentials as its password.
                 iamDatabaseAuthenticationEnabled: true
                 tags:
                   App: {{ $name }}
                   Namespace: {{ $ns }}
-              writeConnectionSecretToRef:
-                name: {{ $ns }}-{{ $name }}-rds-conn
-            {{- $sqlInlinePolicy := dict "Version" "2012-10-17" "Statement" (list (dict "Effect" "Allow" "Action" "rds-db:connect" "Resource" (printf "arn:aws:rds-db:%s:%s:dbuser/*/app" $region $awsAccountId))) | toJson }}
+            {{- if $address }}
+            ---
+            # Opens the mesh to this one database. The Api composition lists the same made-up host name.
+            # The real address is AWS's to choose, so an Api could not name it.
+            apiVersion: networking.istio.io/v1
+            kind: ServiceEntry
+            metadata:
+              name: {{ $name }}-sql
+              namespace: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: sql-egress
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              hosts: ["{{ $name }}.sql.public-cloud"]
+              location: MESH_EXTERNAL
+              resolution: DNS
+              exportTo: ["."]
+              endpoints:
+                - address: {{ $address }}
+              ports:
+                - { number: 5432, name: tcp-postgres, protocol: TCP }
+            {{- end }}
+            {{- if and $address (or (eq $rdsReady "True") $setup) }}
+            ---
+            # RDS has no setting for this, so it takes one SQL run: a user that can only sign in with
+            # an AWS token. It is not the admin user, which AWS advises apps never to use.
+            # One transaction, so a failed try leaves nothing behind.
+            apiVersion: batch/v1
+            kind: Job
+            metadata:
+              name: {{ $name }}-rds-setup
+              namespace: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: database-setup
+                gotemplating.fn.crossplane.io/ready: {{ $setupDone | ternary "True" "False" | quote }}
+            spec:
+              # Retries for about 90 minutes, so a firewall opened late still works.
+              backoffLimit: 20
+              template:
+                metadata:
+                  labels:
+                    # Only the pods of an Api get a mesh rule for the database.
+                    sidecar.istio.io/inject: "false"
+                spec:
+                  restartPolicy: OnFailure
+                  automountServiceAccountToken: false
+                  securityContext:
+                    runAsNonRoot: true
+                    runAsUser: 26
+                    seccompProfile: { type: RuntimeDefault }
+                  containers:
+                    - name: psql
+                      {{- if $setupImage }}
+                      image: {{ $setupImage }}
+                      {{- else }}
+                      image: ghcr.io/cloudnative-pg/postgresql:19.0-minimal-trixie@sha256:fadec19fa20bff42f0bdeeb340b990b1f82fcd15510b8dcc942f9f362a893206
+                      {{- end }}
+                      securityContext:
+                        allowPrivilegeEscalation: false
+                        readOnlyRootFilesystem: true
+                        capabilities: { drop: [ALL] }
+                      resources:
+                        requests: { cpu: 10m, memory: 32Mi }
+                        limits: { cpu: 200m, memory: 64Mi }
+                      env:
+                        - { name: PGHOST, value: {{ $address | quote }} }
+                        - { name: PGDATABASE, value: {{ $database | quote }} }
+                        - { name: PGUSER, value: platform_admin }
+                        - { name: PGSSLMODE, value: verify-full }
+                        - { name: PGSSLROOTCERT, value: /admin/certificates }
+                        - { name: PGCONNECT_TIMEOUT, value: "10" }
+                        - name: PGPASSWORD
+                          valueFrom:
+                            secretKeyRef: { name: {{ $name }}-rds-admin, key: password }
+                      command:
+                        - psql
+                        - --no-psqlrc
+                        - --single-transaction
+                        - --set=ON_ERROR_STOP=1
+                        # Skipped when it exists, so a second run is harmless.
+                        - --command=DO $do$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'app') THEN CREATE ROLE app LOGIN; END IF; END $do$
+                        - --command=GRANT ALL ON DATABASE "{{ $database }}" TO app
+                        - --command=GRANT ALL ON SCHEMA public TO app
+                        - --command=GRANT rds_iam TO app
+                      volumeMounts:
+                        - { name: admin, mountPath: /admin, readOnly: true }
+                  volumes:
+                    - name: admin
+                      secret:
+                        secretName: {{ $name }}-rds-admin
+                        items: [{ key: certificates, path: certificates }]
+            {{- end }}
+            {{- with index $rds "resourceId" }}
+            {{- $sqlInlinePolicy := dict "Version" "2012-10-17" "Statement" (list (dict "Effect" "Allow" "Action" "rds-db:connect" "Resource" (printf "arn:aws:rds-db:%s:%s:dbuser:%s/app" $region $awsAccountId .))) | toJson }}
             {{- range $consumerServiceAccounts }}
             {{- $consumer := . }}
             {{- $sqlRoleKey := printf "sql-role-%s" $consumer }}
-            {{- $sqlPredictedRoleArn := printf "arn:aws:iam::%s:role/crossplane/crossplane-%s-%s-%s-sql" $awsAccountId $ns $name $consumer }}
+            {{- $sqlRoleName := printf "crossplane-%s-%s-sql" (trunc 36 $ns) (printf "%s/%s/%s" $ns $name $consumer | sha256sum | trunc 12) }}
+            {{- $sqlPredictedRoleArn := printf "arn:aws:iam::%s:role/crossplane/%s" $awsAccountId $sqlRoleName }}
             {{- $sqlTrustPolicy := dict "Version" "2012-10-17" "Statement" (list (dict "Effect" "Allow" "Principal" (dict "Federated" $oidcProviderArn) "Action" "sts:AssumeRoleWithWebIdentity" "Condition" (dict "StringEquals" (dict (printf "%s:aud" $oidcIssuerHost) "sts.amazonaws.com" (printf "%s:sub" $oidcIssuerHost) (printf "spiffe://homelab.local/ns/%s/sa/%s" $ns $consumer))))) | toJson }}
             ---
             # IAM Role for RDS IAM DB Auth. Trust scoped to consumer {{ $consumer }}.
@@ -268,7 +388,7 @@ spec:
               annotations:
                 gotemplating.fn.crossplane.io/composition-resource-name: {{ $sqlRoleKey }}
                 gotemplating.fn.crossplane.io/ready: "True"
-                crossplane.io/external-name: crossplane-{{ $ns }}-{{ $name }}-{{ $consumer }}-sql
+                crossplane.io/external-name: {{ $sqlRoleName }}
             spec:
               forProvider:
                 path: /crossplane/
@@ -282,11 +402,11 @@ spec:
                 inlinePolicy:
                   - name: platform-sql-{{ $ns }}-{{ $name }}-{{ $consumer }}
                     policy: {{ $sqlInlinePolicy | quote }}
-            {{- if $rdsConn }}
+            {{- if $setupDone }}
             ---
-            # Binding Secret for consumer {{ $consumer }}. Written once RDS is ready.
-            # No password - the app uses role-arn via the sidecar to generate
-            # a short-lived RDS auth token with: aws rds generate-db-auth-token.
+            # Binding Secret for consumer {{ $consumer }}, written once the app user exists.
+            # The app reads the same keys as in-cluster and connects to localhost, with no password.
+            # The pod's workload-identity-sidecar listens there. It reads the last three keys and signs in.
             apiVersion: v1
             kind: Secret
             metadata:
@@ -299,11 +419,14 @@ spec:
             stringData:
               type: postgresql
               provider: aws
-              host: {{ index $rdsConn "host" | default "" | b64dec }}
-              port: {{ index $rdsConn "port" | default "" | b64dec | quote }}
-              database: {{ $name | replace "-" "_" }}
-              username: {{ index $rdsConn "username" | default "" | b64dec }}
+              host: 127.0.0.1
+              port: "5432"
+              database: {{ $database }}
+              username: app
               role-arn: {{ $sqlPredictedRoleArn }}
+              endpoint: {{ $endpoint | quote }}
+              certificates: {{ $root | quote }}
             {{- end }}
             {{- end }}{{- /* end range consumerServiceAccounts */}}
+            {{- end }}{{- /* end resourceId */}}
             {{- end }}

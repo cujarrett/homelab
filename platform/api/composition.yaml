@@ -174,7 +174,7 @@ spec:
             {{- end }}
             {{- $sqlSecretName := $sqlRefName }}
             {{- if eq $sqlBackend "public-cloud" }}{{- $sqlSecretName = printf "%s-sql" $name }}{{- end }}
-            {{- $sql := dict "dir" "sql" "label" "sql" "secretName" $sqlSecretName "awsProfileEnv" (printf "AWS_PROFILE_SQL_%s" ($sqlRefName | upper | replace "-" "_")) }}
+            {{- $sql := dict "dir" "sql" "label" "sql" "secretName" $sqlSecretName }}
             {{- $nosql := dict "dir" "nosql" "label" "nosql" "secretName" (printf "%s-nosql" $name) "awsProfileEnv" (printf "AWS_PROFILE_NOSQL_%s" ($nosqlRefName | upper | replace "-" "_")) }}
             {{- $cache := dict "dir" "cache" "label" "cache" "secretName" (printf "%s-cache" $name) "awsProfileEnv" "AWS_PROFILE_CACHE" }}
             {{- $sqlOnAws := and $sqlRefName (eq $sqlBackend "public-cloud") }}
@@ -188,7 +188,6 @@ spec:
             {{- /* $awsBindings: the credential sidecar trades this pod's identity for AWS keys. */ -}}
             {{- /* $garageBindings: it copies a Garage key instead. Both become AWS profiles.   */ -}}
             {{- if $nosqlRefName }}{{- $awsBindings = append $awsBindings $nosql }}{{- end }}
-            {{- if $sqlOnAws }}{{- $awsBindings = append $awsBindings $sql }}{{- end }}
             {{- if $cacheOnAws }}{{- $awsBindings = append $awsBindings $cache }}{{- end }}
             {{- /* mountPath:profile pairs for the sidecar's AWS_BINDINGS. */ -}}
             {{- $sidecarBindingParts := list }}
@@ -221,7 +220,7 @@ spec:
             {{- /* REGISTRY_ONLY every one of them is a blackhole. Add to this list in    */ -}}
             {{- /* this block only - it is read further down and never rebuilt.           */ -}}
             {{- $derivedHosts := list }}
-            {{- if gt (len $awsBindings) 0 }}
+            {{- if or $awsBindings $sqlOnAws }}
               {{- /* The credential sidecar calls this to turn its SVID into AWS keys.    */ -}}
               {{- /* Without it nothing else here works - no credentials, no calls.       */ -}}
               {{- $derivedHosts = append $derivedHosts "sts.us-east-1.amazonaws.com" }}
@@ -262,9 +261,8 @@ spec:
               {{- $garageHosts = append $garageHosts (printf "platform-%s-%s.s3.mattjarrett.dev" $ns $ref.name) }}
               {{- end }}
             {{- end }}
-            {{- /* Nothing for public-cloud Sql or Cache - RDS and ElastiCache are VPC   */ -}}
-            {{- /* only, so unreachable from this cluster. If that changes, the call     */ -}}
-            {{- /* fails loudly here and the host goes in consumes.                      */ -}}
+            {{- /* A public-cloud Sql opens its own address, listed in the Sidecar below. */ -}}
+            {{- /* A public-cloud cache lives inside AWS, so this cluster can't reach it. */ -}}
             # --- Service ---
             apiVersion: v1
             kind: Service
@@ -396,7 +394,7 @@ spec:
                           mountPath: /bindings/{{ $wait.dir }}
                           readOnly: true
                     {{- end }}
-                    {{- if or $profileBindings $entraNeeded $managedSecrets }}
+                    {{- if or $profileBindings $entraNeeded $managedSecrets $sqlOnAws }}
                     - name: workload-identity-sidecar
                       image: ghcr.io/cujarrett/workload-identity-sidecar:main@sha256:7f542100bfa070d0f550ab96fcad399f011acc3359dd8d6dc5372bb86422c653
                       imagePullPolicy: Always
@@ -441,6 +439,11 @@ spec:
                         - name: SECRET_BINDINGS
                           value: {{ join "," $secretBindingParts | quote }}
                         {{- end }}
+                        {{- if $sqlOnAws }}
+                        # Listens on localhost and signs each connection in to the AWS database.
+                        - name: POSTGRES_BINDING
+                          value: /bindings/sql
+                        {{- end }}
                         {{- if $entraNeeded }}
                         - name: ENTRA_FEDERATED_TOKEN_FILE
                           value: /entra-identity/token
@@ -462,6 +465,11 @@ spec:
                         {{- range $b := $garageBindings }}
                         - name: {{ $b.dir }}-key
                           mountPath: /keys/{{ $b.dir }}
+                          readOnly: true
+                        {{- end }}
+                        {{- if $sqlOnAws }}
+                        - name: sql-binding
+                          mountPath: /bindings/sql
                           readOnly: true
                         {{- end }}
                         {{- range $b := $awsBindings }}
@@ -671,7 +679,7 @@ spec:
                   volumes:
                     - name: tmp
                       emptyDir: {}
-                    {{- if or $profileBindings $entraNeeded $managedSecrets $workflowCloud }}
+                    {{- if or $profileBindings $entraNeeded $managedSecrets $workflowCloud $sqlOnAws }}
                     - name: spiffe-bundle
                       csi:
                         driver: csi.spiffe.io
@@ -1341,6 +1349,10 @@ spec:
                     {{- end }}
                     {{- if and $sqlRefName (eq $sqlBackend "private-cloud") }}
                     - "./{{ $sqlRefName }}-postgres.{{ $ns }}.svc.cluster.local"
+                    {{- end }}
+                    {{- if $sqlOnAws }}
+                    # The Sql renders the ServiceEntry with this name, which points at the real address.
+                    - "./{{ $sqlRefName }}.sql.public-cloud"
                     {{- end }}
                     {{- if or $topicRefName $subscriptionRefName }}
                     # The XR already hands this app NATS_URL, so permitting it here is

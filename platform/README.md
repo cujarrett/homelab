@@ -46,7 +46,7 @@ Each binding is a directory of files under `/bindings/`, one value per file. The
 ```
 /bindings/
   sql/                  type  provider  host  port  database  username  password  (private-cloud)
-  sql/                  type  provider  host  port  database  username  role-arn  (public-cloud)
+  sql/                  type  provider  host  port  database  username  (public-cloud, plus three the sidecar reads)
   cache/                type  provider  host  port                                (private-cloud)
   cache/                type  provider  host  port  role-arn                      (public-cloud)
   nosql/                type  provider  table-name  region  role-arn
@@ -79,7 +79,7 @@ Each binding's IAM role accepts only this pod's exact identity. A different name
 
 | Binding | Profile env var | Example |
 |---|---|---|
-| ObjectStorage, NoSql, Sql | `AWS_PROFILE_<KIND>_<REF>`, uppercased, with `-` becoming `_` | `AWS_PROFILE_OBJECT_STORAGE_FOO_ASSETS`, `AWS_PROFILE_NOSQL_FOO` |
+| ObjectStorage, NoSql | `AWS_PROFILE_<KIND>_<REF>`, uppercased, with `-` becoming `_` | `AWS_PROFILE_OBJECT_STORAGE_FOO_ASSETS`, `AWS_PROFILE_NOSQL_FOO` |
 | Cache | `AWS_PROFILE_CACHE`, since an Api owns at most one | `AWS_PROFILE_CACHE` |
 
 ```go

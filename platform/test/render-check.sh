@@ -50,6 +50,8 @@ command -v crossplane >/dev/null || { red "crossplane CLI not found"; exit 1; }
 docker info >/dev/null 2>&1 || { red "Docker is not running - render pulls function containers"; exit 1; }
 python3 -c 'import yaml' 2>/dev/null || { red "PyYAML not found - run: just setup (in platform/)"; exit 1; }
 [ -f "$ENVCFG" ] || { red "missing $ENVCFG - render needs a local EnvironmentConfig fixture"; exit 1; }
+# The real one is in Git, so the render uses it as it is.
+cat "$ENVCFG" <(echo ---) platform/sql/rds-root-ca.yaml > "$TMP/envcfg.yaml" && ENVCFG=$TMP/envcfg.yaml
 [ -d "$WORKSPACES" ] || { red "workspaces not found at $WORKSPACES"; exit 1; }
 git -C "$WORKSPACES" rev-parse --git-dir >/dev/null 2>&1 && WS_GIT=1 || WS_GIT=0
 [ "$WS_GIT" -eq 1 ] || echo "   note: $WORKSPACES is not a git checkout - skipping the XR-edit comparison"

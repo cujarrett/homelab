@@ -1,6 +1,7 @@
-# RDS and ElastiCache bill by the hour, so a forgotten one runs all month.
+# ElastiCache bills by the hour, so a forgotten one runs all month.
 # Temporal Cloud has no spend cap, and one namespace can run up about $2,000 a day.
 # Only the e2e suite may ask for them, and it deletes them every run.
+# public-cloud-sql.yaml has the rule for databases.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
@@ -10,7 +11,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
     policies.kyverno.io/title: Platform public-cloud backends
     policies.kyverno.io/description: >-
-      Only approved namespaces may ask for a public-cloud Sql, cache or workflow space.
+      Only approved namespaces may ask for a public-cloud cache or workflow space.
 spec:
   validationActions: [Deny]
   evaluation:
@@ -21,13 +22,13 @@ spec:
       - apiGroups: [platform.local.lab]
         apiVersions: [v1alpha1]
         operations: [CREATE, UPDATE]
-        resources: [sqls, caches, workflowspaces, apis]
+        resources: [caches, workflowspaces, apis]
   variables:
     # To let another namespace use them, add it here.
     - name: allowed
       expression: "object.metadata.namespace in ['platform-e2e']"
   validations:
-    # Sql, Cache and WorkflowSpace hold the backend in the same field.
+    # Cache and WorkflowSpace hold the backend in the same field.
     # Cache: one committed by itself never passes through the Api check below.
     - expression: >-
         object.kind == 'Api' || variables.allowed ||

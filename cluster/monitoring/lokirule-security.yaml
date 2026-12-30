@@ -73,7 +73,7 @@ data:
           # called: the TLS host name, else the HTTP host, else the IP and port.
           # example.com: the connections demo calls it on purpose, to show a blocked call.
           # dynamodb, s3: a guest can remove a store, and the old copy calls it until it stops.
-          # 5432, 6379: the platform test checks whether RDS and ElastiCache can be reached yet.
+          # 6379: the platform test checks whether ElastiCache can be reached yet.
           - alert: AppCalledBlockedHost
             expr: |
               sum by (namespace, pod, called) (
@@ -84,7 +84,7 @@ data:
                   | label_format called=`{{ if ne .sni "-" }}{{ .sni }}{{ else if ne .authority "-" }}{{ .authority }}{{ else }}{{ .ip }}{{ end }}`
                   | called != "example.com" or namespace != "platform-connections-demo"
                   | called !~ "(.+[.])?(dynamodb|s3)[.]us-east-1[.]amazonaws[.]com" or namespace !~ "guest-.+"
-                  | called !~ ".+:(5432|6379)" or namespace != "platform-e2e"
+                  | called !~ ".+:6379" or namespace != "platform-e2e"
                   [15m]
                 )
               ) > 0

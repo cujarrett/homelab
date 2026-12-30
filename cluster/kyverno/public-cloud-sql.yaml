@@ -1,0 +1,39 @@
+# AWS databases are off for everyone, because they bill by the hour and nothing here needs one.
+# To turn them on, list a namespace in the expression, such as ['platform-e2e'], and commit it.
+# platform/sql/README.md has the steps. Set it back to [] afterwards.
+#
+# Kubernetes checks this one itself. Kyverno skips kube-system and its own namespace.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: platform-public-cloud-sql
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      # Create only: a Sql's backend can't change afterwards.
+      - apiGroups: [platform.local.lab]
+        apiVersions: ["*"]
+        operations: [CREATE]
+        resources: [sqls]
+      # Anything on RDS made directly, without a Sql.
+      - apiGroups: [rds.aws.m.upbound.io]
+        apiVersions: ["*"]
+        operations: [CREATE]
+        resources: ["*"]
+  variables:
+    - name: allowedNamespaces
+      expression: "[]"
+  validations:
+    - expression: >-
+        object.metadata.namespace in variables.allowedNamespaces ||
+        (object.kind == 'Sql' && object.spec.?parameters.?backend.orValue('private-cloud') != 'public-cloud')
+      message: A public-cloud Sql is turned off for everyone. Use backend private-cloud.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: platform-public-cloud-sql
+spec:
+  policyName: platform-public-cloud-sql
+  validationActions: [Deny]

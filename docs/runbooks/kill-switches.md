@@ -55,7 +55,8 @@ kubectl get apis.platform.local.lab -A -o jsonpath='{range .items[?(@.spec.param
 
 - Delete each one, such as `kubectl delete sql foo -n bar`. Then remove its file from Git, or ArgoCD puts it back.
 - With the key killed, Crossplane can't delete the AWS side. Turn the key back on until the XRs are gone, or delete the instances in the AWS console.
-- In the AWS console, an RDS instance has the Sql XR's name. An ElastiCache group is `crossplane-<namespace>-<name>-cache`, or starts `xp-` when that is over 40 characters.
+- A public-cloud `Sql` is switched off in [public-cloud-sql.yaml](../../cluster/kyverno/public-cloud-sql.yaml). `allowedNamespaces` should read `[]`. Its firewall is the `platform-sql` security group, and it admits nobody while unused.
+- In the AWS console, an RDS instance is `platform-<namespace>-<hash>`, and its `App` tag has the Sql's name. An ElastiCache group is `crossplane-<namespace>-<name>-cache`, or starts `xp-` when that is over 40 characters.
 - [Cost Explorer](https://console.aws.amazon.com/cost-management/home#/cost-explorer) shows which service is spending.
 - Budget: at 100% of the `Primary Budget`, AWS attaches `KillSwitchDenyAll` to `crossplane-user`. Undo with `aws iam detach-user-policy --user-name crossplane-user --policy-arn arn:aws:iam::550429969116:policy/KillSwitchDenyAll`.
 
