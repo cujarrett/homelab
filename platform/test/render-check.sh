@@ -62,7 +62,7 @@ comp_for() {
     Subscription) echo subscription ;; Topic) echo topic ;; Wordpress) echo wordpress ;;
     ManagedSecret) echo managed-secret ;;
     FederatedGraph) echo federated-graph ;; GraphApi) echo graph-api ;;
-    WorkflowSpace) echo workflow-space ;;
+    WorkflowSpace) echo workflow-space ;; WordpressBackup) echo wordpress/backup ;;
     *) echo "" ;;
   esac
 }
@@ -71,7 +71,7 @@ comp_for() {
 # A server-side dry-run accepts the XRD even when Crossplane's later CRD
 # generation from it fails silently, so check the invariants directly.
 echo "── schema"
-for xrd in platform/*/xrd.yaml; do
+for xrd in platform/*/xrd.yaml platform/*/*/xrd.yaml; do
   if out=$(python3 - "$xrd" <<'PY'
 import sys, yaml
 errs = []
@@ -109,7 +109,7 @@ done
 
 # --- 2/3/4. render, parse, compare -------------------------------------------
 echo "── render"
-for xr in "$WORKSPACES"/*/*.yaml; do
+for xr in "$WORKSPACES"/*/*.yaml platform/test/fixtures/*.yaml; do
   kind=$(grep -m1 '^kind:' "$xr" 2>/dev/null | awk '{print $2}')
   dir=$(comp_for "$kind")
   [ -z "$dir" ] && continue

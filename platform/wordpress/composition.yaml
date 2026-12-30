@@ -461,6 +461,27 @@ spec:
                             limits:
                               memory: 32Mi
             ---
+            # --- Nightly backup ---
+            # Built by platform/wordpress/backup. A site set to delete asked for its data to go, so it keeps none.
+            {{- if ne ($params.dataRetention | default "retain") "delete" }}
+            {{- $backupReady := "False" }}
+            {{- range dig "resource" "status" "conditions" list (index $observedResources "backup" | default dict) }}
+            {{- if and (eq .type "Ready") (eq .status "True") }}{{- $backupReady = "True" }}{{- end }}
+            {{- end }}
+            apiVersion: platform.local.lab/v1alpha1
+            kind: WordpressBackup
+            metadata:
+              name: {{ $name }}
+              namespace: {{ $namespace }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: backup
+                gotemplating.fn.crossplane.io/ready: {{ $backupReady | quote }}
+            spec:
+              parameters:
+                storageSize: {{ $params.storageSize | default "10Gi" }}
+                dbStorageSize: {{ $params.dbStorageSize | default "5Gi" }}
+            {{- end }}
+            ---
             # --- WordPress Service ---
             apiVersion: v1
             kind: Service
@@ -854,7 +875,7 @@ spec:
             {{- end }}
             ---
             # --- MariaDB NetworkPolicy ---
-            # 3306: only its own WordPress pod.
+            # 3306: only its own WordPress and backup pods.
             # 15021: the sidecar's health port. The kubelet probes it from the node, so no source is named.
             # 15020: Prometheus scrapes the sidecar.
             # Egress: DNS and istiod. MariaDB has no reason to originate anything else.
@@ -877,6 +898,10 @@ spec:
                     - podSelector:
                         matchLabels:
                           app: wordpress
+                          instance: {{ $name }}
+                    - podSelector:
+                        matchLabels:
+                          app: wp-backup
                           instance: {{ $name }}
                   ports:
                     - protocol: TCP

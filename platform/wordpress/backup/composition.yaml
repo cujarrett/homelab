@@ -1,0 +1,348 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: wordpress-backup
+spec:
+  compositeTypeRef:
+    apiVersion: platform.local.lab/v1alpha1
+    kind: WordpressBackup
+  mode: Pipeline
+  pipeline:
+    - step: render-all-resources
+      functionRef:
+        name: function-go-templating
+      input:
+        apiVersion: gotemplating.fn.crossplane.io/v1beta1
+        kind: GoTemplate
+        source: Inline
+        inline:
+          template: |
+            {{- $name := .observed.composite.resource.metadata.name }}
+            {{- $namespace := .observed.composite.resource.metadata.namespace }}
+            {{- $params := .observed.composite.resource.spec.parameters }}
+            {{- $observedResources := .observed.resources | default dict }}
+            # Two files per night, in the layout scripts/wordpress/restore-wordpress.sh reads.
+            # Plain files, not Longhorn volume backups, so a restore needs no Longhorn.
+            {{- $backupBucket := printf "platform-%s-%s-backups" $namespace $name }}
+            {{- $backupsKept := 3 }}
+            {{- $dbSize := $params.dbStorageSize }}
+            {{- $miPerUnit := dict "Mi" 1 "Gi" 1024 "Ti" 1048576 }}
+            {{- $siteMi := 0 }}
+            {{- range list $params.storageSize $dbSize }}
+            {{- $siteMi = add $siteMi (mul (regexFind "^[0-9]+" . | int) (get $miPerUnit (regexFind "[MGT]i$" .))) }}
+            {{- end }}
+            {{- $bucketReady := "False" }}{{- $keyReady := "False" }}
+            {{- range dig "resource" "status" "conditions" list (index $observedResources "backup-bucket" | default dict) }}
+            {{- if and (eq .type "Ready") (eq .status "True") }}{{- $bucketReady = "True" }}{{- end }}
+            {{- end }}
+            {{- range dig "resource" "status" "conditions" list (index $observedResources "backup-key" | default dict) }}
+            {{- if and (eq .type "Ready") (eq .status "True") }}{{- $keyReady = "True" }}{{- end }}
+            {{- end }}
+            apiVersion: garage.rajsingh.info/v1beta1
+            kind: GarageBucket
+            metadata:
+              name: {{ $name }}-backups
+              namespace: {{ $namespace }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: backup-bucket
+                gotemplating.fn.crossplane.io/ready: {{ $bucketReady | quote }}
+            spec:
+              clusterRef:
+                name: garage
+                namespace: garage
+              globalAlias: {{ $backupBucket }}
+              deletionPolicy: Retain
+              quotas:
+                # Room for every kept backup plus the new one, each as large as the site's own volumes.
+                # It grows when the site's storage does.
+                maxSize: {{ mul (add $backupsKept 1) $siteMi }}Mi
+              lifecycle:
+                rules:
+                  # A pod killed mid-upload leaves parts behind.
+                  - id: abandoned-uploads
+                    status: Enabled
+                    abortIncompleteMultipartUploadDays: 1
+            ---
+            apiVersion: garage.rajsingh.info/v1beta1
+            kind: GarageKey
+            metadata:
+              name: {{ $name }}-backups
+              namespace: {{ $namespace }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: backup-key
+                gotemplating.fn.crossplane.io/ready: {{ $keyReady | quote }}
+            spec:
+              clusterRef:
+                name: garage
+                namespace: garage
+              bucketPermissions:
+                - bucketRef:
+                    name: {{ $name }}-backups
+                  read: true
+                  write: true
+              secretTemplate:
+                name: {{ $name }}-backups.key
+                accessKeyIdKey: access-key-id
+                secretAccessKeyKey: secret-access-key
+                # The operator would write its own plain HTTP address here.
+                includeEndpoint: false
+            ---
+            apiVersion: batch/v1
+            kind: CronJob
+            metadata:
+              name: {{ $name }}-backup
+              namespace: {{ $namespace }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: backup-cronjob
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              # Ends before the 3am to 6am window when nodes and apps restart.
+              schedule: "0 1 * * *"
+              timeZone: America/Chicago
+              concurrencyPolicy: Forbid
+              successfulJobsHistoryLimit: 1
+              # A failed Job stays, so KubeJobFailed fires.
+              failedJobsHistoryLimit: 1
+              startingDeadlineSeconds: 3600
+              jobTemplate:
+                spec:
+                  backoffLimit: 1
+                  activeDeadlineSeconds: 5400
+                  template:
+                    metadata:
+                      labels:
+                        app: wp-backup
+                        instance: {{ $name }}
+                        # The garage NetworkPolicy admits these pods.
+                        platform.local.lab/uses-garage: "true"
+                        istio-prometheus-ignore: "true"
+                      annotations:
+                        # The mesh proxy answers DNS for this pod, so s3.mattjarrett.dev leads to Garage.
+                        proxy.istio.io/config: |
+                          proxyMetadata:
+                            ISTIO_META_DNS_CAPTURE: "true"
+                    spec:
+                      restartPolicy: Never
+                      automountServiceAccountToken: false
+                      # Two pods can mount the wp-content volume only on the same node.
+                      affinity:
+                        podAffinity:
+                          requiredDuringSchedulingIgnoredDuringExecution:
+                            - topologyKey: kubernetes.io/hostname
+                              labelSelector:
+                                matchLabels:
+                                  app: wordpress
+                                  instance: {{ $name }}
+                      # 33 is www-data, which owns wp-content.
+                      securityContext:
+                        runAsNonRoot: true
+                        runAsUser: 33
+                        runAsGroup: 33
+                        seccompProfile:
+                          type: RuntimeDefault
+                      initContainers:
+                        - name: dump
+                          image: mariadb:11@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
+                          securityContext: &locked
+                            allowPrivilegeEscalation: false
+                            readOnlyRootFilesystem: true
+                            capabilities:
+                              drop: [ALL]
+                          command:
+                            - bash
+                            - -euc
+                            - |
+                              mariadb-dump -h {{ $name }}-mariadb -u"$DB_USER" --single-transaction wordpress > /work/wordpress-backup.sql
+                              # mariadb-dump writes this line last, so a dump without it is cut short.
+                              tail -c 200 /work/wordpress-backup.sql | grep -q "Dump completed"
+                              mkfifo /work/wp-content
+                          env:
+                            - name: DB_USER
+                              valueFrom:
+                                secretKeyRef:
+                                  name: {{ $name }}-mariadb
+                                  key: username
+                            - name: MYSQL_PWD
+                              valueFrom:
+                                secretKeyRef:
+                                  name: {{ $name }}-mariadb
+                                  key: password
+                          resources: &small
+                            requests:
+                              cpu: 50m
+                              memory: 64Mi
+                            limits:
+                              memory: 256Mi
+                          volumeMounts:
+                            - name: work
+                              mountPath: /work
+                      # archive writes into a pipe and upload reads it, so gigabytes never land on the node's disk.
+                      containers:
+                        - name: archive
+                          image: mariadb:11@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
+                          securityContext: *locked
+                          command:
+                            - bash
+                            - -uc
+                            - |
+                              # tar exits 1 when the live site writes a file mid-read, and the archive is still complete.
+                              tar czf /work/wp-content -C /site --exclude=lost+found wp-content; rc=$?
+                              echo "$rc" > /work/tar-exit
+                              [ "$rc" -le 1 ]
+                          resources: *small
+                          volumeMounts:
+                            - name: work
+                              mountPath: /work
+                            - name: wp-content
+                              mountPath: /site/wp-content
+                              readOnly: true
+                        - name: upload
+                          image: amazon/aws-cli:2.44.6@sha256:e07188145126632ca45119edb68b75d58d1892d208eb5700b3ac669c1f0b5991
+                          securityContext: *locked
+                          command:
+                            - bash
+                            - -euo
+                            - pipefail
+                            - -c
+                            - |
+                              # Garage speaks the S3 protocol, so the aws command writes to it.
+                              # AWS_ENDPOINT_URL below points at Garage. Nothing here touches Amazon.
+                              aws configure set default.s3.addressing_style path
+                              night=$(date +%Y-%m-%d-%H%M)
+                              # A night is saved whole or removed, so a half backup never counts as one of those kept.
+                              trap 'aws s3 rm --recursive "s3://$BUCKET/$night/"' EXIT
+                              aws s3 cp --only-show-errors - "s3://$BUCKET/$night/wp-content.tar.gz" < /work/wp-content
+                              # A tar that died early still uploads, so its exit code decides whether the file stays.
+                              timeout 60 bash -c 'until [ -s /work/tar-exit ]; do sleep 1; done'
+                              [ "$(cat /work/tar-exit)" -le 1 ]
+                              aws s3 cp --only-show-errors /work/wordpress-backup.sql "s3://$BUCKET/$night/wordpress-backup.sql"
+                              trap - EXIT
+                              echo "saved $night"
+                              # Keeps the newest {{ $backupsKept }} backups. Runs only after a good backup, so a broken job never deletes old ones.
+                              aws s3api list-objects-v2 --bucket "$BUCKET" --delimiter / --query 'CommonPrefixes[].Prefix' --output text \
+                                | tr '\t' '\n' | sort | head -n -{{ $backupsKept }} | while read -r old; do
+                                  aws s3 rm --recursive --only-show-errors "s3://$BUCKET/$old"
+                                done
+                          env:
+                            # Names each backup in the same time zone as the schedule.
+                            - name: TZ
+                              value: America/Chicago
+                            - name: BUCKET
+                              value: {{ $backupBucket }}
+                            - name: HOME
+                              value: /work
+                            - name: AWS_ENDPOINT_URL
+                              value: https://s3.mattjarrett.dev
+                            - name: AWS_DEFAULT_REGION
+                              value: us-east-1
+                            - name: AWS_ACCESS_KEY_ID
+                              valueFrom:
+                                secretKeyRef:
+                                  name: {{ $name }}-backups.key
+                                  key: access-key-id
+                            - name: AWS_SECRET_ACCESS_KEY
+                              valueFrom:
+                                secretKeyRef:
+                                  name: {{ $name }}-backups.key
+                                  key: secret-access-key
+                          resources:
+                            requests:
+                              cpu: 50m
+                              memory: 256Mi
+                            limits:
+                              memory: 512Mi
+                          volumeMounts:
+                            - name: work
+                              mountPath: /work
+                      volumes:
+                        - name: work
+                          # Holds the database dump until it uploads.
+                          emptyDir:
+                            sizeLimit: {{ $dbSize }}
+                        - name: wp-content
+                          persistentVolumeClaim:
+                            claimName: {{ $name }}-wp-content
+            ---
+            # The backup pod reaches its own database and Garage, and nothing else.
+            apiVersion: networking.k8s.io/v1
+            kind: NetworkPolicy
+            metadata:
+              name: {{ $name }}-wp-backup
+              namespace: {{ $namespace }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: backup-networkpolicy
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              podSelector:
+                matchLabels:
+                  app: wp-backup
+                  instance: {{ $name }}
+              policyTypes: ["Ingress", "Egress"]
+              ingress:
+                # The sidecar's health port. The kubelet probes it from the node.
+                - ports:
+                    - { protocol: TCP, port: 15021 }
+              egress:
+                - to:
+                    - namespaceSelector:
+                        matchLabels: { kubernetes.io/metadata.name: istio-system }
+                      podSelector:
+                        matchLabels: { app: istiod }
+                  ports:
+                    - { protocol: TCP, port: 15012 }
+                - to:
+                    - namespaceSelector:
+                        matchLabels: { kubernetes.io/metadata.name: kube-system }
+                      podSelector:
+                        matchLabels: { k8s-app: kube-dns }
+                  ports:
+                    - { protocol: UDP, port: 53 }
+                    - { protocol: TCP, port: 53 }
+                - to:
+                    - podSelector:
+                        matchLabels: { app: mariadb, instance: {{ $name }} }
+                  ports:
+                    - { protocol: TCP, port: 3306 }
+                - to:
+                    - namespaceSelector:
+                        matchLabels: { kubernetes.io/metadata.name: garage }
+                  ports:
+                    - { protocol: TCP, port: 3443 }
+            ---
+            apiVersion: networking.istio.io/v1
+            kind: Sidecar
+            metadata:
+              name: {{ $name }}-wp-backup
+              namespace: {{ $namespace }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: backup-sidecar
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              workloadSelector:
+                labels: { app: wp-backup, instance: {{ $name }} }
+              outboundTrafficPolicy:
+                mode: REGISTRY_ONLY
+              egress:
+                - hosts:
+                    - "istio-system/*"
+                    - "./{{ $name }}-mariadb.{{ $namespace }}.svc.cluster.local"
+                    - "./s3.mattjarrett.dev"
+            ---
+            # No DNS server holds a record for this name. The mesh sends it to Garage.
+            apiVersion: networking.istio.io/v1
+            kind: ServiceEntry
+            metadata:
+              name: {{ $name }}-backup-s3
+              namespace: {{ $namespace }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: backup-serviceentry
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              hosts: [s3.mattjarrett.dev]
+              location: MESH_EXTERNAL
+              resolution: DNS
+              exportTo: ["."]
+              endpoints:
+                - address: garage-s3.garage.svc.cluster.local
+              ports:
+                - { number: 443, name: tls, protocol: TLS }

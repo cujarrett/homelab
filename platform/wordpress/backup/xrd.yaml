@@ -1,0 +1,40 @@
+# A Wordpress creates one of these for itself. Nobody writes one by hand.
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: wordpressbackups.platform.local.lab
+spec:
+  scope: Namespaced
+  group: platform.local.lab
+  names:
+    kind: WordpressBackup
+    plural: wordpressbackups
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                parameters:
+                  type: object
+                  properties:
+                    storageSize:
+                      type: string
+                      pattern: "^[0-9]+(Mi|Gi|Ti)$"
+                      maxLength: 16
+                      description: "The site's wp-content volume size. Sets how much backup space it gets."
+                    dbStorageSize:
+                      type: string
+                      pattern: "^[0-9]+(Mi|Gi|Ti)$"
+                      maxLength: 16
+                      description: "The site's database volume size. Sets backup space, and the room the database dump gets on the node."
+                  required:
+                    - storageSize
+                    - dbStorageSize
+              required:
+                - parameters

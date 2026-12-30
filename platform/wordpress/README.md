@@ -9,9 +9,10 @@ A Wordpress is a self-contained WordPress site with its own MariaDB database.
 | Database | MariaDB with its own volume. Credentials come from the XR UID, so no secret lives in Git. |
 | WordPress | Apache and PHP, with a volume for `wp-content` (uploads, themes, plugins). The first run seeds `wp-content` from the image. |
 | Route | HTTPS on `host`. Login is rate limited. `xmlrpc.php` and direct PHP paths are blocked. |
-| Network rules | WordPress reaches only its database, DNS, WordPress.org, its own host and the hosts in `consumes`. A call anywhere else is blocked and raises AppCalledBlockedHost. The database accepts only its own WordPress pod. |
+| Network rules | WordPress reaches only its database, DNS, WordPress.org, its own host and the hosts in `consumes`. A call anywhere else is blocked and raises AppCalledBlockedHost. The database accepts only its own WordPress and backup pods. |
 | Encryption | Traffic to the database is encrypted. The database refuses any caller without a workload identity. |
 | Code editor | Off (`DISALLOW_FILE_EDIT`). Plugin and theme installs and updates still work from the admin UI. |
+| Nightly backup | The database and `wp-content`, at 1am Central, into the site's own Garage bucket. The newest 3 backups stay, counting any you take by hand. Backup space grows with `storageSize` and `dbStorageSize`. Off when `dataRetention` is `delete`. |
 | Plugin updates | A plugin auto-updates only once its release is 3 days old, so a hijacked release is usually pulled first. |
 
 Your workspace owns the namespace through its `namespace.yaml`.
@@ -64,6 +65,40 @@ Instance files live in [`homelab-workspaces/`](https://github.com/cujarrett/home
 
 - Output: `wordpress-backup.sql` and `wp-content.tar.gz` in `~/Desktop/wp-backups/<instance>/<date-time>`, unless `--backup-dir` is given.
 - Version drift across sites: [status-wordpress.sh](../../scripts/wordpress/status-wordpress.sh).
+
+### Get a nightly backup
+
+One command lists a site's backups and downloads the newest:
+
+```bash
+./scripts/wordpress/download-backup.sh foo
+```
+
+- Output: `~/Desktop/wp-backups/foo/<date-time>`, ready for a restore.
+- Older backup: add its name to the end, such as `2026-12-30-0100`.
+
+Take one now, such as before an upgrade. Wait for it to finish before you upgrade, because WordPress can't move to another node while a backup runs.
+
+```bash
+kubectl create job -n foo --from=cronjob/foo-backup backup-$(date +%H%M)
+```
+
+A failed backup raises KubeJobFailed. Read its logs, then delete the Job to clear the alert.
+
+These backups sit on the same drive as the sites. Download one now and then to keep a copy elsewhere.
+
+### Why the backup is built this way
+
+A site creates its own `WordpressBackup`, a small internal kind defined in [backup/](./backup/composition.yaml). Nobody writes one by hand. It keeps the backup apart from the site's own template.
+
+It adds six resources per site. Each one has a job:
+
+| Piece | Why it is there |
+|---|---|
+| Bucket and key | Each site's key opens only its own bucket. WordPress never holds the key, so a hacked site can't read or delete its backups. |
+| CronJob | Saves plain files. Longhorn's built-in backups need less code, but only Longhorn can open them. |
+| Three containers | One saves the database, one packs the files, one uploads. The files stream straight to Garage, so a large site can't fill the node's disk. |
+| Network policy, Sidecar and ServiceEntry | The backup pod reaches its own database and Garage, and nothing else. |
 
 ## Restore a site
 
