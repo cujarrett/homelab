@@ -17,6 +17,18 @@ Once the shutdown starts, each VM gets a tile: waiting, stopping or off, and how
 - **Progress:** [shutdown-node](../../proxmox/shutdown-node) writes it to `/run/shutdown-progress`.
 - **Playlist:** comes back within about 15 seconds of wall power returning.
 
+## Critical alerts
+
+A critical alert covers the page in red for 30 seconds. It shows what is wrong, how long it has been firing and how many others are critical. The playlist keeps running underneath.
+
+- **New alert:** shows within 10 seconds of reaching Alertmanager.
+- **Still firing:** shows again every 5 minutes.
+- **Tap:** closes it early.
+- **Silenced alerts and warnings:** stay off the display. Warnings count on the Health page.
+- **Power cut:** has its own page, above.
+
+[kiosk-browser](./kiosk-browser) asks Alertmanager through Grafana, so the display needs no login of its own.
+
 ## Touch
 
 A tap anywhere shows Grafana's buttons over the top right of the page. A tap on the page hides them, and so does 20 seconds without a touch.
@@ -25,7 +37,7 @@ A tap anywhere shows Grafana's buttons over the top right of the page. A tap on 
 - **Time range:** changes the page on screen.
 - **Stop playlist:** holds the page. The playlist starts again after five minutes without a touch.
 
-A small Chromium extension does this. [kiosk-browser](./kiosk-browser) writes it on each start. It hides Grafana's top bar and finds the buttons by Grafana's own element names, so check the display after a Grafana upgrade.
+A small Chromium extension does this, and shows the alerts. [kiosk-browser](./kiosk-browser) writes it on each start. It hides Grafana's top bar and finds the buttons by Grafana's own element names, so check the display after a Grafana upgrade.
 
 ## Change the URL
 

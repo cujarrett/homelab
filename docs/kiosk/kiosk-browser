@@ -9,7 +9,7 @@ healthy() { curl -s -m 5 --cacert /usr/local/share/ca-certificates/local-lab-ca.
 progress=/run/shutdown-progress
 power_out() { [ -e $progress ] || upsc ups ups.status 2>/dev/null | grep -qwE "OB|FSD"; }
 
-# A Chromium extension that fits Grafana to the screen and to a finger.
+# A Chromium extension that fits Grafana to the screen and to a finger, and shows critical alerts over it.
 # It is written out on each start, so this file stays the kiosk's one download.
 ext=$HOME/touch
 mkdir -p "$ext"
@@ -46,6 +46,31 @@ header { display: none !important; }
 .kiosk-touched [data-testid="data-testid dashboard controls"] { visibility: visible; }
 /* The time range list opens at the top edge, so its ranges fit in 400px. */
 [data-testid="data-testid TimePicker Overlay Content"] section { top: 0 !important; }
+/* A critical alert covers the whole page, in the same red as the power page. */
+#kiosk-alert {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  padding: 0 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+  background: #ff3b4a;
+  color: #0c0d0f;
+  font: 700 26px Inter, "DejaVu Sans", sans-serif;
+}
+#kiosk-alert div { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#kiosk-alert .summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: normal;
+  font-size: 60px;
+  line-height: 1.15;
+  letter-spacing: -1px;
+}
 EOF
 cat > "$ext/touch.js" <<EOF
 // Grafana docks its side menu on a screen this wide. This keeps it closed.
@@ -56,6 +81,8 @@ const menu = '[data-testid="data-testid dashboard controls"], #grafana-portal-co
 let touched = 0, moved = Date.now(), path = location.pathname;
 addEventListener('click', (tap) => {
   touched = Date.now();
+  // A tap on an alert closes it and does nothing else.
+  if (alertPage.isConnected) return alertPage.remove();
   // A tap on the page shows the buttons, and the next tap on the page hides them.
   const root = document.documentElement.classList;
   root.toggle('kiosk-touched', !root.contains('kiosk-touched') || !!tap.target.closest(menu));
@@ -69,6 +96,38 @@ setInterval(() => {
   // A page still up after five quiet minutes means it stopped, so it starts again.
   if (now - Math.max(touched, moved) > 300e3) location.href = '$playlist';
 }, 1000);
+
+// Critical alerts cover the page for 30 seconds: at once when one is new, then every 5 minutes while any fires.
+// Alertmanager leaves out silenced alerts. UpsOnBattery has the power page.
+const alertsUrl = '/api/alertmanager/alertmanager/api/v2/alerts?active=true&silenced=false&inhibited=false'
+  + ['severity="critical"', 'alertname!="UpsOnBattery"'].map((f) => '&filter=' + encodeURIComponent(f)).join('');
+const alertPage = document.createElement('div');
+alertPage.id = 'kiosk-alert';
+let seen = [], shown = 0, hide;
+async function checkAlerts() {
+  const response = await fetch(alertsUrl);
+  if (!response.ok) return;
+  const alerts = (await response.json()).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+  if (!alerts.length) alertPage.remove();
+  const fresh = alerts.some((a) => !seen.includes(a.fingerprint));
+  seen = alerts.map((a) => a.fingerprint);
+  if (!alerts.length || (!fresh && Date.now() - shown < 300e3)) return;
+
+  shown = Date.now();
+  const [{ labels, annotations, startsAt }, ...others] = alerts;
+  const minutes = Math.max(1, Math.round((shown - new Date(startsAt)) / 60e3));
+  const time = minutes < 60 ? minutes + ' min' : Math.floor(minutes / 60) + ' h ' + minutes % 60 + ' min';
+  const line = (text, name = '') => Object.assign(document.createElement('div'), { textContent: text, className: name });
+  alertPage.replaceChildren(
+    line('CRITICAL for ' + time),
+    line(annotations.summary || annotations.description || labels.alertname, 'summary'),
+    line(labels.alertname + (others.length ? ', and ' + others.length + ' more critical' : '')));
+  document.documentElement.append(alertPage);
+  clearTimeout(hide);
+  hide = setTimeout(() => alertPage.remove(), 30e3);
+}
+// A failed check is skipped, and the next one is 10 seconds later.
+setInterval(() => checkAlerts().catch(() => {}), 10e3);
 EOF
 
 show() {
