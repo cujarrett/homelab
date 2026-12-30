@@ -9,13 +9,14 @@ result is in `local-only/gameday.md`.
 
 | Drill | Steps | Target | Passes when |
 |---|---|---|---|
+| `ups` | [Power off node 1](../../docs/runbooks/upgrades.md#power-off-node-1), started with `upsmon -c fsd` on node 1 | Node 1 | No VM is forced off, node 1 starts by itself, and storage and sites come back healthy |
 | `quarantine` | [A pod is compromised](../../docs/runbooks/kill-switches.md#a-pod-is-compromised), step 1 | `platform-connections-demo` | `connections.mattjarrett.dev` stops answering, and no pod restarts |
 | `aws` | [AWS](../../docs/runbooks/kill-switches.md#aws), the key loop | `crossplane-user` | Crossplane reports an AWS sign-in error, and running apps keep serving |
 | `entra` | [Entra](../../docs/runbooks/kill-switches.md#entra) | `crossplane-entra` | Crossplane reports an Entra sign-in error, and people can still sign in to existing apps |
 | `automerge` | [GitHub](../../docs/runbooks/kill-switches.md#github), first row | Renovate | No open Renovate PR has auto-merge on |
 | `tunnel-token` | [Pasted from a vendor page](../../scripts/rotate-secret/README.md#pasted-from-a-vendor-page) | The Cloudflare tunnel | `cloudflared` restarts on the new token, and public sites answer |
 | `site-restore` | [Back up, then restore a site](../../platform/wordpress/README.md#back-up-a-site) | A spare namespace, never a live site | Pages, images and the admin login work |
-| `cluster-restore` | Find them in `docs/runbooks/` | Never the live cluster | A restored etcd holds the namespaces and Secrets |
+| `cluster-restore` | [Check a backup](../../docs/runbooks/cluster-restore.md#check-a-backup) | Never the live cluster | A restored etcd holds the namespaces and Secrets |
 
 ## Rules
 
