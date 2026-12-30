@@ -6,8 +6,7 @@ A WorkflowSpace holds durable workflows. Their steps keep progress through crash
 
 | Topic | Rule |
 |---|---|
-| Namespace | Each WorkflowSpace gets a workflow namespace with its own name and retention. |
-| Name clash | Names are platform-wide. A name another workspace uses leaves this one not ready, and grants no access. |
+| Namespace | A workspace gets one WorkflowSpace. Its workflow namespace has the workspace's name. A second one never becomes ready. |
 | Same workspace | An `Api` with `workflowSpaceRef` can start and run workflows. |
 | Other workspaces | Cannot, even with the same name in `workflowSpaceRef`. |
 | Tokens | Every call needs one. Calls without one are refused. |
@@ -52,7 +51,7 @@ An `Api` with `workflowSpaceRef` gets these env vars and a workload identity. It
 | Env var | Value |
 |---|---|
 | `TEMPORAL_ADDRESS` | The workflow service, as `host:port`. Pass it to the Temporal SDK client. |
-| `TEMPORAL_NAMESPACE` | The WorkflowSpace's name. Workers and clients use it as their namespace. |
+| `TEMPORAL_NAMESPACE` | The workspace's name. Workers and clients use it as their namespace. |
 | `TEMPORAL_TOKEN_SCOPE` | `api://<tenant>/platform-temporal/.default`. Ask Entra for a token with this scope, using the Api's `AZURE_*` identity. Send it as `Authorization: Bearer <token>` on every Temporal call. |
 
 In Go, with the Azure SDK and the Temporal SDK:
@@ -91,7 +90,7 @@ The `Api` names the backend too.
 | Env var | Value |
 |---|---|
 | `TEMPORAL_ADDRESS` | The workflow service, as `host:port`. |
-| `TEMPORAL_NAMESPACE` | The namespace to use. It is longer than the WorkflowSpace's name. |
+| `TEMPORAL_NAMESPACE` | The namespace to use. It is longer than the workspace's name. |
 | `TEMPORAL_TLS_CERT` | Path to the client certificate. |
 | `TEMPORAL_TLS_KEY` | Path to its private key. |
 

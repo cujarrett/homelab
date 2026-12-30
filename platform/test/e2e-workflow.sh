@@ -48,7 +48,7 @@ gone() { # kind name
 # an exact-name match means it still exists.
 in_temporal() {
   [[ "$(kubectl exec -n temporal temporal-postgres-0 -- psql -U temporal -d temporal -tAc \
-    "select count(*) from namespaces where name = '$WF'" 2>/dev/null)" == "1" ]]
+    "select count(*) from namespaces where name = '$NS'" 2>/dev/null)" == "1" ]]
 }
 not_in_temporal() { ! in_temporal; }
 

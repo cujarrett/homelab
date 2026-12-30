@@ -603,11 +603,11 @@ spec:
                           value: {{ $subscriptionRefName | quote }}
                       {{- end }}
                       {{- if $workflowPrivate }}
-                        # The WorkflowSpace names its Temporal namespace after itself.
+                        # A WorkflowSpace's Temporal namespace has the workspace's own name.
                         - name: TEMPORAL_ADDRESS
                           value: "temporal-frontend.temporal.svc.cluster.local:7233"
                         - name: TEMPORAL_NAMESPACE
-                          value: {{ $workflowSpaceName | quote }}
+                          value: {{ $ns | quote }}
                         # Request an Entra token for this scope, and send it to Temporal as a bearer token.
                         - name: TEMPORAL_TOKEN_SCOPE
                           value: {{ printf "api://%s/platform-temporal/.default" $entraTenantId | quote }}
@@ -1059,7 +1059,7 @@ spec:
             {{- end }}
             {{- if $workflowPrivate }}
             {{- /* Same derivation as the WorkflowSpace composition, from this Api's own namespace. */ -}}
-            {{- $wfRoleHash := printf "%s/%s/temporal-writer" $ns $workflowSpaceName | sha256sum }}
+            {{- $wfRoleHash := printf "%s/%s/temporal-writer" $ns $ns | sha256sum }}
             {{- $wfRoleId := printf "%s-%s-4%s-a%s-%s" (substr 0 8 $wfRoleHash) (substr 8 12 $wfRoleHash) (substr 13 16 $wfRoleHash) (substr 17 20 $wfRoleHash) (substr 20 32 $wfRoleHash) }}
             {{- $wfGrantSpId := $entraSpObjectId | default (dig "resource" "spec" "forProvider" "principalObjectId" "" (index $observedResources "temporal-grant" | default dict)) }}
             {{- if $wfGrantSpId }}

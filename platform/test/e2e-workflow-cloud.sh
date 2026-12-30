@@ -209,7 +209,7 @@ set_egress false
 kubectl delete -f "$MANIFEST" --ignore-not-found --wait=false >/dev/null 2>&1
 if wait_until 300 gone apis.platform.local.lab "$API"; then record teardown "Api deleted" PASS ""; else record teardown "Api deleted" FAIL "timeout 300s"; fi
 # temporal-namespace-controller's finalizer holds these until Temporal Cloud finishes deleting the namespace.
-if wait_until 900 gone workflowspaces.platform.local.lab "$WF" && wait_until 900 gone temporalnamespaces.temporal.local.lab "$WF"; then
+if wait_until 900 gone workflowspaces.platform.local.lab "$WF" && wait_until 900 gone temporalnamespaces.temporal.local.lab "$NS"; then
   record teardown "Temporal Cloud namespace gone" PASS ""
 else
   record teardown "Temporal Cloud namespace gone" FAIL "timeout 900s"

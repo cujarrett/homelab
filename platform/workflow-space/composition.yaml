@@ -38,9 +38,9 @@ spec:
             {{- /* temporalCloudEnabled on aws-platform-config is the egress switch for Temporal Cloud. */ -}}
             {{- /* Anything but "true" renders no ServiceEntry, so no worker can reach it. */ -}}
             {{- $cloudEgress := eq (toString (index $envCtx "temporalCloudEnabled" | default "false")) "true" }}
-            {{- /* The Api composition derives the same GUID from its own namespace and workflowSpaceRef. */ -}}
+            {{- /* The Api composition derives the same GUID from its own namespace. */ -}}
             {{- /* An Api in another namespace derives a GUID that matches no role, so its grant fails. */ -}}
-            {{- $roleHash := printf "%s/%s/temporal-writer" $ns $name | sha256sum }}
+            {{- $roleHash := printf "%s/%s/temporal-writer" $ns $ns | sha256sum }}
             {{- $roleId := printf "%s-%s-4%s-a%s-%s" (substr 0 8 $roleHash) (substr 8 12 $roleHash) (substr 13 16 $roleHash) (substr 17 20 $roleHash) (substr 20 32 $roleHash) }}
             {{- /* Ready only when temporal-namespace-controller reports Ready. A name clash stays not ready. */ -}}
             {{- $ready := "False" }}
@@ -60,10 +60,11 @@ spec:
             {{- $cloudReady := or (eq $ready "True") (index (.observed.resources | default dict) "connection") }}
             # --- TemporalNamespace ---
             # temporal-namespace-controller creates it in Temporal, where names are global across workspaces.
+            # So it takes the workspace's own name, and a workspace gets one WorkflowSpace.
             apiVersion: temporal.local.lab/v1alpha1
             kind: TemporalNamespace
             metadata:
-              name: {{ $name }}
+              name: {{ $ns }}
               namespace: {{ $ns }}
               annotations:
                 gotemplating.fn.crossplane.io/composition-resource-name: temporal-namespace
@@ -137,9 +138,9 @@ spec:
               forProvider:
                 applicationId: /applications/{{ $temporalAppObjectId }}
                 roleId: {{ $roleId }}
-                value: {{ printf "Temporal.%s.write" $name | quote }}
-                displayName: {{ printf "Temporal.%s.write" $name | quote }}
-                description: {{ printf "Start and run workflows in %s" $name | quote }}
+                value: {{ printf "Temporal.%s.write" $ns | quote }}
+                displayName: {{ printf "Temporal.%s.write" $ns | quote }}
+                description: {{ printf "Start and run workflows in %s" $ns | quote }}
                 allowedMemberTypes:
                   - Application
             {{- end }}
@@ -150,5 +151,5 @@ spec:
               {{- if $cloud }}
               namespace: {{ $cloudNamespace | quote }}
               {{- else }}
-              namespace: {{ $name | quote }}
+              namespace: {{ $ns | quote }}
               {{- end }}
