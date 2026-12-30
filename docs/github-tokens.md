@@ -66,12 +66,10 @@ Each command prompts for the value, so it stays out of shell history.
 
 | Secret | Repo | Regenerate at |
 |---|---|---|
-| `BLOG_STATS_GIST_TOKEN` | `github-exporter` | [GitHub fine-grained tokens](https://github.com/settings/personal-access-tokens), `blog-stats-gist` |
 | `APOLLO_KEY` | `storefront-records`, `storefront-reviews` | Apollo Studio, `storefront-homelab` → Settings → API keys |
 | `VSCE_PAT` | `between-stars` | [Azure DevOps tokens](https://dev.azure.com/_usersSettings/tokens), scope Marketplace → Manage |
 
 ```bash
-gh secret set BLOG_STATS_GIST_TOKEN -R cujarrett/github-exporter
 gh secret set APOLLO_KEY -R cujarrett/storefront-records
 gh secret set APOLLO_KEY -R cujarrett/storefront-reviews
 gh secret set VSCE_PAT -R cujarrett/between-stars
