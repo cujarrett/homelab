@@ -26,6 +26,8 @@ Your workspace owns the namespace through its `namespace.yaml`.
 | `size` | no | `sm` | Compute for WordPress and MariaDB. See the size tiers below. |
 | `storageSize` | no | `10Gi` | `wp-content` volume size. Can be raised later, never lowered. |
 | `dbStorageSize` | no | `5Gi` | Database volume size. Can be raised later, never lowered. |
+| `slo.availability` | no | `99.9` | Percent of requests that must succeed over 28 days. Health checks count, so downtime with no visitors still shows. |
+| `slo.latencyMs` | no | `1000` | 95% of requests must finish within this many milliseconds, over 28 days. One of `25`, `50`, `100`, `250`, `500`, `1000`, `2500`. |
 | `dataRetention` | no | `retain` | `retain` keeps the data after the XR is deleted. `delete` wipes it. Fixed at create. |
 
 ### Size tiers

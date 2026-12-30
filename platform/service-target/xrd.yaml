@@ -1,0 +1,42 @@
+# Api, Spa, Wordpress and FederatedGraph each create one for themselves. Nobody writes one by hand.
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: servicetargets.platform.local.lab
+spec:
+  scope: Namespaced
+  group: platform.local.lab
+  names:
+    kind: ServiceTarget
+    plural: servicetargets
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                parameters:
+                  type: object
+                  required: [workload, availability, latencyMs]
+                  properties:
+                    workload:
+                      type: string
+                      pattern: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+                      maxLength: 253
+                      description: "Name of the workload that serves the requests."
+                    availability:
+                      type: number
+                      minimum: 90
+                      maximum: 99.99
+                      description: "Percent of requests that must succeed over 28 days."
+                    latencyMs:
+                      type: integer
+                      enum: [25, 50, 100, 250, 500, 1000, 2500]
+                      description: "95% of requests must finish within this many milliseconds, over 28 days."
+              required:
+                - parameters

@@ -134,6 +134,23 @@ spec:
                       port: 80
             {{- end }}
             ---
+            # --- Service targets ---
+            # Built by platform/service-target.
+            {{- $slo := $params.slo | default dict }}
+            apiVersion: platform.local.lab/v1alpha1
+            kind: ServiceTarget
+            metadata:
+              name: {{ $name }}
+              namespace: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: service-target
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              parameters:
+                workload: {{ $name }}
+                availability: {{ $slo.availability | default 99.9 }}
+                latencyMs: {{ $slo.latencyMs | default 250 }}
+            ---
             # Callers must prove a mesh identity. Traefik is unmeshed, so when host is set
             # the router port takes plain traffic from it, and reach is decided by the host.
             apiVersion: security.istio.io/v1

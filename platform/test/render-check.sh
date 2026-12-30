@@ -63,6 +63,7 @@ comp_for() {
     ManagedSecret) echo managed-secret ;;
     FederatedGraph) echo federated-graph ;; GraphApi) echo graph-api ;;
     WorkflowSpace) echo workflow-space ;; WordpressBackup) echo wordpress/backup ;;
+    ServiceTarget) echo service-target ;;
     *) echo "" ;;
   esac
 }

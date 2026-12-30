@@ -1,0 +1,81 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: service-target
+spec:
+  compositeTypeRef:
+    apiVersion: platform.local.lab/v1alpha1
+    kind: ServiceTarget
+  mode: Pipeline
+  pipeline:
+    - step: render-all-resources
+      functionRef:
+        name: function-go-templating
+      input:
+        apiVersion: gotemplating.fn.crossplane.io/v1beta1
+        kind: GoTemplate
+        source: Inline
+        inline:
+          template: |
+            {{- $name := .observed.composite.resource.metadata.name }}
+            {{- $namespace := .observed.composite.resource.metadata.namespace }}
+            {{- $params := .observed.composite.resource.spec.parameters }}
+            {{- $latencyMs := $params.latencyMs | int }}
+            {{- /* request_class comes from the mesh Telemetry in cluster/monitoring/istio-blocked-calls.yaml. */ -}}
+            {{- $mesh := printf "reporter=\"destination\", destination_workload_namespace=\"%s\", destination_workload=\"%s\"" $namespace $params.workload }}
+            {{- $requests := printf "%s, request_class=~\"app|unknown\"" $mesh }}
+            {{- $scrapes := printf "%s, request_class=\"scrape\"" $mesh }}
+            {{- $up := printf "kube_deployment_status_condition{namespace=\"%s\", deployment=\"%s\", condition=\"Available\", status=\"true\"}" $namespace $params.workload }}
+            apiVersion: monitoring.coreos.com/v1
+            kind: PrometheusRule
+            metadata:
+              name: {{ $name }}-service-target
+              namespace: {{ $namespace }}
+              labels:
+                release: monitoring
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: rules
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              groups:
+                - name: {{ $namespace }}-{{ $name }}-service-target
+                  interval: 5m
+                  rules:
+                    # The api label holds the app's name, whichever kind it is.
+                    - record: api:availability:target
+                      expr: vector({{ $params.availability }} / 100)
+                      labels: &app { namespace: {{ $namespace }}, api: {{ $name }} }
+                    # Each check that a pod is up counts as one request.
+                    # A stopped pod serves no requests, so only the check shows it was down.
+                    - record: api:availability:ratio28d
+                      expr: |
+                        (
+                          (sum(increase(istio_requests_total{ {{- $requests }}, response_code!~"5.."}[28d])) or vector(0))
+                          + sum(sum_over_time({{ $up }}[28d]))
+                        )
+                        /
+                        (
+                          (sum(increase(istio_requests_total{ {{- $requests }}}[28d])) or vector(0))
+                          + sum(count_over_time({{ $up }}[28d]))
+                        )
+                      labels: *app
+                    - record: api:latency:target_ms
+                      expr: vector({{ $latencyMs }})
+                      labels: *app
+                    # An app nobody called is measured on its metric scrapes, so an exporter has a number too.
+                    # A Spa, Wordpress or FederatedGraph has no scrapes, so no visitors means no reading.
+                    - record: api:latency:ratio28d
+                      expr: |
+                        sum(increase(istio_request_duration_milliseconds_bucket{ {{- $requests }}, le="{{ $latencyMs }}.0"}[28d]))
+                          / (sum(increase(istio_request_duration_milliseconds_count{ {{- $requests }}}[28d])) > 0)
+                        or
+                        sum(increase(istio_request_duration_milliseconds_bucket{ {{- $scrapes }}, le="{{ $latencyMs }}.0"}[28d]))
+                          / (sum(increase(istio_request_duration_milliseconds_count{ {{- $scrapes }}}[28d])) > 0)
+                      labels: *app
+                    # The number to compare week by week.
+                    - record: api:latency_ms:p95_7d
+                      expr: |
+                        histogram_quantile(0.95, sum by (le) (increase(istio_request_duration_milliseconds_bucket{ {{- $requests }}}[7d]))) > 0
+                        or
+                        histogram_quantile(0.95, sum by (le) (increase(istio_request_duration_milliseconds_bucket{ {{- $scrapes }}}[7d]))) > 0
+                      labels: *app

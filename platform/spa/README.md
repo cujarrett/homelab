@@ -25,6 +25,8 @@ Your workspace owns the namespace through its `namespace.yaml`.
 | `size` | no | `sm` | nginx compute. `xs`: 25m/100m CPU, 32Mi/64Mi memory. `sm`: 50m/200m CPU, 64Mi/128Mi. `md`: 100m/500m CPU, 128Mi/256Mi. `lg`: 250m/1000m CPU, 256Mi/512Mi. |
 | `contentSecurityPolicy` | no | `default-src 'self'; frame-ancestors 'none'; base-uri 'self';` | CSP header. Add your app's origins, such as Google Fonts or external APIs. |
 | `replicas` | no | `1` | nginx replicas, 5 at most. |
+| `slo.availability` | no | `99.9` | Percent of requests that must succeed over 28 days. Health checks count, so downtime with no visitors still shows. |
+| `slo.latencyMs` | no | `100` | 95% of requests must finish within this many milliseconds, over 28 days. One of `25`, `50`, `100`, `250`, `500`, `1000`, `2500`. |
 | `apiProxies` | no | - | Path prefixes proxied to a backend, so platform APIs stay off the internet. Each entry needs `path` and `app`, the name of a platform Api. `namespace` defaults to this Spa's own. The Api must name this Spa in `allowedCallers`, even in the same namespace. The prefix is stripped, so set `upstreamPath` if the backend expects one. |
 | `publicConfig` | no | - | Key/value pairs served as JSON at `/config.json`, so one image works in every environment. Any browser can read it, so never put a secret here. |
 | `userAuth` | no | - | Sign-in for this Spa. `client` names the one proxied app that does the code exchange and holds the tokens. `scopes` lists what the user needs. `extraRedirectUris` adds a callback, such as localhost or a second domain. Tokens never reach the browser. |

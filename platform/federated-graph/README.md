@@ -28,6 +28,8 @@ The tenant's `namespace.yaml` creates the namespace. Deleting a FederatedGraph r
 | `graphRef` | yes | - | The graph and variant this environment serves, as `graph@variant`. |
 | `host` | no | - | Hostname clients call. If omitted, the router is reachable only inside the cluster. |
 | `replicas` | no | `1` | Number of router replicas, 5 at most. |
+| `slo.availability` | no | `99.9` | Percent of requests that must succeed over 28 days. Health checks count, so downtime with no visitors still shows. |
+| `slo.latencyMs` | no | `250` | 95% of requests must finish within this many milliseconds, over 28 days. One of `25`, `50`, `100`, `250`, `500`, `1000`, `2500`. |
 
 ## Example
 

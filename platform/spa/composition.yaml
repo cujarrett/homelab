@@ -472,6 +472,23 @@ spec:
                   backendRefs:
                     - name: {{ $name }}
                       port: 80
+            ---
+            # --- Service targets ---
+            # Built by platform/service-target.
+            {{- $slo := $params.slo | default dict }}
+            apiVersion: platform.local.lab/v1alpha1
+            kind: ServiceTarget
+            metadata:
+              name: {{ $name }}
+              namespace: {{ $namespace }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: service-target
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              parameters:
+                workload: {{ $name }}
+                availability: {{ $slo.availability | default 99.9 }}
+                latencyMs: {{ $slo.latencyMs | default 100 }}
             {{- /* ---------- Connections ---------- */ -}}
             {{- /* apiProxies already states this SPA's dependencies, so they become     */ -}}
             {{- /* egress entries here rather than being declared a second time.         */ -}}

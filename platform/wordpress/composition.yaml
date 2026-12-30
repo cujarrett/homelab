@@ -499,6 +499,23 @@ spec:
                 - port: 80
                   targetPort: 80
             ---
+            # --- Service targets ---
+            # Built by platform/service-target.
+            {{- $slo := $params.slo | default dict }}
+            apiVersion: platform.local.lab/v1alpha1
+            kind: ServiceTarget
+            metadata:
+              name: {{ $name }}
+              namespace: {{ $namespace }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: service-target
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              parameters:
+                workload: {{ $name }}-wordpress
+                availability: {{ $slo.availability | default 99.9 }}
+                latencyMs: {{ $slo.latencyMs | default 1000 }}
+            ---
             # --- WordPress HTTPRoute ---
             # Traefik ranks Exact paths, then longer prefixes and regexes, then "/" last,
             # so the block and rate-limit rules win over the catch-all.
