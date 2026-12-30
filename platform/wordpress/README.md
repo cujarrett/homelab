@@ -38,6 +38,8 @@ Your workspace owns the namespace through its `namespace.yaml`.
 | `md` | 100m / 1500m | 1280Mi / 1280Mi | 50m / 500m | 288Mi / 288Mi |
 | `lg` | 150m / 2000m | 2Gi / 2Gi | 100m / 1000m | 1Gi / 1Gi |
 
+At every size, the database's mesh proxy gets 192Mi of memory.
+
 ## Example instance
 
 ```yaml

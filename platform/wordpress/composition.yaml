@@ -155,6 +155,13 @@ spec:
                   labels:
                     app: mariadb
                     instance: {{ $name }}
+                  # Memory: a burst of connections took a proxy to the mesh default of 128Mi.
+                  # All four: Istio drops every proxy default once one is set.
+                  annotations:
+                    sidecar.istio.io/proxyCPU: 10m
+                    sidecar.istio.io/proxyCPULimit: "2"
+                    sidecar.istio.io/proxyMemory: 192Mi
+                    sidecar.istio.io/proxyMemoryLimit: 192Mi
                 spec:
                   # Neither WordPress nor MariaDB calls the apiserver.
                   automountServiceAccountToken: false
