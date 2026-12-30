@@ -68,6 +68,26 @@ spec:
 
 Without it, the app is created once and can never be changed.
 
+## entra-controller
+
+[entra-controller](../entra-controller/) manages the Entra apps of Launchpad sandboxes. It signs in as its own app registration, made by hand like `crossplane-entra`. It trades its pod's SPIFFE identity for a token, so it has no client secret.
+
+1. Create the app and its service principal with step 1, under the name `entra-controller`.
+2. Grant the same Graph permission with step 2.
+3. Trust the pod's identity:
+
+   ```bash
+   az ad app federated-credential create --id <appId> --parameters '{
+     "name": "workload-identity",
+     "issuer": "https://oidc.mattjarrett.dev",
+     "subject": "spiffe://homelab.local/ns/entra-controller/sa/entra-controller",
+     "audiences": ["api://AzureADTokenExchange"]
+   }'
+   ```
+
+4. Put the client ID and the service principal's object ID in [deployment.yaml](../entra-controller/deployment.yaml).
+5. Add the service principal's object ID to both `owners` lists in [Temporal's entra.yaml](../temporal/entra.yaml). Entra lets only an owner add a role to that app or grant it.
+
 ## What is NOT managed here
 
 - **`azuread-creds` value:** in Parameter Store, rendered by External Secrets. Never in Git.

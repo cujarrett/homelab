@@ -120,7 +120,9 @@ APP=$(az ad app list --display-name crossplane-entra --query '[0].appId' -o tsv)
 az ad sp update --id "$APP" --set accountEnabled=false
 ```
 
-A leaked secret needs a new one too. Follow [Rotate Secret → Entra client secret](../../scripts/rotate-secret/README.md#entra-client-secret).
+Launchpad sandboxes get their Entra apps from `entra-controller`, which has its own sign-in. Run the same two commands with `entra-controller` as the display name. It has no secret to rotate.
+
+A leaked `crossplane-entra` secret needs a new one too. Follow [Rotate Secret → Entra client secret](../../scripts/rotate-secret/README.md#entra-client-secret).
 
 ## GitHub
 

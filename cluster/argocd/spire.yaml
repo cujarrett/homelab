@@ -72,6 +72,16 @@ spec:
                     podSelector:
                       matchLabels:
                         app: temporal-namespace-controller
+                  # entra-controller trades its SVID for a Microsoft Graph token.
+                  # Pinned the same way, because this ID can change every Entra app the controller owns.
+                  entra-controller:
+                    spiffeIDTemplate: spiffe://{{ .TrustDomain }}/ns/{{ .PodMeta.Namespace }}/sa/{{ .PodSpec.ServiceAccountName }}
+                    namespaceSelector:
+                      matchLabels:
+                        kubernetes.io/metadata.name: entra-controller
+                    podSelector:
+                      matchLabels:
+                        app: entra-controller
 
           spire-agent:
             logLevel: INFO

@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: entra-controller
+  namespace: entra-controller
+---
+# Matches config/rbac/role.yaml in entra-controller, which controller-gen writes from its markers.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: entra-controller
+rules:
+  - apiGroups: ["entra.local.lab"]
+    resources: ["entraapps", "entraapproles", "entragrants"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+  - apiGroups: ["entra.local.lab"]
+    resources: ["entraapps/status", "entraapproles/status", "entragrants/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["entra.local.lab"]
+    resources: ["entraapps/finalizers", "entraapproles/finalizers", "entragrants/finalizers"]
+    verbs: ["update"]
+  - apiGroups: ["events.k8s.io"]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: entra-controller
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: entra-controller
+subjects:
+  - kind: ServiceAccount
+    name: entra-controller
+    namespace: entra-controller
+---
+# With --leader-elect the manager holds a Lease in its own namespace.
+# Without this Role it starts, never gets the lock, and reconciles nothing.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: entra-controller-leader-election
+  namespace: entra-controller
+rules:
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Leader election records a core Event when it takes the lock.
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: entra-controller-leader-election
+  namespace: entra-controller
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: entra-controller-leader-election
+subjects:
+  - kind: ServiceAccount
+    name: entra-controller
+    namespace: entra-controller
