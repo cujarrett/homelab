@@ -2,8 +2,9 @@
 description: Weekly review of the platform, cluster and Launchpad by five reviewers (security, Kubernetes API, CNCF, developer, grug). Writes new findings to local-only/todo.md, then offers options for the top five.
 ---
 
-Review the platform, cluster and Launchpad code, and write a todo list. Done means every new finding sits in
-`local-only/todo.md` with evidence and a fix, and nothing is changed yet.
+Review the platform, cluster and Launchpad code. Done means nothing is changed yet, and every new finding is in two places:
+- `local-only/todo.md`: one line with the fix. It is the only list, shared with security audits and other sessions. Its header has the rules.
+- `local-only/archive/review-<date>.md`: the full finding with its evidence.
 
 ## Scope
 - `platform/` (XRDs, compositions, docs), `cluster/` (Kyverno, Argo, monitoring rules)
@@ -21,8 +22,8 @@ Line 3 of `local-only/todo.md` reads `Last review: <date> <sha>`.
   git -C ../launchpad-api log --oneline --since=<date> -- render.go
   git -C ../homelab-workspaces log --oneline --since=<date>
   ```
-- Delete every checked item. Git history holds the fix.
-- Leave Next, Parked, Planned and Waiting on upstream alone. They hold the owner's own work.
+- Move every checked item to Done, with the date and commit.
+- Leave "Your projects" and "Waiting on someone else" alone. They hold the owner's own work.
 - An open item is raised again only when its linked file changed since `<sha>`.
   Check with `git log <sha>..HEAD -- <file>`.
 
@@ -54,6 +55,7 @@ Delete a line when the thing it covers leaves the code.
 - A Spa answers 200 with the app shell for an unknown path with no dot: the page holds nothing private, and the `$probe` rule covers the alert's words.
 - Root in the WordPress container can skip the outbound host list: an attacker needs root first, Tetragon likely sees that, and the home network stays blocked.
 - Two `consumes` hosts can clash on one name, and one is silently blocked: it takes a pair like `api.foo-bar.com` and `api-foo.bar.com`, and no plugin uses one.
+- One visitor can start many sandboxes: visitors behind one company VPN share an address, so a limit by address would block them.
 - A made-up workspace name costs one GitHub call: Launchpad is a demo, and the hourly limit resets by itself.
 - `kubectl exec` command lines sit in Loki: keep secrets out of exec commands.
 - Rate limits count one IPv6 address as one visitor: Cloudflare's challenge and two-factor guard the WordPress logins.
@@ -112,14 +114,14 @@ Each pass forgets the others, so two reviewers may disagree. Write both down.
 
 ## Each finding
 - Two or three sentences: what is wrong, the worst case, the smallest fix, and a link to file:line
-- Number it on from the highest number in the todo
+- Search the todo for the file and the idea first. Extend the line that covers it, or take its next number and raise that number
 - Mark anything not proven as "inferred"
 - Rank the fixes by size, and prefer the zero-line option (accept the risk, delete it)
 - Process or code for a scale this cluster will never see is not a finding
 - A fix of about 75 lines for a low worst case loses to accepting the risk
-- Group the findings under Security, Data loss and stuck states, Simplicity, Docs
-- End with "Keep as is" (what's good) and "Not reviewed"
-- Set line 3 to `Last review: <today> <HEAD sha>`
+- Put its line under the section it fits: Do first, Accept or fix, Security, Reliability, or Simplify and docs
+- End the archive file with "Keep as is" (what's good) and "Not reviewed"
+- Set line 3 of the todo to `Last review: <today> <HEAD sha>`
 
 ## Then
 Grug votes on every finding from the other four:
@@ -133,4 +135,4 @@ An item that stays inferred gives its place to the next one.
 
 Report the top five in about 100 words. Work through them one at a time.
 When the owner accepts a risk or keeps something on purpose, add one line to
-"Decided" in this file, with the reason.
+"Decided" in this file, with the reason, and move the item to Accepted in the todo.

@@ -34,15 +34,16 @@ ACCOUNT_ID=$(echo "$CREDS" | jq -r .a)
 TUNNEL_ID=$(echo "$CREDS" | jq -r .t)
 ```
 
-The API replaces the whole config. Fetch it, insert, and PUT it all back, so existing entries keep their `originRequest`.
+The API replaces the whole config. Fetch it, insert, and PUT it all back, so existing entries keep their `originRequest`. The new folder holds no old file, so a failed step can't send one.
 
 ```bash
+cd "$(mktemp -d)"
 curl -s "https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/cfd_tunnel/${TUNNEL_ID}/configurations" \
-  -H "Authorization: Bearer $CF_TOKEN" > /tmp/cf-config.json
+  -H "Authorization: Bearer $CF_TOKEN" > config.json
 
 python3 - <<'PY'
 import json
-d = json.load(open('/tmp/cf-config.json'))
+d = json.load(open('config.json'))
 cfg = d['result']['config']
 ing = cfg['ingress']
 assert ing[-1].get('service') == 'http_status:404', "catch-all not last - aborting"
@@ -50,13 +51,13 @@ new = {"hostname": "<new-hostname>", "service": "https://traefik.kube-system.svc
        "originRequest": {"noTLSVerify": False, "originServerName": "<new-hostname>"}}
 # The first match wins, so a new name goes above the wildcard entry *.mattjarrett.dev.
 cfg['ingress'] = [new] + ing
-json.dump({"config": cfg}, open('/tmp/cf-put.json', 'w'))
+json.dump({"config": cfg}, open('put.json', 'w'))
 print(f"{len(ing)} -> {len(cfg['ingress'])} entries")
 PY
 
 curl -s -X PUT "https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/cfd_tunnel/${TUNNEL_ID}/configurations" \
   -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" \
-  --data @/tmp/cf-put.json | jq .success
+  --data @put.json | jq .success
 ```
 
 Then confirm no existing hostname was dropped, and that the live sites still serve.
