@@ -1,0 +1,337 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-kiosk-backups
+  namespace: monitoring
+  annotations:
+    grafana_folder: Kiosk
+  labels:
+    grafana_dashboard: "1"
+data:
+  kiosk-backups.json: |-
+    {
+      "uid": "kiosk-backups",
+      "title": "Kiosk: Backups",
+      "tags": [
+        "kiosk"
+      ],
+      "schemaVersion": 42,
+      "editable": false,
+      "graphTooltip": 0,
+      "time": {
+        "from": "now-1h",
+        "to": "now"
+      },
+      "refresh": "1m",
+      "templating": {
+        "list": []
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "canvas",
+          "title": "",
+          "transparent": true,
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 12,
+            "h": 2
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {
+            "inlineEditing": false,
+            "showAdvancedTypes": true,
+            "panZoom": false,
+            "infinitePan": false,
+            "root": {
+              "type": "frame",
+              "name": "root",
+              "elements": [
+                {
+                  "type": "text",
+                  "name": "brand",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "homelab"
+                    },
+                    "color": {
+                      "fixed": "#f2f2ec"
+                    },
+                    "size": 28,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 4,
+                    "top": 0,
+                    "width": 160,
+                    "height": 44
+                  },
+                  "links": []
+                },
+                {
+                  "type": "ellipse",
+                  "name": "dot",
+                  "config": {},
+                  "background": {
+                    "color": {
+                      "fixed": "#4a82ff"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 150,
+                    "top": 15,
+                    "width": 14,
+                    "height": 14
+                  },
+                  "links": []
+                },
+                {
+                  "type": "text",
+                  "name": "page",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Backups"
+                    },
+                    "color": {
+                      "fixed": "#8a97ab"
+                    },
+                    "size": 26,
+                    "align": "left",
+                    "valign": "middle"
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "transparent"
+                    },
+                    "width": 0,
+                    "radius": 0
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "left": 176,
+                    "top": 0,
+                    "width": 300,
+                    "height": 44
+                  },
+                  "links": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Time since last backup",
+          "transparent": true,
+          "gridPos": {
+            "x": 0,
+            "y": 2,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "label_replace(max by (namespace) ((time() - kube_cronjob_status_last_successful_time{cronjob=~\".+-backup\"}) or on (namespace, cronjob) (0 * kube_cronjob_created{cronjob=~\".+-backup\"} - 1)), \"site\", \"$1.$2\", \"namespace\", \"(.+)-(com)\")",
+              "legendFormat": "{{site}}",
+              "instant": true
+            }
+          ],
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "textMode": "value_and_name",
+            "orientation": "vertical",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "text": {
+              "titleSize": 24,
+              "valueSize": 56
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "decimals": 0,
+              "noValue": "no reading",
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "#5b6678"
+                  },
+                  {
+                    "value": 0,
+                    "color": "#8fff00"
+                  },
+                  {
+                    "value": 93600,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 180000,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              },
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "-1": {
+                      "text": "none yet",
+                      "index": 0
+                    }
+                  }
+                }
+              ]
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 3,
+          "type": "bargauge",
+          "title": "Backup space used, out of each limit",
+          "transparent": true,
+          "gridPos": {
+            "x": 12,
+            "y": 0,
+            "w": 12,
+            "h": 10
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "label_replace(max by (namespace) (100 * garage_bucket_size_bytes{bucket=~\".+-backups\"} / garage_bucket_limit_bytes{bucket=~\".+-backups\"}), \"site\", \"$1.$2\", \"namespace\", \"(.+)-(com)\")",
+              "legendFormat": "{{site}}",
+              "instant": true
+            },
+            {
+              "refId": "B",
+              "expr": "max(100 * kubelet_volume_stats_used_bytes{namespace=\"garage\",persistentvolumeclaim=~\"data-.+\"} / kubelet_volume_stats_capacity_bytes{namespace=\"garage\",persistentvolumeclaim=~\"data-.+\"})",
+              "legendFormat": "Garage disk, all buckets",
+              "instant": true
+            }
+          ],
+          "options": {
+            "displayMode": "lcd",
+            "orientation": "horizontal",
+            "valueMode": "text",
+            "namePlacement": "top",
+            "showUnfilled": true,
+            "sizing": "auto",
+            "minVizWidth": 8,
+            "minVizHeight": 16,
+            "maxVizHeight": 300,
+            "text": {
+              "titleSize": 20,
+              "valueSize": 32
+            },
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "decimals": 0,
+              "min": 0,
+              "max": 100,
+              "noValue": "no reading",
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "#4a82ff"
+                  },
+                  {
+                    "value": 80,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 90,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        }
+      ]
+    }

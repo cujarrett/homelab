@@ -73,7 +73,7 @@ spec:
             - kube_replicaset_created
             - kube_pod_tolerations
             - kube_configmap_.+
-          # Freight and Stage state feed the Kargo alerts.
+          # Freight and Stage state feed the Kargo alerts. GarageBucket feeds the bucket dashboard and alert.
           customResourceState:
             enabled: true
             config:
@@ -129,8 +129,34 @@ spec:
                               condition: [type]
                               reason: [reason]
                             valueFrom: [status]
+                  - groupVersionKind:
+                      group: garage.rajsingh.info
+                      version: v1beta1
+                      kind: GarageBucket
+                    metricNamePrefix: garage_bucket
+                    labelsFromPath:
+                      namespace: [metadata, namespace]
+                      bucket: [metadata, name]
+                    metrics:
+                      - name: size_bytes
+                        help: Space used
+                        each:
+                          type: Gauge
+                          gauge:
+                            path: [status, quotaUsage, sizeBytes]
+                            nilIsZero: true
+                      - name: limit_bytes
+                        help: Most space the bucket may use, 0 for no limit
+                        each:
+                          type: Gauge
+                          gauge:
+                            path: [status, quotaUsage, sizeLimit]
+                            nilIsZero: true
           rbac:
             extraRules:
+              - apiGroups: [garage.rajsingh.info]
+                resources: [garagebuckets]
+                verbs: [list, watch]
               - apiGroups: [kargo.akuity.io]
                 resources: [freights, stages]
                 verbs: [list, watch]

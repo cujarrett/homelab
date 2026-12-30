@@ -4703,7 +4703,7 @@ data:
             "x": 12,
             "y": 37,
             "w": 3,
-            "h": 7
+            "h": 4
           },
           "datasource": {
             "type": "prometheus",
@@ -4755,6 +4755,83 @@ data:
                 ]
               },
               "noValue": "No reading"
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 60,
+          "type": "stat",
+          "title": "Backup age",
+          "description": "Time since the last good WordPress backup, for the site that has waited longest.",
+          "gridPos": {
+            "x": 12,
+            "y": 41,
+            "w": 3,
+            "h": 3
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max(time() - (kube_cronjob_status_last_successful_time{cronjob=~\".+-backup\"} or on (namespace, cronjob) kube_cronjob_created{cronjob=~\".+-backup\"}))",
+              "legendFormat": "",
+              "instant": true
+            }
+          ],
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "textMode": "value",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "decimals": 0,
+              "noValue": "No reading",
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "#5b6678"
+                  },
+                  {
+                    "value": 0,
+                    "color": "#8fff00"
+                  },
+                  {
+                    "value": 93600,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 180000,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              },
+              "links": [
+                {
+                  "title": "Buckets and backups",
+                  "url": "/d/homelab-buckets/buckets-and-backups",
+                  "targetBlank": false
+                }
+              ]
             },
             "overrides": []
           }

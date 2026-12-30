@@ -1,0 +1,482 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-buckets
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  buckets.json: |-
+    {
+      "title": "Buckets and backups",
+      "uid": "homelab-buckets",
+      "tags": [
+        "homelab"
+      ],
+      "schemaVersion": 42,
+      "editable": true,
+      "graphTooltip": 1,
+      "time": {
+        "from": "now-7d",
+        "to": "now"
+      },
+      "refresh": "1m",
+      "timezone": "browser",
+      "templating": {
+        "list": []
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "table",
+          "title": "WordPress backups",
+          "description": "Each site backs up every night at 1am Central. Lime means the last good backup is under 26 hours old.",
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 12,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "label_replace(max by (namespace) ((time() - kube_cronjob_status_last_successful_time{cronjob=~\".+-backup\"}) or on (namespace, cronjob) (0 * kube_cronjob_created{cronjob=~\".+-backup\"} - 1)), \"site\", \"$1.$2\", \"namespace\", \"(.+)-(com)\")",
+              "legendFormat": "",
+              "format": "table",
+              "instant": true
+            },
+            {
+              "refId": "B",
+              "expr": "label_replace(min by (namespace) (kube_cronjob_next_schedule_time{cronjob=~\".+-backup\"} - time()), \"site\", \"$1.$2\", \"namespace\", \"(.+)-(com)\")",
+              "legendFormat": "",
+              "format": "table",
+              "instant": true
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "md"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "decimals": 0,
+              "noValue": "no reading",
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#f2f2ec"
+              },
+              "custom": {
+                "align": "left",
+                "cellOptions": {
+                  "type": "auto"
+                }
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Time since last backup"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "thresholds"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#5b6678"
+                        },
+                        {
+                          "value": 0,
+                          "color": "#8fff00"
+                        },
+                        {
+                          "value": 93600,
+                          "color": "#ffb300"
+                        },
+                        {
+                          "value": 180000,
+                          "color": "#ff3b4a"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "none yet",
+                            "index": 0
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "transformations": [
+            {
+              "id": "joinByField",
+              "options": {
+                "byField": "site",
+                "mode": "outer"
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "Time 1": true,
+                  "Time 2": true,
+                  "namespace": true,
+                  "namespace 1": true,
+                  "namespace 2": true
+                },
+                "indexByName": {
+                  "site": 0,
+                  "Value #A": 1,
+                  "Value #B": 2
+                },
+                "renameByName": {
+                  "site": "Site",
+                  "Value #A": "Time since last backup",
+                  "Value #B": "Next backup in"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Garage disk used",
+          "description": "Garage holds every bucket on one volume.",
+          "gridPos": {
+            "x": 12,
+            "y": 0,
+            "w": 4,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max(100 * kubelet_volume_stats_used_bytes{namespace=\"garage\",persistentvolumeclaim=~\"data-.+\"} / kubelet_volume_stats_capacity_bytes{namespace=\"garage\",persistentvolumeclaim=~\"data-.+\"})",
+              "legendFormat": "",
+              "instant": true
+            }
+          ],
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "textMode": "value",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "decimals": 0,
+              "noValue": "no reading",
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "#f2f2ec"
+                  },
+                  {
+                    "value": 80,
+                    "color": "#ffb300"
+                  },
+                  {
+                    "value": 90,
+                    "color": "#ff3b4a"
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 3,
+          "type": "table",
+          "title": "Fullest buckets",
+          "description": "Space used in each Garage bucket, against its limit.",
+          "gridPos": {
+            "x": 0,
+            "y": 6,
+            "w": 16,
+            "h": 8
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max by (namespace, bucket) (garage_bucket_size_bytes)",
+              "legendFormat": "",
+              "format": "table",
+              "instant": true
+            },
+            {
+              "refId": "B",
+              "expr": "max by (namespace, bucket) (garage_bucket_limit_bytes)",
+              "legendFormat": "",
+              "format": "table",
+              "instant": true
+            },
+            {
+              "refId": "C",
+              "expr": "max by (namespace, bucket) (100 * garage_bucket_size_bytes / (garage_bucket_limit_bytes > 0))",
+              "legendFormat": "",
+              "format": "table",
+              "instant": true
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "enablePagination": true
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "decimals": 1,
+              "noValue": "no limit",
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#f2f2ec"
+              },
+              "custom": {
+                "align": "left",
+                "cellOptions": {
+                  "type": "auto"
+                }
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Full"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percent"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  },
+                  {
+                    "id": "min",
+                    "value": 0
+                  },
+                  {
+                    "id": "max",
+                    "value": 100
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "gauge",
+                      "mode": "lcd",
+                      "valueDisplayMode": "text"
+                    }
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "thresholds"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "value": null,
+                          "color": "#4a82ff"
+                        },
+                        {
+                          "value": 80,
+                          "color": "#ffb300"
+                        },
+                        {
+                          "value": 90,
+                          "color": "#ff3b4a"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "bucket": 0,
+                  "namespace": 1,
+                  "Value #C": 2,
+                  "Value #A": 3,
+                  "Value #B": 4
+                },
+                "renameByName": {
+                  "bucket": "Bucket",
+                  "namespace": "Workspace",
+                  "Value #A": "Used",
+                  "Value #B": "Limit",
+                  "Value #C": "Full"
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "Full",
+                    "desc": true
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "type": "timeseries",
+          "title": "Garage disk used, over time",
+          "gridPos": {
+            "x": 16,
+            "y": 0,
+            "w": 8,
+            "h": 14
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max(kubelet_volume_stats_used_bytes{namespace=\"garage\",persistentvolumeclaim=~\"data-.+\"})",
+              "legendFormat": "Used"
+            },
+            {
+              "refId": "B",
+              "expr": "max(kubelet_volume_stats_capacity_bytes{namespace=\"garage\",persistentvolumeclaim=~\"data-.+\"})",
+              "legendFormat": "Size"
+            }
+          ],
+          "options": {
+            "legend": {
+              "showLegend": false
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "min": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#4a82ff"
+              },
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 15
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Size"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#ff3b4a"
+                    }
+                  },
+                  {
+                    "id": "custom.fillOpacity",
+                    "value": 0
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "fill": "dash",
+                      "dash": [
+                        8,
+                        6
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }

@@ -51,6 +51,39 @@ spec:
               Kubelet already deletes unused images at 85%, so check
               /var/lib/longhorn (replica data) first. Pods are evicted at 90%.
 
+        # Backups run every 24 hours, so this means last night's failed or never started.
+        # A new site alerts until its first backup.
+        - alert: BackupMissed
+          expr: |
+            kube_cronjob_info{cronjob=~".+-backup"}
+              unless on (namespace, cronjob)
+            kube_cronjob_status_last_successful_time > time() - 26 * 3600
+          for: 15m
+          labels:
+            audience: cluster
+            severity: warning
+          annotations:
+            dashboard_url: "https://grafana.local.lab/d/homelab-buckets/buckets-and-backups"
+            summary: "{{ $labels.namespace }} has no good backup from the last 26 hours"
+            description: >-
+              Look for the last run with: kubectl get jobs -n {{ $labels.namespace }}.
+              The WordPress README shows how to take a backup now.
+
+        # A full bucket refuses new files. The hour skips the extra copy each nightly backup holds for a few minutes.
+        - alert: BucketNearlyFull
+          expr: |
+            garage_bucket_size_bytes / (garage_bucket_limit_bytes > 0) > 0.9
+          for: 1h
+          labels:
+            audience: cluster
+            severity: warning
+          annotations:
+            dashboard_url: "https://grafana.local.lab/d/homelab-buckets/buckets-and-backups"
+            summary: "Bucket {{ $labels.namespace }}/{{ $labels.bucket }} is {{ $value | humanizePercentage }} full"
+            description: >-
+              The bucket refuses new files when it is full. Delete old files, or raise the
+              storage size of the resource that owns it.
+
         # A volume whose claim is gone, or whose PersistentVolume was deleted by hand.
         # The last line keeps quiet when kube-state-metrics is down and every volume looks unclaimed.
         # lokirule-storage.yaml raises the same alert for AWS and Garage. Keep the description identical.
