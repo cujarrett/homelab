@@ -15,21 +15,23 @@ Declare what your app needs in an XR file. The platform builds it, connects it a
 
 ## Offerings
 
-| XR | What it provisions | `private-cloud` | `public-cloud` |
-|---|---|---|---|
-| [`Api`](api/README.md) | Deployment · Service · Route | - | - |
-| [`Spa`](spa/README.md) | Static frontend via nginx | - | - |
-| [`Wordpress`](wordpress/README.md) | WordPress site with its own database | - | - |
-| [`Sql`](sql/README.md) | Relational database | Postgres on Longhorn, run by [CloudNativePG](https://cloudnative-pg.io/) | AWS RDS Postgres |
-| [`Cache`](cache/README.md) | Cache cluster (owned by Api) | Redis | AWS ElastiCache |
-| [`NoSql`](nosql/README.md) | Key-value / document store | ExtendDB *(planned)* | AWS DynamoDB |
-| [`ObjectStorage`](object-storage/README.md) | Object store | Garage | AWS S3 |
-| [`Topic`](topic/README.md) | Durable message stream | NATS JetStream | - |
-| [`Subscription`](subscription/README.md) | Durable consumer cursor | NATS JetStream | - |
-| [`ManagedSecret`](managed-secret/README.md) | A console-set value, delivered as files | - | AWS Secrets Manager |
-| [`FederatedGraph`](federated-graph/README.md) | Federated GraphQL router and composed schema | - | - |
-| [`GraphApi`](graph-api/README.md) | One team's subgraph, joined to a FederatedGraph | - | - |
-| [`WorkflowSpace`](workflow-space/README.md) | Durable workflow space, used by an Api through `workflowSpaceRef` | Temporal in the cluster | Temporal Cloud |
+| XR | What it provisions | `private-cloud` | `public-cloud` | Ready within |
+|---|---|---|---|---|
+| [`Api`](api/README.md) | Deployment · Service · Route | - | - | 90 s |
+| [`Spa`](spa/README.md) | Static frontend via nginx | - | - | 30 s |
+| [`Wordpress`](wordpress/README.md) | WordPress site with its own database | - | - | 90 s |
+| [`Sql`](sql/README.md) | Relational database | Postgres on Longhorn, run by [CloudNativePG](https://cloudnative-pg.io/) | AWS RDS Postgres | 60 s |
+| [`Cache`](cache/README.md) | Cache cluster (owned by Api) | Redis | AWS ElastiCache | 20 s |
+| [`NoSql`](nosql/README.md) | Key-value / document store | ExtendDB *(planned)* | AWS DynamoDB | 20 s |
+| [`ObjectStorage`](object-storage/README.md) | Object store | Garage | AWS S3 | 10 s |
+| [`Topic`](topic/README.md) | Durable message stream | NATS JetStream | - | 5 s |
+| [`Subscription`](subscription/README.md) | Durable consumer cursor | NATS JetStream | - | 5 s |
+| [`ManagedSecret`](managed-secret/README.md) | A console-set value, delivered as files | - | AWS Secrets Manager | 5 s |
+| [`FederatedGraph`](federated-graph/README.md) | Federated GraphQL router and composed schema | - | - | 90 s |
+| [`GraphApi`](graph-api/README.md) | One team's subgraph, joined to a FederatedGraph | - | - | 90 s |
+| [`WorkflowSpace`](workflow-space/README.md) | Durable workflow space, used by an Api through `workflowSpaceRef` | Temporal in the cluster | Temporal Cloud | 5 s |
+
+**Ready within** is a service target: 95% of new resources are ready in that many seconds, measured over 28 days. The `Sql` and `Cache` targets cover `private-cloud`.
 
 ## How resources connect
 

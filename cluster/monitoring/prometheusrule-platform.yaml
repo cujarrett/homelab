@@ -100,3 +100,66 @@ spec:
               If a pod is Pending, the workers may have no memory left to reserve.
               Otherwise check the api container logs for AADSTS501051, which means the Temporal role has not reached Entra tokens yet.
               Then check the Entra panels for a slow ServicePrincipal or RoleAssignment.
+
+    # The promise for every offering: 95% are Ready within its target, over 28 days.
+    # Platform > Offerings lists the same targets for app teams.
+    - name: platform-ready-slo
+      interval: 5m
+      rules:
+        - record: platform:ready:target_seconds
+          expr: vector(5)
+          labels: { kind: ManagedSecret }
+        - record: platform:ready:target_seconds
+          expr: vector(5)
+          labels: { kind: Subscription }
+        - record: platform:ready:target_seconds
+          expr: vector(5)
+          labels: { kind: Topic }
+        - record: platform:ready:target_seconds
+          expr: vector(5)
+          labels: { kind: WorkflowSpace }
+        - record: platform:ready:target_seconds
+          expr: vector(10)
+          labels: { kind: ObjectStorage }
+        - record: platform:ready:target_seconds
+          expr: vector(20)
+          labels: { kind: Cache }
+        - record: platform:ready:target_seconds
+          expr: vector(20)
+          labels: { kind: NoSql }
+        - record: platform:ready:target_seconds
+          expr: vector(30)
+          labels: { kind: Spa }
+        - record: platform:ready:target_seconds
+          expr: vector(60)
+          labels: { kind: Sql }
+        - record: platform:ready:target_seconds
+          expr: vector(90)
+          labels: { kind: Api }
+        - record: platform:ready:target_seconds
+          expr: vector(90)
+          labels: { kind: FederatedGraph }
+        - record: platform:ready:target_seconds
+          expr: vector(90)
+          labels: { kind: GraphApi }
+        - record: platform:ready:target_seconds
+          expr: vector(90)
+          labels: { kind: Wordpress }
+        # Each resource scores 1 if it was Ready in time and 0 if not. The ratio is the average.
+        # One that never turned Ready has no time recorded, so the "or" adds it as a 0.
+        # -t<digits> names: load tests, slow on purpose
+        # Sql and Cache on public-cloud: left out, since AWS takes minutes to build them
+        - record: platform:ready:ratio28d
+          expr: |
+            avg by (kind) (
+              (
+                (
+                  max by (kind, exported_namespace, name) (max_over_time(platform_xr_time_to_ready_seconds_instance{exported_namespace!~".*-t[0-9]+"}[28d]))
+                    <= bool on (kind) group_left () platform:ready:target_seconds
+                )
+                or
+                max by (kind, exported_namespace, name) (max_over_time(platform_xr_ready{exported_namespace!~".*-t[0-9]+"}[28d])) == 0
+              )
+              unless on (kind, exported_namespace, name)
+              max_over_time(platform_xr_ready{kind=~"Sql|Cache", backend="public-cloud"}[28d])
+            )
