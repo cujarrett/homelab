@@ -25,12 +25,13 @@ spec:
       containers:
         - name: cloudflared
           image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+          # Metrics and debug pages answer inside the pod only. Nothing scrapes them.
+          # cloudflared reads TUNNEL_TOKEN itself, so the token stays out of the process list.
           args:
             - tunnel
             - --no-autoupdate
+            - --metrics=127.0.0.1:20241
             - run
-            - --token
-            - $(TUNNEL_TOKEN)
           env:
             - name: TUNNEL_TOKEN
               valueFrom:
