@@ -17,7 +17,7 @@ import subprocess, json, sys, re
 
 uid = "<uid>"
 
-out = subprocess.run(["curl", "-sk", f"https://grafana.local.lab/api/dashboards/uid/{uid}"],
+out = subprocess.run(["curl", "-sf", f"https://grafana.local.lab/api/dashboards/uid/{uid}"],
                      capture_output=True, text=True, check=True).stdout
 dash = json.loads(out)["dashboard"]
 dash.pop("id", None)

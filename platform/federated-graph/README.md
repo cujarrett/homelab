@@ -55,5 +55,5 @@ kubectl get federatedgraph -n <namespace>
 kubectl get supergraphschema <name> -n <namespace> -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.message}{"\n"}{end}'
 
 # Query the router from the LAN
-curl -sk https://<host>/ -H 'content-type: application/json' -d '{"query":"{ __typename }"}'
+curl -s https://<host>/ -H 'content-type: application/json' -d '{"query":"{ __typename }"}'
 ```

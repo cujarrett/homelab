@@ -154,6 +154,6 @@ All homelab Go services share one layout. [.claude/assets/new-go-api/](./.claude
 # Those report SYNCED/READY, so anything filtering on Synced reads them as unhealthy.
 kubectl get applications.argoproj.io -A
 
-argocd login argocd.local.lab --username admin --insecure
+argocd login argocd.local.lab --username admin
 argocd app sync <app-name>
 ```

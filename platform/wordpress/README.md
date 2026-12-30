@@ -139,7 +139,7 @@ What the restore carries over:
 Then log in at `https://mattjarrett.com/wp-admin` with the original credentials.
 
 ```bash
-curl -sk https://mattjarrett.com | grep -i wordpress
+curl -s https://mattjarrett.com | grep -i wordpress
 ```
 
 ## Upgrade MariaDB

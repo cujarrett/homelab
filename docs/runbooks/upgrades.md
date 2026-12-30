@@ -132,10 +132,11 @@ for u in \
   https://grafana.local.lab \
   https://prometheus.local.lab \
   https://longhorn.local.lab \
-  https://adguard.local.lab \
-  https://node-1.local.lab:8006
-do echo "$u $(curl -sk --netrc-optional -o /dev/null -w '%{http_code}' $u --max-time 10 -A 'Mozilla/5.0')"
+  https://adguard.local.lab
+do echo "$u $(curl -s --netrc-optional -o /dev/null -w '%{http_code}' $u --max-time 10 -A 'Mozilla/5.0')"
 done
+# Proxmox signs its own certificate, so -k skips the check. No password is sent.
+echo "node-1 $(curl -sk -o /dev/null -w '%{http_code}' https://node-1.local.lab:8006 --max-time 10)"
 ```
 
 Reading the URL check:
