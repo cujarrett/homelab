@@ -32,3 +32,37 @@ spec:
               power loss is the only ordinary cause of. Check that workloads
               reading from hardware outside the cluster actually resumed - device
               side config does not always survive a power cycle.
+
+    - name: ups
+      rules:
+        # The time left is the UPS's own live estimate, so it stays right as nodes are added or the battery ages.
+        - alert: UpsOnBattery
+          expr: ups_battery_runtime_seconds and on(instance) ups_on_battery == 1
+          for: 1m
+          labels:
+            audience: cluster
+            severity: critical
+          annotations:
+            dashboard_url: "https://grafana.local.lab/d/homelab-mbp/homelab"
+            summary: "The rack is on battery with {{ $value | humanizeDuration }} left"
+            description: >-
+              Wall power is out, or the UPS is unplugged.
+              Node 1 stops every VM and turns off at 15 minutes or 30% battery.
+              It starts again by itself when power returns.
+
+        # Without a reading, a power cut runs the battery flat and node 1 loses power mid-write.
+        # The file's age also catches a cron job that stopped.
+        - alert: UpsNotWatched
+          expr: |
+            time() - node_textfile_mtime_seconds{job="proxmox-hosts", file=~".*/ups.prom"} > 600
+            or absent(node_textfile_mtime_seconds{job="proxmox-hosts", file=~".*/ups.prom"})
+          for: 10m
+          labels:
+            audience: cluster
+            severity: warning
+          annotations:
+            dashboard_url: "https://grafana.local.lab/d/homelab-mbp/homelab"
+            summary: "Node 1 can't read the UPS, so a power cut won't shut it down cleanly"
+            description: >-
+              Check the UPS's USB cable to node 1, then run `upsc ups` on node 1.
+              proxmox/ups-setup.sh installs NUT again.
