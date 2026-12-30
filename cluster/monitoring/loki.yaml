@@ -43,6 +43,8 @@ spec:
                   period: 24h
           auth_enabled: false
           limits_config:
+            # Loki has no login, so no caller may delete logs. Old logs still expire.
+            deletion_mode: disabled
             retention_period: 30d
             # US visitor and sandbox access logs, for the maps.
             retention_stream:
@@ -91,9 +93,6 @@ spec:
           compactor:
             retention_enabled: true
             delete_request_store: filesystem
-            # The 24h default lands a cleanup a day after you ask for it. Ten
-            # minutes is still long enough to cancel a mistake.
-            delete_request_cancel_period: 10m
         singleBinary:
           replicas: 1
           # The chart requests nothing, so the scheduler counted Loki as free.
