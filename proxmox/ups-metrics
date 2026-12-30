@@ -1,0 +1,13 @@
+#!/bin/sh
+# Writes UPS readings for node_exporter to serve. ups-metrics.cron runs it every minute.
+# Installed at /usr/local/bin/ups-metrics by proxmox/ups-setup.sh.
+# With no reading it leaves the old file alone, and UpsNotWatched fires on the file's age.
+out=/var/lib/prometheus/node-exporter/ups.prom
+upsc ups 2>/dev/null | awk -F': ' '{ v[$1] = $2 } END {
+  if (v["battery.charge"] == "") exit 1
+  print "ups_on_battery " (v["ups.status"] ~ /OB/ ? 1 : 0)
+  print "ups_battery_charge_percent " v["battery.charge"]
+  print "ups_battery_runtime_seconds " v["battery.runtime"]
+  # The UPS reports load as a whole percent of 1000 W, so this moves in steps of 10 W.
+  print "ups_output_watts " v["ups.load"] * v["ups.realpower.nominal"] / 100
+}' > "$out.tmp" && mv "$out.tmp" "$out"

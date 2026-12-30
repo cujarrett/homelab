@@ -5,6 +5,8 @@ set -euo pipefail
 
 ssh root@node-1 'DEBIAN_FRONTEND=noninteractive apt-get install -y nut-server nut-client' </dev/null
 ssh root@node-1 'install -m 755 /dev/stdin /usr/local/bin/shutdown-node' <proxmox/shutdown-node
+ssh root@node-1 'install -m 755 /dev/stdin /usr/local/bin/ups-metrics' <proxmox/ups-metrics
+ssh root@node-1 'install -m 644 /dev/stdin /etc/cron.d/ups-metrics' <proxmox/ups-metrics.cron
 ssh root@node-1 'install -m 640 -g nut /dev/stdin /etc/nut/ups.conf' <proxmox/ups.conf
 
 ssh root@node-1 bash -s <<'REMOTE'
