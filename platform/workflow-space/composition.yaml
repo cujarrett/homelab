@@ -123,6 +123,23 @@ spec:
             {{- /* The role waits for Ready, so a name clash never grants use of another workspace's namespace. */ -}}
             {{- /* Once created it stays, so a brief not-ready never revokes a working grant. */ -}}
             {{- if and (not $cloud) (or (eq $ready "True") (index (.observed.resources | default dict) "temporal-role")) }}
+            {{- /* entra-controller makes a sandbox's role. The Azure provider makes every other one. */ -}}
+            {{- if hasPrefix "guest-" $ns }}
+            ---
+            # The permission to use this Temporal namespace. entra-controller adds it to the shared
+            # Temporal app as Temporal.<namespace>.write. The Api composition names it in its grant.
+            apiVersion: entra.local.lab/v1alpha1
+            kind: EntraAppRole
+            metadata:
+              name: {{ $name }}
+              namespace: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: temporal-role
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              name: {{ $ns | quote }}
+              sharedRole: temporal-writer
+            {{- else }}
             ---
             # The permission to use this Temporal namespace, on the shared Temporal app registration.
             # Temporal reads the value from the token's roles claim.
@@ -143,6 +160,7 @@ spec:
                 description: {{ printf "Start and run workflows in %s" $ns | quote }}
                 allowedMemberTypes:
                   - Application
+            {{- end }}
             {{- end }}
             ---
             apiVersion: platform.local.lab/v1alpha1

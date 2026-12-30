@@ -87,6 +87,11 @@ spec:
             {{- $entraAppObs := index $observedResources "entra-application" | default dict }}
             {{- $entraClientId := "" }}
             {{- if $entraAppObs.resource }}{{- $entraClientId = $entraAppObs.resource.status.atProvider.clientId | default "" }}{{- end }}
+            {{- /* entra-controller makes a sandbox's Entra app. The Azure provider makes every other one.  */ -}}
+            {{- $entraController := and $workflowPrivate (hasPrefix "guest-" $ns) }}
+            {{- if $entraController }}
+            {{- $entraClientId = dig "resource" "status" "clientID" "" (index $observedResources "entra-app" | default dict) }}
+            {{- end }}
             {{- /* Each Entra resource waits for its parent's ID, then uses that ID directly. */ -}}
             {{- /* A name reference here can stall a new workspace for a minute.             */ -}}
             {{- /* Once a resource exists, it keeps the ID in its own spec.                  */ -}}
@@ -892,7 +897,34 @@ spec:
               region: us-east-1
             {{- end }}
             {{- end }}
-            {{- if $entraNeeded }}
+            {{- if $entraController }}
+            ---
+            # entra-controller works out the Entra name, URI and trusted pod identity from this name and namespace.
+            apiVersion: entra.local.lab/v1alpha1
+            kind: EntraApp
+            metadata:
+              name: {{ $name }}
+              namespace: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: entra-app
+                gotemplating.fn.crossplane.io/ready: "True"
+            ---
+            # Lets this Api use the WorkflowSpace's Temporal namespace.
+            # The role is the EntraAppRole that the WorkflowSpace composition makes.
+            apiVersion: entra.local.lab/v1alpha1
+            kind: EntraGrant
+            metadata:
+              name: {{ $name }}-{{ $workflowSpaceName }}
+              namespace: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: temporal-grant
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              caller:
+                name: {{ $name }}
+              role:
+                name: {{ $workflowSpaceName }}
+            {{- else if $entraNeeded }}
             ---
             # Entra app registration for this Api. owners is required - an app created
             # through the API is never auto-owned, only the Azure web UI does that.
@@ -1603,7 +1635,12 @@ spec:
                 {{- if $entraClientId }}
                 clientId: {{ $entraClientId | quote }}
                 {{- end }}
+                {{- /* entra-controller puts a slash between the namespace and the name. */}}
+                {{- if $entraController }}
+                audience: {{ printf "api://%s/platform-%s/%s" $entraTenantId $ns $name | quote }}
+                {{- else }}
                 audience: {{ printf "api://%s/platform-%s-%s" $entraTenantId $ns $name | quote }}
+                {{- end }}
                 issuer: {{ printf "https://login.microsoftonline.com/%s/v2.0" $entraTenantId | quote }}
               {{- end }}
               {{- if $scopeRows }}
