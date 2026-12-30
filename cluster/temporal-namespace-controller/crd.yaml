@@ -73,8 +73,11 @@ spec:
               retention:
                 description: |-
                   retention is how long Temporal keeps the history of closed workflows.
-                  Temporal requires one on every namespace.
+                  Temporal requires one on every namespace, of at least 24h.
                 type: string
+                x-kubernetes-validations:
+                - message: retention must be a duration of at least 24h, such as 72h
+                  rule: duration(self) >= duration('24h')
             required:
             - retention
             type: object

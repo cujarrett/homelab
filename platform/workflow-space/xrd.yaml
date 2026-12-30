@@ -31,8 +31,13 @@ spec:
                     retention:
                       type: string
                       default: "72h"
+                      # pattern: Launchpad's form checks it as you type.
+                      # rule: sets the 24h minimum, and refuses a number too large to read.
                       pattern: "^[0-9]+(h|m|s)$"
                       maxLength: 16
+                      x-kubernetes-validations:
+                        - rule: "duration(self) >= duration('24h')"
+                          message: "retention must be at least 24h, such as 72h"
                       description: "How long the history of finished workflows is kept, as a Go duration such as 72h. At least 24h. public-cloud always keeps 24h."
                     description:
                       type: string
