@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Stops every VM on this node cleanly, workers first, then powers the node off.
+# NUT runs it when the UPS battery is low. Run it by hand before unplugging the node.
+# Installed at /usr/local/bin/shutdown-node by proxmox/ups-setup.sh.
+# No "set -e": a VM that won't stop must not keep the node running on a dying battery.
+
+running() { qm list | awk '$3 == "running" {print $1, $2}'; }
+
+stop_vms() {
+  local ids=$1 id
+  # The virtual power button stops pods cleanly and skips the drain.
+  # "qm shutdown" asks Talos to drain, which hangs when no other node can take the pods.
+  for id in $ids; do echo system_powerdown | timeout 20 qm monitor "$id" >/dev/null; done
+  # 5 minutes: one worker took 2.5 minutes to stop on 2026-12-29.
+  for _ in $(seq 100); do
+    running | grep -qwE "^(${ids// /|})" || return 0
+    sleep 3
+  done
+  for id in $ids; do timeout 30 qm stop "$id"; done
+}
+
+workers=$(running | awk '!/control-plane/ {print $1}' | xargs)
+control_planes=$(running | awk '/control-plane/ {print $1}' | xargs)
+[ -z "$workers" ] || stop_vms "$workers"
+[ -z "$control_planes" ] || stop_vms "$control_planes"
+systemctl poweroff

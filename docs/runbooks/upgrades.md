@@ -93,6 +93,17 @@ talosctl -n 192.168.10.142 reboot
 
 Rebooting node 1, the Proxmox host, stops all four VMs. Each one has start-at-boot set, so they come back on their own. Every site is down for a few minutes.
 
+## Power off node 1
+
+[shutdown-node](../../proxmox/shutdown-node) stops the workers, then the control planes, then node 1.
+
+```bash
+ssh root@node-1 shutdown-node
+```
+
+- Low UPS battery: NUT runs the same script at 15 minutes or 30% left. [ups-setup.sh](../../proxmox/ups-setup.sh) sets that up.
+- Starting again: node 1 and its VMs start on their own when power returns to the outlet.
+
 ## Verification
 
 Run these after each node.
