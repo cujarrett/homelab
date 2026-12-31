@@ -1,0 +1,43 @@
+# The controller's own repo holds the manifests. This adds this cluster's settings.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - https://github.com/cujarrett/entra-controller//config?ref=b3ac8945cd1a6d0233e1bf71f1f41b0671eb5e04
+images:
+  - name: ghcr.io/cujarrett/entra-controller
+    # renovate: datasource=docker depName=ghcr.io/cujarrett/entra-controller
+    newTag: main@sha256:911dedd25277e7a68a9d7c9600f0f6c2d477ddeffaa20fb1bc0624fae8594e20
+patches:
+  # Deleting one of these CRDs deletes every object of its kind, and what each one made in Entra.
+  # Argo CD keeps the CRDs even when its Application goes away.
+  - target:
+      kind: CustomResourceDefinition
+    patch: |
+      - op: add
+        path: /metadata/annotations/argocd.argoproj.io~1sync-options
+        value: Prune=false,Delete=false
+  - patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: entra-controller
+        namespace: entra-controller
+      spec:
+        template:
+          spec:
+            containers:
+              - name: manager
+                args:
+                  - --leader-elect
+                  - --cluster-name=prod-a
+                  # Sign in to Entra with a token traded for this pod's SPIFFE SVID.
+                  # Both IDs belong to the entra-controller app. See cluster/entra-controller/README.md.
+                  - --entra-tenant-id=7f4c1900-e63c-456b-ab5f-898189b24ec4
+                  - --entra-client-id=067b3e3d-f585-4aff-b495-6d2a314946df
+                  - --entra-principal-id=d55d5e72-ef98-4fc1-85b2-e5d9834d215f
+                  - --oidc-issuer=https://oidc.mattjarrett.dev
+                  - --spiffe-trust-domain=homelab.local
+                  # A namespace may add one role to the platform-temporal app. {name} becomes the
+                  # namespace's name, so launchpad gets Temporal.launchpad.write.
+                  # The IDs are that app's registration, then its service principal.
+                  - --shared-role=temporal-writer=d2e3b1a2-0e41-4b0f-b9d7-b5fcd8aeabea,8e72d411-99ad-44d9-9d96-306c6ba1a7f3,Temporal.{name}.write

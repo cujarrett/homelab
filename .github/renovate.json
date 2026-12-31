@@ -62,6 +62,15 @@
       "depNameTemplate": "kubernetes/kubernetes",
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "The commit of a controller's own repo that its kustomization installs from.",
+      "managerFilePatterns": ["/^cluster/.+/kustomization\\.yaml$/"],
+      "matchStrings": ["https://github\\.com/(?<depName>[^/\\s]+/[^/\\s]+)//\\S+\\?ref=(?<currentDigest>[0-9a-f]{40})"],
+      "currentValueTemplate": "main",
+      "packageNameTemplate": "https://github.com/{{{depName}}}",
+      "datasourceTemplate": "git-refs"
     }
   ],
   "packageRules": [
@@ -88,6 +97,7 @@
     {
       "description": "Built and signed by this account's own CI, so there is no outside release to wait on.",
       "matchPackageNames": [
+        "https://github.com/cujarrett/entra-controller",
         "ghcr.io/cujarrett/entra-controller",
         "ghcr.io/cujarrett/platform-exporter",
         "ghcr.io/cujarrett/temporal-namespace-controller",

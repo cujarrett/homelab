@@ -40,7 +40,7 @@ Trusts `spiffe://homelab.local/ns/entra-controller/sa/entra-controller`.
      --url "https://graph.microsoft.com/v1.0/servicePrincipals/<sp-object-id>/appRoleAssignments"
    ```
 
-3. Put the client ID and the service principal's object ID in [deployment.yaml](./deployment.yaml).
+3. Put the client ID and the service principal's object ID in [kustomization.yaml](./kustomization.yaml).
 4. Make the service principal an owner of the `platform-temporal` app and of its service principal. Entra lets only an owner add a role to that app or grant it.
 
 ## platform-temporal
