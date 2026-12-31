@@ -112,8 +112,8 @@ A role on `platform-temporal` decides which Temporal namespace a worker can use.
 | Assignment required | Yes, so only people and apps with a role get a token |
 | Role | `Temporal.temporal-system.admin`, for applications and users. Temporal treats it as admin of every namespace |
 | Role holders | Matt, and `platform-temporal-namespace-controller` |
-| Owners | The `entra-controller` service principal, on the app and on its service principal |
-| Client secret | For the Temporal UI. To renew it, see [Rotate Secret](../../scripts/rotate-secret/README.md#temporal-ui-client-secret) |
+| Owners | The `entra-controller` service principal, on the app and on its service principal. `crossplane-entra` owns both too, until the provider is uninstalled |
+| Federated credential | For the Temporal UI. The same command as `entra-controller`, with the name `temporal-web` and the subject `spiffe://homelab.local/ns/temporal/sa/temporal-web` |
 
 ### platform-temporal-namespace-controller
 

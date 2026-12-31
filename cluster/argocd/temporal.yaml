@@ -120,6 +120,49 @@ spec:
             # because web keeps the default permissive mode.
             podLabels:
               sidecar.istio.io/inject: "true"
+            # Its own account gives the UI its own SPIFFE ID, which Entra trusts in place of a client secret.
+            # Made in cluster/temporal/ui.yaml, because the chart's own version is replaced on every sync.
+            serviceAccount:
+              name: temporal-web
+            additionalInitContainers:
+              # Keeps the pod's SPIFFE token fresh in a file. The UI sends it to Entra as proof of who it is.
+              - name: workload-identity-sidecar
+                image: ghcr.io/cujarrett/workload-identity-sidecar:main@sha256:ff2bc12c06a585f27be28c32ae9d3422dfd73f37933bb0c5eca4d68d4bbe0d0c
+                restartPolicy: Always
+                env:
+                  - name: ENTRA_FEDERATED_TOKEN_FILE
+                    value: /entra-identity/token
+                # The UI exits if the token file is missing, so it starts only once the file exists.
+                startupProbe:
+                  exec:
+                    command: [/usr/local/bin/workload-identity-sidecar, ready, /entra-identity/token]
+                  periodSeconds: 2
+                  failureThreshold: 60
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  capabilities:
+                    drop: [ALL]
+                resources:
+                  requests: {cpu: 5m, memory: 16Mi}
+                  limits: {cpu: 50m, memory: 32Mi}
+                volumeMounts:
+                  - name: spiffe
+                    mountPath: /var/run/secrets/spiffe.io
+                    readOnly: true
+                  - name: entra-identity
+                    mountPath: /entra-identity
+            additionalVolumes:
+              - name: spiffe
+                csi:
+                  driver: csi.spiffe.io
+                  readOnly: true
+              - name: entra-identity
+                emptyDir: {}
+            additionalVolumeMounts:
+              - name: entra-identity
+                mountPath: /entra-identity
+                readOnly: true
             # Sign in through Entra. The UI sends the signed-in user's token to Temporal.
             additionalEnv:
               - name: TEMPORAL_AUTH_ENABLED
@@ -128,11 +171,8 @@ spec:
                 value: https://login.microsoftonline.com/7f4c1900-e63c-456b-ab5f-898189b24ec4/v2.0
               - name: TEMPORAL_AUTH_CLIENT_ID
                 value: aaa9a694-3d1e-40d7-9f9e-8db46c54fbdd
-              - name: TEMPORAL_AUTH_CLIENT_SECRET
-                valueFrom:
-                  secretKeyRef:
-                    name: temporal-ui-client-secret
-                    key: client-secret
+              - name: TEMPORAL_AUTH_CLIENT_ASSERTION_FILE
+                value: /entra-identity/token
               - name: TEMPORAL_AUTH_CALLBACK_URL
                 value: https://temporal.local.lab/auth/sso/callback
               # The last scope makes the access token one Temporal accepts, carrying the user's roles.
