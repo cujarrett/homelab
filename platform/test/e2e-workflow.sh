@@ -66,12 +66,6 @@ for check in "temporal-namespace-controller:temporal-namespace-controller:app=te
     record preflight "$label running" FAIL "no Running pods matching $selector in $ns"
   fi
 done
-SP=$(kubectl get environmentconfig aws-platform-config -o jsonpath='{.data.temporalEntraSpObjectId}' 2>/dev/null)
-if [[ -n "$SP" && "$SP" != 00000000-* ]]; then
-  record preflight "Temporal Entra IDs configured" PASS ""
-else
-  record preflight "Temporal Entra IDs configured" FAIL "temporalEntraSpObjectId missing from aws-platform-config"
-fi
 if kubectl get namespace "$NS" >/dev/null 2>&1; then
   record preflight "namespace free" FAIL "$NS already exists - previous run not cleaned up?"
   report; exit 1
@@ -98,12 +92,12 @@ fi
 # ---------------------------------------------------------------------------
 echo "== Phase 2: contract checks"
 check contract "Temporal namespace exists in Temporal" in_temporal
-if wait_until 180 ready approles.applications.azuread.m.upbound.io "$NS-$WF-temporal-writer"; then
+if wait_until 180 ready entraapproles.entra.local.lab "$WF"; then
   record contract "Entra app role Ready" PASS ""
 else
   record contract "Entra app role Ready" FAIL "timeout 180s"
 fi
-if wait_until 180 ready roleassignments.app.azuread.m.upbound.io "$NS-$API-temporal-grant"; then
+if wait_until 180 ready entragrants.entra.local.lab "$API-$WF"; then
   record contract "Entra role granted to the Api" PASS ""
 else
   record contract "Entra role granted to the Api" FAIL "timeout 180s"
@@ -129,9 +123,9 @@ else
   record teardown "XRs deleted" FAIL "timeout 300s"
 fi
 if wait_until 180 not_in_temporal; then record teardown "Temporal namespace gone" PASS ""; else record teardown "Temporal namespace gone" FAIL "still in Temporal after 180s"; fi
-# The provider deletes each object in Entra before it releases the finalizer, so gone here means gone there.
-if wait_until 180 gone approles.applications.azuread.m.upbound.io "$NS-$WF-temporal-writer"; then record teardown "Entra app role gone" PASS ""; else record teardown "Entra app role gone" FAIL "timeout 180s"; fi
-if wait_until 180 gone roleassignments.app.azuread.m.upbound.io "$NS-$API-temporal-grant"; then record teardown "Entra role grant gone" PASS ""; else record teardown "Entra role grant gone" FAIL "timeout 180s"; fi
+# entra-controller deletes each object in Entra before it releases the finalizer, so gone here means gone there.
+if wait_until 180 gone entraapproles.entra.local.lab "$WF"; then record teardown "Entra app role gone" PASS ""; else record teardown "Entra app role gone" FAIL "timeout 180s"; fi
+if wait_until 180 gone entragrants.entra.local.lab "$API-$WF"; then record teardown "Entra role grant gone" PASS ""; else record teardown "Entra role grant gone" FAIL "timeout 180s"; fi
 kubectl delete namespace "$NS" >/dev/null 2>&1
 if wait_until 300 gone namespace "$NS"; then record teardown "namespace terminated" PASS ""; else record teardown "namespace terminated" FAIL "stuck terminating"; fi
 

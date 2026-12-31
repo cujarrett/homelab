@@ -51,7 +51,7 @@ flowchart LR
 |---|---|
 | 1 and 2 | The caller's `consumes` |
 | 3 and 4 | The callee's `provides` |
-| 5 | App code. The mesh never reads the Entra token. The app validates it and decides what `roles` or `scp` permits |
+| 5 | App code. The mesh never reads the Entra token. The app validates it and decides what `roles` permits |
 
 A field that already names a dependency declares it, so there are no double asks. A `Spa` `apiProxies` entry, or an `Api` binding a cache, needs nothing more.
 

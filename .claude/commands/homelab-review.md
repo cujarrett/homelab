@@ -47,7 +47,7 @@ Delete a line when the thing it covers leaves the code.
 - Two Longhorn copies on one drive: every worker shares node 1's drive until node 2 arrives.
 - Ready stays hard-coded on Topic, Subscription, FederatedGraph and the held Api Deployment: kept small on purpose.
 - Public-cloud Sql and Cache: the owner keeps the public cloud flavors. Their IAM scope is still fair game.
-- Spa userAuth and entraApp: unused, kept as a proof of concept for Launchpad.
+- entraApp: unused, kept as a proof of concept for Launchpad.
 - Renovate chart bumps automerge unreviewed: the 7-day wait is the defence.
 - Stuck-state alerts wait 15m: the longest normal sync is 5 minutes, and the longest XR start is 3 minutes.
 - A graph router admits any meshed caller that declares it: both graphs already serve the same data on a `local.lab` host.

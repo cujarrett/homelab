@@ -70,7 +70,7 @@ Without it, the app is created once and can never be changed.
 
 ## entra-controller
 
-[entra-controller](../entra-controller/) manages the Entra apps of Launchpad sandboxes. It signs in as its own app registration, made by hand like `crossplane-entra`. It trades its pod's SPIFFE identity for a token, so it has no client secret.
+[entra-controller](../entra-controller/) manages the Entra apps of workloads. It signs in as its own app registration, made by hand like `crossplane-entra`. It trades its pod's SPIFFE identity for a token, so it has no client secret.
 
 1. Create the app and its service principal with step 1, under the name `entra-controller`.
 2. Grant the same Graph permission with step 2.
@@ -86,7 +86,26 @@ Without it, the app is created once and can never be changed.
    ```
 
 4. Put the client ID and the service principal's object ID in [deployment.yaml](../entra-controller/deployment.yaml).
-5. Add the service principal's object ID to both `owners` lists in [Temporal's entra.yaml](../temporal/entra.yaml). Entra lets only an owner add a role to that app or grant it.
+5. Make the service principal an owner of the `platform-temporal` app and of its service principal. Entra lets only an owner add a role to that app or grant it.
+
+## Temporal's apps
+
+`entra-controller` makes only the apps of workloads, so Temporal's two are made by hand. This list is what a rebuild needs. Their IDs are in the files that use them.
+
+**`platform-temporal`**, which people and workers sign in to:
+
+- **Application ID URI:** `api://<tenant-id>/platform-temporal`, with version 2 access tokens. Temporal checks both.
+- **Redirect URI:** the `TEMPORAL_AUTH_CALLBACK_URL` in [temporal.yaml](../argocd/temporal.yaml).
+- **Scope:** `Temporal.Use`, also listed under the app's own API permissions, because the UI asks for `.default`.
+- **Assignment required:** yes, so only people and apps with a role get a token.
+- **Role:** `Temporal.temporal-system.admin`, for applications and users. Matt and `platform-temporal-namespace-controller` hold it.
+- **Trusted pod:** `spiffe://homelab.local/ns/temporal/sa/temporal-web`, the Temporal UI.
+
+**`platform-temporal-namespace-controller`**, which that controller signs in as:
+
+- **Trusted pod:** `spiffe://homelab.local/ns/temporal-namespace-controller/sa/temporal-namespace-controller`
+
+Trust each pod with step 3 of [entra-controller](#entra-controller).
 
 ## What is NOT managed here
 

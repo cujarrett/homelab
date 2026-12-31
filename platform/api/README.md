@@ -12,7 +12,7 @@ Runs an API server, such as Go, Node or GraphQL. It binds to data resources and 
 | Cache | `cache.enabled` is true | Created and deleted with this Api. |
 | Service targets | always | One for requests that succeed and one for response time. The Workload dashboard shows both. |
 | Connection policy | always | Lets through only declared traffic. See [Platform Connections](../docs/connections.md). |
-| Entra identity | an interface sets `auth: workload` or `auth: user`, this API consumes another app, or it sets a `private-cloud` `workflowSpaceRef` | An Entra identity for this Api. See [App Configuration](../docs/app-configuration.md). |
+| Entra identity | an interface sets `auth: workload`, this API consumes another app, or it sets a `private-cloud` `workflowSpaceRef` | An Entra identity for this Api. See [App Configuration](../docs/app-configuration.md). |
 
 The connection policy works like this.
 
@@ -53,7 +53,7 @@ The connection policy works like this.
 | `slo.availability` | no | `99.9` | Percent of requests that must succeed over 28 days. Health checks count, so downtime with no visitors still shows. |
 | `slo.latencyMs` | no | `250` | 95% of requests must finish within this many milliseconds, over 28 days. One of `25`, `50`, `100`, `250`, `500`, `1000`, `2500`. |
 | `provides` | no | - | Interfaces this API exposes and who may call each. Without it, no call gets in. Each entry needs `name`, `auth` and `allowedCallers`. Each caller needs `namespace` and `app`. |
-| `provides[].auth` | yes | - | What a caller must prove. `mesh`: workload identity alone, no token. `workload`: an Entra app role in the `roles` claim. `user`: a delegated scope in `scp`, as on-behalf-of produces. |
+| `provides[].auth` | yes | - | What a caller must prove. `mesh`: workload identity alone, no token. `workload`: an Entra app role in the `roles` claim. |
 | `consumes` | no | - | Every destination this API calls, including its own namespace. Its own `Cache` is allowed automatically. Each entry sets exactly one of `host` (off-platform DNS name), `address` (bare IPv4, such as a LAN device), `app` plus `namespace` (on-platform), or `entraApp` (an outside registration, with `appIdUri`, `role` and `host`). `port` and `protocol` apply to `host` and `address`. A private `address` or an in-cluster service `host` needs the platform team to allow it first. A `host` that resolves to a private address reaches nothing. |
 
 ## Example
@@ -168,16 +168,16 @@ The [`workload-identity-sidecar`](https://github.com/cujarrett/workload-identity
 | `AWS_PROFILE_<KIND>_<REF>` | One per binding, uppercased with `-` becoming `_`. Cache uses `AWS_PROFILE_CACHE`. |
 | `managedSecretRefs` | No profile. The sidecar writes the value to `/secrets/<ref-name>/<key>`. |
 
-**Entra**, when an interface sets `auth: workload` or `auth: user`, this Api consumes another app, or it sets a `private-cloud` `workflowSpaceRef`:
+**Entra**, when an interface sets `auth: workload`, this Api consumes another app, or it sets a `private-cloud` `workflowSpaceRef`:
 
 | Item | Detail |
 |---|---|
 | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_FEDERATED_TOKEN_FILE=/entra-identity/token` | The Azure SDK's `WorkloadIdentityCredential` reads these and exchanges on demand, as on AKS. The sidecar keeps the token file fresh. |
 | Egress | `login.microsoftonline.com` opens automatically. Never list it in `consumes`. |
-| Audience | `api://<tenant-id>/platform-<namespace>-<name>`, so callers need no client ID lookup. A v2 token still carries `AZURE_CLIENT_ID` as its audience. |
+| Audience | `api://<tenant-id>/platform-<namespace>/<name>`, so callers need no client ID lookup. A v2 token still carries `AZURE_CLIENT_ID` as its audience. |
 | Issuer | `login.microsoftonline.com/<tenant>/v2.0`. |
 
-`auth: workload` creates an app role per interface, assigned to each allowed caller. `auth: user` creates a delegated scope and grant. The app validates the token and the claim. See [App Configuration → Entra](../docs/app-configuration.md#entra).
+`auth: workload` creates an app role per interface, assigned to each allowed caller. The app validates the token and the claim. See [App Configuration → Entra](../docs/app-configuration.md#entra).
 
 Full design: [Platform Workload Identity](../docs/workload-identity.md).
 
