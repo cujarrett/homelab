@@ -8,3 +8,16 @@ spec:
   data:
     - secretKey: password
       remoteRef: {key: /homelab/temporal/postgres-password}
+---
+# The Temporal UI's Entra client secret. The UI can't use a SPIFFE identity, so it needs one.
+# Renew it with scripts/rotate-secret/README.md.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: temporal-ui-client-secret
+  namespace: temporal
+spec:
+  secretStoreRef: {kind: ClusterSecretStore, name: aws-parameter-store}
+  data:
+    - secretKey: client-secret
+      remoteRef: {key: /homelab/temporal/ui-client-secret}

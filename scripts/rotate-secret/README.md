@@ -179,3 +179,12 @@ az ad app credential reset --id "$APP" --display-name crossplane --years 1 --que
   | jq -Rc --arg c "$APP" --arg t "$TENANT" '{clientId: $c, clientSecret: ., tenantId: $t}' \
   | scripts/rotate-secret/rotate-secret.sh /homelab/crossplane-system/azuread-credentials
 ```
+
+## Temporal UI client secret
+
+`--append` keeps the old secret working until the UI restarts. Once you can sign in, delete the old one in the Entra admin center, under `platform-temporal` → Certificates & secrets.
+
+```bash
+az ad app credential reset --id aaa9a694-3d1e-40d7-9f9e-8db46c54fbdd --append --display-name temporal-ui --years 1 --query password -o tsv \
+  | scripts/rotate-secret/rotate-secret.sh /homelab/temporal/ui-client-secret temporal/deployment/temporal-web
+```

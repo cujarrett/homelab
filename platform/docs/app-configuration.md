@@ -70,18 +70,12 @@ spec:
     apiProxies:
       - path: /api/
         app: storefront-api          # on-platform, address derived
-    userAuth:
-      client: storefront-api
-      scopes: [profile]
 ```
 
 | Field or object | What it does |
 |---|---|
 | `publicConfig` | Served as JSON at `/config.json` and fetched on load. One image deploys everywhere. Any browser can read it, so it holds no secrets |
 | `apiProxies` | Each entry names an `app`. The platform derives the address and declares the connection. `platform-reference-integrity` checks the target exists |
-| `userAuth.client` | The one proxied app that completes sign-in and holds the tokens. A Spa with no user auth omits the block |
-| Sign-in client | Its own Entra registration, deleted with the Spa. The backend signs in as it with its SPIFFE identity, so it has no secret |
-| `<spa>-signin` ConfigMap | Holds the tenant, redirect URI and scopes. The backend names it in its own `configFrom` |
 
 ## Entra
 
@@ -93,20 +87,14 @@ The platform creates and owns every Entra object an app uses. None is made by ha
 | Application ID URI | `api://<tenant-id>/platform-<namespace>/<app>`. The tenant refuses a bare `api://<name>` |
 | Credential | A federated identity credential whose subject is the pod's SPIFFE ID |
 | `allowedCallers` | Each entry becomes a role grant |
-| Redirect URIs | Derived from the Spa's `host` |
 
-Every derived value lands in the XR's `status`. That covers client ID, audience, issuer, the Spa's redirect URIs, and the scope for each `consumes` entry. Read it with `kubectl get apis.platform.local.lab orders -n team-b -o yaml`.
-
-One value can be added in spec.
-
-- **`userAuth.extraRedirectUris`:** adds a localhost callback, or a second domain during a migration.
+Every derived value lands in the XR's `status`. That covers client ID, audience, issuer and the scope for each `consumes` entry. Read it with `kubectl get apis.platform.local.lab orders -n team-b -o yaml`.
 
 ## The flows
 
 | Flow | How it works |
 |---|---|
 | Service to service | The caller's Azure SDK trades its SPIFFE token for an Entra access token. See [Platform Workload Identity → Runtime: Entra](./workload-identity.md#runtime-entra). Each `ENTRA_SCOPE_<APP>` ends in `/.default`, which asks for every role the caller holds there. The receiver validates the token |
-| User sign-in | Authorization Code with PKCE, because a browser cannot keep a secret. The `userAuth.client` app does the code exchange, keeps the tokens and sets an httpOnly session cookie. The browser never holds an access token |
 | Browser to its backend | The browser sends only the cookie. The nginx-to-backend hop is a normal meshed call, allowed by the `apiProxies` entry |
 
 No flow needs a secret. Entra accepts a client assertion anywhere it accepts a client secret.
@@ -137,10 +125,6 @@ To shut one off, add it to `platform-egress-denials`. Then remove the host from 
 ## Admission checks
 
 Kyverno refuses what a CEL rule on the XRD cannot check. The policies are in [Security → Guardrails](../../docs/SECURITY.md#guardrails).
-
-## Built but unused
-
-`userAuth` is built, but no app uses it. It has not run against a real sign-in.
 
 ## Not offered
 

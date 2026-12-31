@@ -116,54 +116,10 @@ spec:
                             pattern: "^/[A-Za-z0-9._~/-]*[A-Za-z0-9._~-]$"
                             maxLength: 253
                             description: "Path prefix to prepend on the upstream side. nginx strips path before forwarding, so set this when the backend expects it back (e.g. /api)."
-                    userAuth:
-                      type: object
-                      description: "Sign-in for this SPA. Omit for an app with no user login. Tokens never reach the browser: the backend completes the code exchange and the browser holds a session cookie."
-                      required: [client]
-                      properties:
-                        client:
-                          type: string
-                          pattern: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
-                          maxLength: 63
-                          description: "metadata.name of the Api that completes sign-in and holds the tokens. Must be one this SPA proxies to. Exactly one, because only one backend owns the session."
-                        scopes:
-                          type: array
-                          maxItems: 20
-                          description: "Scopes the signed-in user needs, named as interfaces on the apps being called."
-                          items:
-                            type: string
-                            pattern: "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
-                            maxLength: 255
-                        extraRedirectUris:
-                          type: array
-                          maxItems: 10
-                          description: "Redirect URIs beyond the one derived from host. For a localhost callback during local development, or a second domain during a migration."
-                          items:
-                            type: string
-                            pattern: "^https?://[A-Za-z0-9._~:/-]+$"
-                            maxLength: 2048
                   required:
                     - image
                     - host
               required:
                 - parameters
-            status:
-              type: object
-              description: "What the platform derived. Spec is what you asked for, this is what you got."
-              properties:
-                entra:
-                  type: object
-                  properties:
-                    clientId:
-                      type: string
-                      description: "Application (client) ID of the sign-in client registration."
-                    issuer:
-                      type: string
-                      description: "Token issuer for this tenant."
-                    redirectUris:
-                      type: array
-                      description: "Derived from host, plus anything in userAuth.extraRedirectUris."
-                      items:
-                        type: string
           required:
             - spec
