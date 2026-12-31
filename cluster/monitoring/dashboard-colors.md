@@ -1,5 +1,7 @@
 # Dashboard Colors
 
+For Grafana dashboards and kiosk pages only. Apps, the website and diagrams follow [App Colors](../../docs/app-colors.md).
+
 Lime, amber and red mean health. Attack panels also use red. They are this palette's green, yellow and red. That way a wall of dashboards reads from across the room.
 
 ## The rule
@@ -19,7 +21,7 @@ Lime is for a pass or fail, such as up, ready or in sync. A healthy bar wears it
 
 ## The palette
 
-Loud, flat color on near black, to match [mattjarrett.dev](https://mattjarrett.dev) and [Launchpad](https://launchpad.mattjarrett.dev). The health family never overlaps the others.
+Loud, flat color on navy (Grafana's Sapphire dusk theme), to match [mattjarrett.dev](https://mattjarrett.dev) and [Launchpad](https://launchpad.mattjarrett.dev). The health family never overlaps the others.
 
 Every dashboard and kiosk page uses these exact values.
 
@@ -43,26 +45,6 @@ One exception: the Homelab machine and cluster charts may use any color.
 - **Cluster lines:** fleet-hub is blue and prod-a is magenta, with a red limit line at 90%.
 
 Avoid `palette-classic`, because it hands out greens, yellows and reds. Show a top-N list as a table with one row and one small trend line each, because many lines on one chart can't be told apart. A status series (2xx/3xx/4xx/5xx) can use lime, amber and red.
-
-## Website
-
-[mattjarrett.dev](https://mattjarrett.dev) uses loud, flat colors. No pastels.
-The health rule above is for dashboards. The site can use any bold color, including green, yellow, orange and red.
-
-| Color | Hex |
-|---|---|
-| Lime | `#c8ff2e` |
-| Cyan | `#19e0e6` |
-| Blue | `#4a82ff` |
-| Violet | `#7b2fff` |
-| Magenta | `#ff2ec4` |
-| Red | `#ff3b4a` |
-| Orange | `#ff9d0a` |
-| Yellow | `#ffd500` |
-
-- **Backgrounds:** near black `#0c0d0f` panels on a `#262c36` page.
-- **Posts:** each has its own title color and second chart color, set in `posts.ts`.
-- **Live cluster charts:** the home page section is a small dashboard, so green `#1fdb5c`, yellow `#ffd500` and red `#ff3b4a` mean health there.
 
 ## What counts as health
 

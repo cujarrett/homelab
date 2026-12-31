@@ -80,6 +80,7 @@ Nodes, IPs and SSH are in [Cluster → Hardware](./docs/cluster.md#hardware). Im
 | Add, move or debug a workload, namespace or controller | [Cluster → Stack](./docs/cluster.md#stack) and [Cluster → Namespaces](./docs/cluster.md#namespaces) |
 | Add or change a hostname, a DNS record or a route | [Cluster → Hostnames](./docs/cluster.md#hostnames) |
 | Edit a Grafana dashboard, a Prometheus or Loki setting, or a Traefik metric query | [Cluster → Monitoring](./docs/cluster.md#monitoring) and [Dashboard Colors](./cluster/monitoring/dashboard-colors.md) |
+| Color an app, a web page or a diagram | [App Colors](./docs/app-colors.md) |
 | Schedule anything that can cause an outage | [Cluster → Maintenance window](./docs/cluster.md#maintenance-window) |
 | Resize a StatefulSet PVC | [Cluster → Resizing a StatefulSet PVC](./docs/cluster.md#resizing-a-statefulset-pvc) |
 | Add an ArgoCD Application or a Helm chart source | [Cluster → AppProjects](./docs/cluster.md#appprojects) |
