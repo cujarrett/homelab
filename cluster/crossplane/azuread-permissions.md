@@ -90,39 +90,22 @@ Without it, the app is created once and can never be changed.
 
 ## Temporal's apps
 
-Temporal needs two Entra apps. Both are made by hand, once. `entra-controller` makes only the apps of workloads.
+`entra-controller` makes only the apps of workloads, so Temporal's two are made by hand. This list is what a rebuild needs. Their IDs are in the files that use them.
 
-| App | What it is for |
-|---|---|
-| `platform-temporal` | Signing in to Temporal. People use it to open the Temporal UI. Workers ask Entra for a token to it, and Temporal checks that token |
-| `platform-temporal-namespace-controller` | The controller's own identity. It signs in with it to create and delete Temporal namespaces |
+**`platform-temporal`**, which people and workers sign in to:
 
-A role on `platform-temporal` decides which Temporal namespace a worker can use. `entra-controller` adds one role for each WorkflowSpace, such as `Temporal.launchpad.write`.
+- **Application ID URI:** `api://<tenant-id>/platform-temporal`, with version 2 access tokens. Temporal checks both.
+- **Redirect URI:** the `TEMPORAL_AUTH_CALLBACK_URL` in [temporal.yaml](../argocd/temporal.yaml).
+- **Scope:** `Temporal.Use`, also listed under the app's own API permissions, because the UI asks for `.default`.
+- **Assignment required:** yes, so only people and apps with a role get a token.
+- **Role:** `Temporal.temporal-system.admin`, for applications and users. Matt and `platform-temporal-namespace-controller` hold it.
+- **Trusted pod:** `spiffe://homelab.local/ns/temporal/sa/temporal-web`, the Temporal UI.
 
-### platform-temporal
+**`platform-temporal-namespace-controller`**, which that controller signs in as:
 
-| Setting | Value |
-|---|---|
-| Client ID | `aaa9a694-3d1e-40d7-9f9e-8db46c54fbdd` |
-| Object IDs | App `d2e3b1a2-0e41-4b0f-b9d7-b5fcd8aeabea`, service principal `8e72d411-99ad-44d9-9d96-306c6ba1a7f3`. Both are in the `--shared-role` flag of [deployment.yaml](../entra-controller/deployment.yaml) |
-| Application ID URI | `api://<tenant-id>/platform-temporal`, the audience Temporal checks |
-| Access token version | 2, the issuer Temporal checks |
-| Redirect URI | `https://temporal.local.lab/auth/sso/callback` |
-| Scope | `Temporal.Use`. The app also lists it under its own API permissions, because the UI asks for `.default` |
-| Assignment required | Yes, so only people and apps with a role get a token |
-| Role | `Temporal.temporal-system.admin`, for applications and users. Temporal treats it as admin of every namespace |
-| Role holders | Matt, and `platform-temporal-namespace-controller` |
-| Owners | The `entra-controller` service principal, on the app and on its service principal. `crossplane-entra` owns both too, until the provider is uninstalled |
-| Federated credential | For the Temporal UI. The same command as `entra-controller`, with the name `temporal-web` and the subject `spiffe://homelab.local/ns/temporal/sa/temporal-web` |
+- **Trusted pod:** `spiffe://homelab.local/ns/temporal-namespace-controller/sa/temporal-namespace-controller`
 
-### platform-temporal-namespace-controller
-
-It has no secret. It trades its pod's SPIFFE identity for a token.
-
-| Setting | Value |
-|---|---|
-| Client ID | `3b4815e2-c1d2-4f4e-af2d-2b6c0f09015b` |
-| Federated credential | The same command as `entra-controller`, with the subject `spiffe://homelab.local/ns/temporal-namespace-controller/sa/temporal-namespace-controller` |
+Trust each pod with step 3 of [entra-controller](#entra-controller).
 
 ## What is NOT managed here
 
