@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":dependencyDashboard"],
+  "extends": ["config:recommended", ":dependencyDashboard", "helpers:pinGitHubActionDigestsToSemver"],
   "assignees": ["cujarrett"],
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,
@@ -51,9 +51,12 @@
       "labels": ["automerge"]
     },
     {
-      "description": "Never pin homelab workflows. Images must be built by build-image.yml@main, or the cluster won't run them.",
+      "description": [
+        "Never pin our own workflows. Images must be built by build-image.yml@main, or the cluster won't run them.",
+        "A pinned homelab-workspaces workflow would open a PR in every app repo after each deploy."
+      ],
       "matchManagers": ["github-actions"],
-      "matchPackageNames": ["cujarrett/homelab"],
+      "matchPackageNames": ["cujarrett/homelab", "cujarrett/homelab-workspaces"],
       "enabled": false
     },
     {
@@ -68,6 +71,19 @@
       "groupName": "github actions",
       "automerge": false,
       "labels": []
+    },
+    {
+      "description": [
+        "GitHub's own actions merge by themselves after 7 days, so pinning them adds no work.",
+        "homelab signs every image, and homelab-workspaces holds the key that writes every workspace. A person still reads those."
+      ],
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["actions/**"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchRepositories": ["!cujarrett/homelab", "!cujarrett/homelab-workspaces"],
+      "groupName": "github's own actions",
+      "automerge": true,
+      "labels": ["automerge"]
     },
     {
       "description": "A version tag that moves to a new commit is how a hijacked action spreads.",
