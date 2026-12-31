@@ -156,7 +156,8 @@ Workspaces are below. Capitalised names such as Spa and Api are platform XR type
 | `kentjarrett-com` | WordPress (Wordpress) | `kentjarrett.com`. 10Gi wp-content, 2Gi MariaDB |
 | `mattjarrett-dev` | Angular SPA (Spa) | `mattjarrett.dev` |
 | `jerks` | Angular SPA (Spa) | `jerks.mattjarrett.dev` |
-| `homelab-stats` | Api, ManagedSecret | Live homelab numbers for `mattjarrett.dev` and `jerks.mattjarrett.dev`. Each site's nginx proxies `/api/stats/` here |
+| `roundtrip` | Static page (Spa) | `roundtrip.mattjarrett.dev` |
+| `homelab-stats` | Api, ManagedSecret | Live homelab numbers for `mattjarrett.dev`, `jerks.mattjarrett.dev` and `roundtrip.mattjarrett.dev`. Each site's nginx proxies `/api/stats/` here |
 | `blog` | HTTPRoute | Redirects `blog.mattjarrett.dev` to `mattjarrett.dev` |
 | `my-vinyl` | Spa, Api, Cache, ManagedSecret | `myvinyl.mattjarrett.dev` |
 | `js-pollock` | Spa | `jspollock.mattjarrett.dev` |
@@ -210,6 +211,7 @@ All of these route through Cloudflare Tunnel. Add one with the `/add-cloudflare-
 | `kentjarrett.com` | WordPress |
 | `mattjarrett.dev` | Static site |
 | `jerks.mattjarrett.dev` | Live map of scanner requests, with `/api/stats/` proxied to `homelab-stats` |
+| `roundtrip.mattjarrett.dev` | Animated trip along one request's path, with `/api/stats/` proxied to `homelab-stats` |
 | `blog.mattjarrett.dev` | Redirect to the blog section of `mattjarrett.dev` |
 | `myvinyl.mattjarrett.dev` | my-vinyl SPA |
 | `jspollock.mattjarrett.dev` | js-pollock SPA |
