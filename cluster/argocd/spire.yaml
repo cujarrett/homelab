@@ -72,6 +72,15 @@ spec:
                     podSelector:
                       matchLabels:
                         app: temporal-namespace-controller
+                  # The Temporal UI signs in to Entra with its SVID, so it needs no client secret.
+                  temporal-web:
+                    spiffeIDTemplate: spiffe://{{ .TrustDomain }}/ns/{{ .PodMeta.Namespace }}/sa/{{ .PodSpec.ServiceAccountName }}
+                    namespaceSelector:
+                      matchLabels:
+                        kubernetes.io/metadata.name: temporal
+                    podSelector:
+                      matchLabels:
+                        app.kubernetes.io/component: web
                   # entra-controller trades its SVID for a Microsoft Graph token.
                   # Pinned the same way, because this ID can change every Entra app the controller owns.
                   entra-controller:
