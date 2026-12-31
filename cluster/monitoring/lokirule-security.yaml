@@ -98,15 +98,16 @@ data:
                 A host nobody can explain may be an attacker calling out.
                 For a WordPress site, run /security-log-review.
           # Only the admin kubeconfig opens a shell or port into a pod in normal use.
+          # Its calls arrive through node 1, the Tailscale router. From any other address the kubeconfig is likely stolen.
           # proxy: a call to nodes/proxy reaches the kubelet, which can run a command in any pod.
           - alert: UnexpectedPodShell
             expr: |
-              sum by (user, action, target_namespace, target_pod) (
+              sum by (user, ip, action, target_namespace, target_pod) (
                 count_over_time(
                   {log_type="audit"}
-                  | json user="user.username", code="responseStatus.code", action="objectRef.subresource", target_namespace="objectRef.namespace", target_pod="objectRef.name"
+                  | json user="user.username", code="responseStatus.code", action="objectRef.subresource", target_namespace="objectRef.namespace", target_pod="objectRef.name", ip="sourceIPs[0]"
                   | action=~"exec|attach|portforward|ephemeralcontainers|proxy"
-                  | user!="admin"
+                  | user!="admin" or ip!="192.168.10.100"
                   | code < 300
                   [10m]
                 )
@@ -115,9 +116,9 @@ data:
               audience: cluster
               severity: critical
             annotations:
-              summary: "{{ $labels.user }} used {{ $labels.action }} on {{ $labels.target_pod }} ({{ $labels.target_namespace }})"
+              summary: "{{ $labels.user }} at {{ $labels.ip }} used {{ $labels.action }} on {{ $labels.target_pod }} ({{ $labels.target_namespace }})"
               description: >-
-                An account other than admin opened a shell or port into a pod.
+                An account other than admin, or admin from an address other than node 1, opened a shell or port into a pod.
                 If nobody you know did it, follow
                 https://github.com/cujarrett/homelab/blob/main/docs/runbooks/kill-switches.md#a-pod-is-compromised
           # Tetragon exports only programs that a web server, database or sandbox API started (cluster/argocd/tetragon.yaml).
