@@ -984,6 +984,76 @@ data:
           ],
           "type": "table",
           "description": "A certificate renews on its own before it expires. If Renews In passes and nothing happens, State turns to Not ready."
+        },
+        {
+          "id": 12,
+          "type": "table",
+          "title": "Crossplane errors in the last 24 hours",
+          "description": "Times Crossplane tried to update a resource and failed, by resource type. It retries on its own, so a few after an upgrade are normal. Kubernetes keeps the messages for an hour: kubectl get events -A --field-selector type=Warning",
+          "gridPos": {
+            "h": 12,
+            "w": 24,
+            "x": 0,
+            "y": 22
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "left"
+              },
+              "noValue": "No Crossplane errors"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Errors"
+                },
+                "properties": [
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "enablePagination": true
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sort_desc(sum by (type) (label_replace(round(increase(controller_runtime_reconcile_errors_total{job=\"crossplane-metrics\"}[24h])), \"type\", \"$1\", \"controller\", \"[^/]+/([^.]+).*\")) > 0)",
+              "legendFormat": "",
+              "format": "table",
+              "instant": true
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "type": 0,
+                  "Value": 1
+                },
+                "renameByName": {
+                  "type": "Resource type",
+                  "Value": "Errors"
+                }
+              }
+            }
+          ]
         }
       ]
     }
