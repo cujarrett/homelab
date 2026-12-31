@@ -17,6 +17,7 @@ result is in `local-only/gameday.md`.
 | `tunnel-token` | [Pasted from a vendor page](../../scripts/rotate-secret/README.md#pasted-from-a-vendor-page) | The Cloudflare tunnel | `cloudflared` restarts on the new token, and public sites answer |
 | `site-restore` | [Back up, then restore a site](../../platform/wordpress/README.md#back-up-a-site) | A spare namespace, never a live site | Pages, images and the admin login work |
 | `cluster-restore` | [Check a backup](../../docs/runbooks/cluster-restore.md#check-a-backup) | Never the live cluster | A restored etcd holds the namespaces and Secrets |
+| `attack` | An AI attack tool such as ARTEX, run from an agent sandbox | The public hostnames | Every block held, and anything that got through reached Discord |
 
 ## Rules
 
