@@ -51,6 +51,26 @@ spec:
               Check `k rollout status deploy/{{ $labels.deployment }} -n {{ $labels.namespace }}`
               and `k get pods -n {{ $labels.namespace }}` for the pod that failed its probe.
 
+        # A refused pod never exists, so alerts that watch pods can't see it.
+        # 2m: a new app's service account can arrive a few seconds after its Deployment.
+        - alert: WorkloadPodsRefused
+          expr: |
+            max by (namespace, deployment) (
+              kube_deployment_status_condition{condition="ReplicaFailure",status="true"} == 1
+            )
+          for: 2m
+          labels:
+            audience: cluster
+            severity: warning
+          annotations:
+            dashboard_url: "https://grafana.local.lab/d/sdlc-delivery/sdlc"
+            summary: "The cluster is refusing new pods for {{ $labels.namespace }}/{{ $labels.deployment }}"
+            description: >-
+              Run `k get events -n {{ $labels.namespace }} --field-selector reason=FailedCreate` for the reason.
+              If it names image-provenance, the image has no signed build record.
+              Open the image repo's Actions tab and re-run the failed attest job.
+              If that job passed, check that the pinned digest is the one it signed.
+
         - alert: ArgoCDAppDegraded
           expr: argocd_app_info{health_status="Degraded"} == 1
           for: 15m
