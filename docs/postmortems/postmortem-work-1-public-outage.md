@@ -41,7 +41,7 @@ On 2026-11-13 `work-1` stopped responding and every public site went down with i
 - [x] `NodeDown` (critical) fires after 3 minutes of a node's exporter not answering.
 - [x] `work-2` took `work-1`'s address with `ip addr add`, so the tunnel reached Traefik there. Public sites recovered.
 - [x] 12:23 UTC: `work-1` power-cycled. 12:30: address removed from `work-2`, and `work-1` was Ready four seconds after.
-- [x] The [journald DaemonSet](../../cluster/node-sysctls/journald.yaml) keeps each node's journal on disk. Raspberry Pi OS keeps it in memory by default, so `work-1`'s log from before the crash was lost and the cause is unknown.
+- [x] The [journald DaemonSet](https://github.com/cujarrett/homelab/blob/9099327/cluster/node-sysctls/journald.yaml) keeps each node's journal on disk. Raspberry Pi OS keeps it in memory by default, so `work-1`'s log from before the crash was lost and the cause is unknown.
 - [x] Every tunnel rule points at the in-cluster Traefik Service, so any healthy node serves public traffic. [The tunnel hostname skill](../../.claude/commands/add-cloudflare-tunnel-hostname.md) matches.
 - [x] Each alert sends its own Discord message, so one alert clearing never re-sends the others. Set in [alertmanagerconfig-discord.yaml](../../cluster/monitoring/alertmanagerconfig-discord.yaml).
 - [x] homelab-stats clamps node CPU to 0 to 100, and counts a power outage only after two samples in a row with under 3 nodes up.

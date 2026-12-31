@@ -79,7 +79,7 @@ spec:
 
 ## Entra
 
-The platform creates and owns every Entra object an app uses. None is made by hand.
+The platform creates and owns every Entra object that belongs to an app. The platform's own Entra apps are [made by hand](../../cluster/entra-controller/README.md).
 
 | Object | How the platform sets it |
 |---|---|

@@ -1,13 +1,13 @@
 # Platform
 
-Declare what your app needs in an XR file. The platform builds it, connects it and hands credentials to the pod. Apps hold no keys and file no tickets.
+Declare what your app needs in an XR file. The platform builds it, connects it and hands credentials to the pod. Apps file no tickets.
 
 ## Philosophy
 
 - **Declare resources, not steps.** The platform handles roles, startup order, mounts and credential rotation.
 - **Credentials arrive as files.** `/bindings/sql/host` reads the same on every backend, so a backend switch never changes the app. This follows [servicebinding.io](https://servicebinding.io).
 - **Data outlives apps.** Create `Sql`, `NoSql` and `ObjectStorage` once, then reference them by name.
-- **No app holds a static identity credential.** Every AWS and Entra identity comes from the pod's short-lived identity token (SVID). A third-party API key is a value, so it arrives as a file.
+- **The platform issues no static identity credential.** Every AWS and Entra identity it creates comes from the pod's short-lived identity token (SVID). A third-party API key is a value, so it arrives as a file.
 - **Every image we build says how it was built.** The cluster blocks any of our images without a signed SLSA Build Level 3 record. See [Image Provenance](./docs/image-provenance.md).
 - **Nothing is reachable until declared.** Sharing a cluster or a namespace grants nothing.
 - **Apps never see Istio.** No Istio kinds, SPIFFE strings or Envoy appear in a workspace file.

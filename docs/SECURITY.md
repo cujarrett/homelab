@@ -46,7 +46,7 @@ Kyverno is a policy engine. It checks each object before the cluster accepts it 
 | Area | How | More |
 |---|---|---|
 | Secrets | Cluster credentials come from AWS Parameter Store. None are committed | [External Secrets](./external-secrets.md) |
-| Workload identity | Pods trade a SPIFFE ID for short-lived AWS and Entra credentials. No cloud keys are stored | [Platform Workload Identity](../platform/docs/workload-identity.md) |
+| Workload identity | Pods trade a SPIFFE ID for short-lived AWS and Entra credentials | [Platform Workload Identity](../platform/docs/workload-identity.md) |
 | Encryption | Public TLS, the mesh and SSH use a post-quantum key exchange. Traefik and Garage certificates use P-384 keys. A dashboard lists the outside services still on a classical key exchange | [Post-Quantum](./post-quantum.md) |
 | Dependencies | Renovate merges updates after a 7-day wait. An exploited or critical CVE on a public image can skip it. An alert fires when a repo stays on an old base image | [Dependency updates](#dependency-updates) |
 | Nodes | unattended-upgrades installs Debian updates on node 1 daily. [proxmox-updates](../proxmox/proxmox-updates) installs Proxmox updates after 7 days, or the same day when a Proxmox security advisory names the fix. It restarts VMs or node 1 when an update needs it, in the [maintenance window](./cluster.md#maintenance-window). Discord hears when either job stops or a reboot is overdue. Talos and Kubernetes updates need a person to merge. Discord hears about a Talos or Kubernetes update when its 7-day wait ends and its PR opens. Talos VMs patch through [Talos upgrades](./runbooks/upgrades.md) | [node-updates-metrics](../proxmox/node-updates-metrics) |

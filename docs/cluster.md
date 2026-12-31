@@ -50,7 +50,7 @@ Scheduled work that can cause an outage runs from 3am to 6am Central, every nigh
 | Storage | Longhorn | StorageClasses listed below |
 | DNS | AdGuard Home | Two copies behind the LoadBalancer IP `192.168.10.53` |
 | Public access | Cloudflare Tunnel | Two `cloudflared` replicas. The token is in the Secret `cloudflare-tunnel-token` |
-| Platform | Crossplane | Thirteen XR types. See [Platform → Offerings](../platform/README.md#offerings) |
+| Platform | Crossplane | Thirteen XR types for teams. See [Platform → Offerings](../platform/README.md#offerings) |
 | CNI | Cilium | Pod networking, Services and NetworkPolicy. Replaces kube-proxy, and hands out LAN IPs to LoadBalancer Services |
 | Service mesh | Istio | Sidecars chained onto Cilium, for workload mTLS |
 | Metrics | kube-prometheus-stack | Prometheus, Grafana, Alertmanager. See [Monitoring](#monitoring) |
@@ -310,7 +310,7 @@ Five projects group the Applications. Each limits which source repos its apps ma
 | Project | Allowed source repos | Contents |
 |---|---|---|
 | `platform` | homelab git, `argoproj.github.io/argo-helm`, `charts.crossplane.io/stable` | ArgoCD, Crossplane, compositions, bootstrap |
-| `cluster` | homelab git, `nats-io.github.io/k8s/helm/charts`, `charts.jetstack.io`, `spiffe.github.io/helm-charts-hardened`, `charts.external-secrets.io`, `blob.istio.io/istio-release/charts`, `kyverno.github.io/kyverno`, `stakater.github.io/stakater-charts`, `charts.longhorn.io`, `registry-1.docker.io/apollograph`, `go.temporal.io/helm-charts`, `ghcr.io/akuity/kargo-charts`, `ghcr.io/home-operations/charts`, `ghcr.io/rajsinghtech/charts`, `argoproj.github.io/argo-helm`, `open-cluster-management.io/helm-charts`, `cloudnative-pg.io/charts` | Longhorn, Traefik, cert-manager, AdGuard, Cloudflare, NATS and NACK, SPIRE, Istio, Kyverno, External Secrets, Reloader, Apollo operator, CloudNativePG, Garage, Temporal, temporal-namespace-controller, entra-controller, Kargo, Argo Rollouts, tuppr, the fleet-hub agent, node-sysctls, node-updates, the blog |
+| `cluster` | homelab git, `nats-io.github.io/k8s/helm/charts`, `charts.jetstack.io`, `spiffe.github.io/helm-charts-hardened`, `charts.external-secrets.io`, `blob.istio.io/istio-release/charts`, `kyverno.github.io/kyverno`, `stakater.github.io/stakater-charts`, `charts.longhorn.io`, `registry-1.docker.io/apollograph`, `go.temporal.io/helm-charts`, `ghcr.io/akuity/kargo-charts`, `ghcr.io/home-operations/charts`, `ghcr.io/rajsinghtech/charts`, `argoproj.github.io/argo-helm`, `open-cluster-management.io/helm-charts`, `cloudnative-pg.io/charts`, `helm.cilium.io`, `traefik.github.io/charts`, `github.com/kubernetes-sigs/gateway-api` | Cilium, Tetragon, Longhorn, Traefik, cert-manager, AdGuard, Cloudflare, NATS and NACK, SPIRE, Istio, Kyverno, External Secrets, Reloader, Apollo operator, CloudNativePG, Garage, Temporal, temporal-namespace-controller, entra-controller, Kargo, Argo Rollouts, tuppr, the fleet-hub agent, the blog |
 | `observability` | homelab git, `prometheus-community.github.io/helm-charts`, `grafana.github.io/helm-charts`, `aquasecurity.github.io/helm-charts` | kube-prometheus-stack, Loki, Alloy, platform-exporter, Trivy operator, blackbox and json exporters |
 | `workloads` | homelab-workspaces git | Every workspace app, one Application per homelab-workspaces directory |
 | `graph-pr` | homelab git | One environment per open subgraph PR, made by the `graph-pr` ApplicationSet from [pr-chart](../platform/federated-graph/pr-chart/). Deploys only to `graph-pr-*` |

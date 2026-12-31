@@ -1,12 +1,12 @@
 # Platform Workload Identity
 
-A pod proves who it is with a token it cannot forge. It trades that token for short-lived credentials in AWS and Entra. No long-lived secret is stored anywhere. Crossplane builds all of it from the app's own manifest.
+A pod proves who it is with a token it cannot forge. It trades that token for short-lived credentials in AWS and Entra. Crossplane and entra-controller build all of it from the app's own manifest.
 
 [Fortune 100 Internal Developer Platform patterns, learned on a homelab. Nothing novel.](../../docs/nothing-novel.md)
 
 ## The shape of it
 
-Five systems each do one job. None shares a secret with another.
+Each part does one job. None shares a secret with another.
 
 | Part | Its job |
 |---|---|
@@ -15,7 +15,8 @@ Five systems each do one job. None shares a secret with another.
 | SPIRE agent | Asks the node's kubelet whether the pod really runs with the namespace and service account it claims. Only then does it sign. A stolen manifest is not an identity |
 | [OIDC discovery provider](../../docs/spire-oidc-federation.md) | Publishes SPIRE's signing keys at `oidc.mattjarrett.dev`. Both clouds fetch them to check signatures. It takes no input and issues nothing |
 | [`workload-identity-sidecar`](https://github.com/cujarrett/workload-identity-sidecar) | Fetches tokens (SVIDs) over the CSI-mounted Workload API socket. It writes credential files the app reads. The app never sees a token |
-| Crossplane | Builds and keeps everything above that is not a running process |
+| Crossplane | Turns the app's manifest into AWS roles, binding Secrets, the Deployment and the Entra resources that entra-controller reads |
+| [entra-controller](https://github.com/cujarrett/entra-controller) | Creates and corrects each app's registration, roles and grants in Entra |
 
 ## Who verifies what
 
@@ -57,7 +58,7 @@ The pod then starts in this order.
 > **The Entra grant shows red for about 30 seconds.**
 > The role has to copy from the app registration to its service principal. It heals on its own.
 
-Crossplane predicts two values, so nothing waits for them.
+Two values are worked out from names, so nothing waits for them.
 
 - **Role ARN:** `arn:aws:iam::{account}:role/crossplane/crossplane-{ns}-{xr-name}-{suffix}`. Past AWS's 64 character limit it becomes `xp-{sha256sum[:61]}`.
 - **Entra role GUID:** a hash of `{namespace}/{app}/{role}`. Entra expects the same GUID every reconcile. Renaming the role gives a new GUID, because it is a new permission.
@@ -130,7 +131,7 @@ The declaration and the code that reads the credentials are in [Api](../api/READ
 |---|---|
 | Federated credentials | Entra allows 20 per app registration. One per workload is fine. Per-environment variants use them up fast |
 | Key rotation | SPIRE publishes old and new signing keys during overlap. Keep the CA TTL well past any cloud's key cache |
-| Control plane credential | [entra-controller](../../cluster/entra-controller/README.md) signs in to Entra with its own SPIFFE identity, so it has no secret. Its permission is `Application.ReadWrite.OwnedBy`. Crossplane's AWS keys and the External Secrets reader key are static |
+| Control plane credential | [entra-controller](../../cluster/entra-controller/README.md) signs in to Entra with its own SPIFFE identity, so it has no secret. Its permission is `Application.ReadWrite.OwnedBy`. The AWS keys of Crossplane, External Secrets, the orphan scanner and aws-cost-exporter are static |
 | Owners on Entra objects | An Entra app is never owned by its creator automatically. Without an explicit `owners` entry, the controller can create objects it can never update or delete |
 | Token version | Entra mints v1 tokens by default, issued by `sts.windows.net`. An API checking the v2 issuer rejects them all. Set `requestedAccessTokenVersion: 2` at creation |
 
