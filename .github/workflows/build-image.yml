@@ -11,7 +11,7 @@ on:
         type: string
         required: true
       tags:
-        description: Tags to push, one per line, each a full image reference
+        description: Tags to add once the image is signed, one per line, each a full image reference
         type: string
         required: true
       context:
@@ -82,8 +82,8 @@ jobs:
           # The commit label gives every build its own digest.
           # A PR build of unchanged code would otherwise attest the main digest, and Kyverno then reads the PR attestation.
           labels: org.opencontainers.image.revision=${{ github.sha }}
-          tags: ${{ inputs.tags }}
-          push: ${{ !inputs.check-only }}
+          # The image goes up with no tag. The attest job adds the tags once it is signed.
+          outputs: type=image,name=${{ inputs.image }},push-by-digest=true,name-canonical=true,push=${{ !inputs.check-only }}
           provenance: false
           sbom: false
           no-cache: ${{ inputs.fresh }}
@@ -108,15 +108,6 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # With no sbom-path, actions/attest makes SLSA build provenance.
-      # Storage records are off, so workload repos need one less permission.
-      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        with:
-          subject-name: ${{ inputs.image }}
-          subject-digest: ${{ needs.build.outputs.digest }}
-          push-to-registry: true
-          create-storage-record: false
-
       - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ inputs.image }}@${{ needs.build.outputs.digest }}
@@ -124,10 +115,60 @@ jobs:
           output-file: sbom.spdx.json
           upload-artifact: false
 
-      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      # With no sbom-path, actions/attest makes SLSA build provenance.
+      # Storage records are off, so workload repos need one less permission.
+      - name: Sign the build record
+        id: provenance
+        continue-on-error: true
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ inputs.image }}
+          subject-digest: ${{ needs.build.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
+
+      - name: Sign the package list
+        id: sbom
+        continue-on-error: true
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ inputs.image }}
           subject-digest: ${{ needs.build.outputs.digest }}
           sbom-path: sbom.spdx.json
           push-to-registry: true
           create-storage-record: false
+
+      # ghcr.io can answer 404 or 400 for a moment on a good upload.
+      # The action retries only busy and server errors, so each signing gets one more try.
+      - name: Sign the build record again
+        if: steps.provenance.outcome == 'failure'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ inputs.image }}
+          subject-digest: ${{ needs.build.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
+
+      - name: Sign the package list again
+        if: steps.sbom.outcome == 'failure'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ inputs.image }}
+          subject-digest: ${{ needs.build.outputs.digest }}
+          sbom-path: sbom.spdx.json
+          push-to-registry: true
+          create-storage-record: false
+
+      # Kyverno refuses an unsigned image, so a tag must never point at one.
+      # If signing fails, every tag stays on the last signed image.
+      # --prefer-index=false keeps the digest that was signed.
+      - name: Tag the signed image
+        env:
+          IMAGE: ${{ inputs.image }}@${{ needs.build.outputs.digest }}
+          TAGS: ${{ inputs.tags }}
+        run: |
+          args=()
+          while read -r tag; do
+            if [ -n "$tag" ]; then args+=(--tag "$tag"); fi
+          done <<< "$TAGS"
+          docker buildx imagetools create --prefer-index=false "${args[@]}" "$IMAGE"
