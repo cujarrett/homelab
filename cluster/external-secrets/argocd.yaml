@@ -11,6 +11,9 @@ spec:
   target:
     name: argocd-secret
     creationPolicy: Merge
+    # Without a template, this object's Argo CD tracking annotation is copied onto the Secret,
+    # and two apps then claim it.
+    template: {engineVersion: v2}
   data:
     - secretKey: webhook.github.secret
       remoteRef: {key: /homelab/argocd/webhook-github-secret}
@@ -55,6 +58,7 @@ spec:
   target:
     name: argocd-notifications-secret
     creationPolicy: Merge
+    template: {engineVersion: v2}
   data:
     - secretKey: github-appID
       remoteRef: {key: /homelab/argocd/notifications-github-app-id}
