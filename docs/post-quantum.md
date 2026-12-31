@@ -21,6 +21,12 @@ These links negotiate a post-quantum key exchange. Most get it from Go 1.24+ and
 
 TLS 1.2 has no post-quantum key exchange, so Traefik and the mesh require TLS 1.3.
 
+# Outside services
+
+Each outside service picks its own key exchange. GitHub over HTTPS, GHCR, Quay and Microsoft sign-in pick a classical one.
+
+The [Post-Quantum dashboard](https://grafana.local.lab/d/homelab-post-quantum/post-quantum) reads each one's key exchange every two minutes. Its targets are the `post-quantum-outside` Probe in [blackbox-exporter-probe.yaml](../cluster/monitoring/blackbox-exporter-probe.yaml). The Homelab dashboard counts the ones still waiting.
+
 # Plain-text links
 
 These links carry no encryption at all. They stay inside VLAN 10.
@@ -28,20 +34,26 @@ These links carry no encryption at all. They stay inside VLAN 10.
 | Link | Why it is plain text |
 |---|---|
 | Traefik to app pods | Traefik runs outside the mesh and calls apps on their plain-text ports |
-| Pods outside the mesh | flannel carries their traffic between nodes as sent |
+| Pods outside the mesh | Cilium carries their traffic between nodes as sent |
 | NATS | Clients and the three servers talk without TLS |
 
 # Certificates
 
-Every certificate and host key here has a classical signature. A recording can't exploit a signature. It matters only once a quantum computer can forge one during a live connection. Each moves to ML-DSA, the post-quantum signature, when its issuer offers it.
+Every certificate and host key here has a classical signature. A recording can't exploit a signature. It matters only once someone can forge one during a live connection. Each moves to ML-DSA, the post-quantum signature, when its issuer offers it.
+
+[NIST's schedule](https://csrc.nist.gov/projects/crypto-transitions/timelines) ends new P-256 and Ed25519 signatures after 2027. P-384 and RSA-2048 stay acceptable through 2028. So the Traefik and Garage certificates use P-384.
 
 | Where | Certificate or key |
 |---|---|
-| Public sites | ECDSA certificates from Let's Encrypt at Cloudflare's edge, and an ECDSA P-256 Let's Encrypt certificate on Traefik |
-| `*.local.lab` | An ECDSA P-256 CA from cert-manager, valid 10 years, signing an ECDSA P-256 certificate on Traefik |
+| Public sites | ECDSA P-256 certificates from Let's Encrypt at Cloudflare's edge, and an ECDSA P-384 Let's Encrypt certificate on Traefik |
+| Garage's S3 endpoint | An ECDSA P-384 Let's Encrypt certificate |
+| `*.local.lab` | An ECDSA P-256 CA from cert-manager, valid 10 years, signing an ECDSA P-384 certificate on Traefik |
 | SPIRE | An ECDSA P-256 CA, valid 1 year, signing 4-hour workload certificates. An RSA-2048 key signs JWTs for AWS and Entra |
-| Service-account tokens | An ECDSA P-256 key in k3s's `service.key` |
-| Nodes | Ed25519 SSH host keys |
+| Istio mesh | An RSA-2048 CA from istiod, valid 10 years, signing each sidecar's certificate |
+| Kubernetes API | An ECDSA P-256 CA per cluster from Talos, valid 10 years |
+| Talos API | An Ed25519 CA from Talos, valid 10 years |
+| Service-account tokens | An RSA key that Talos generates |
+| Node 1 | An Ed25519 SSH host key, and an Ed25519 login key on the Mac |
 
 # Stored data
 

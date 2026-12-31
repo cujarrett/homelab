@@ -4703,7 +4703,7 @@ data:
             "x": 12,
             "y": 37,
             "w": 3,
-            "h": 4
+            "h": 3
           },
           "datasource": {
             "type": "prometheus",
@@ -4766,9 +4766,9 @@ data:
           "description": "Time since the last good WordPress backup, for the site that has waited longest.",
           "gridPos": {
             "x": 12,
-            "y": 41,
+            "y": 40,
             "w": 3,
-            "h": 3
+            "h": 2
           },
           "datasource": {
             "type": "prometheus",
@@ -4829,6 +4829,79 @@ data:
                 {
                   "title": "Buckets and backups",
                   "url": "/d/homelab-buckets/buckets-and-backups",
+                  "targetBlank": false
+                }
+              ]
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 61,
+          "type": "stat",
+          "title": "Links not yet post-quantum",
+          "description": "Outside services the cluster calls that still pick a key exchange a quantum computer could break. A service with no reading counts too.",
+          "gridPos": {
+            "x": 12,
+            "y": 42,
+            "w": 3,
+            "h": 2
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "count(probe_success{probe_group=\"post-quantum-outside\"}) - (count(probe_tls_key_exchange_info{probe_group=\"post-quantum-outside\",key_exchange=~\".*MLKEM.*\"}) or vector(0))",
+              "legendFormat": "",
+              "instant": true
+            }
+          ],
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "textMode": "value",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "noValue": "No reading",
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "#5b6678"
+                  },
+                  {
+                    "value": 0,
+                    "color": "#8fff00"
+                  },
+                  {
+                    "value": 1,
+                    "color": "#ffb300"
+                  }
+                ]
+              },
+              "links": [
+                {
+                  "title": "Post-Quantum",
+                  "url": "/d/homelab-post-quantum/post-quantum",
                   "targetBlank": false
                 }
               ]

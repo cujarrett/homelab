@@ -85,3 +85,33 @@ spec:
         - https://argocd-webhook.mattjarrett.dev/applicationset/api/webhook
       labels:
         probe_group: argocd-webhook
+---
+# Services the cluster calls. Their owners choose the key exchange.
+# The Post-Quantum dashboard shows which ones still wait.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: post-quantum-outside
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  jobName: blackbox-post-quantum
+  interval: 2m
+  module: tls_connect
+  prober:
+    url: blackbox-exporter.monitoring.svc.cluster.local:9115
+  targets:
+    staticConfig:
+      static:
+        - github.com:443
+        - api.github.com:443
+        - ghcr.io:443
+        - quay.io:443
+        - registry-1.docker.io:443
+        - login.microsoftonline.com:443
+        - graph.microsoft.com:443
+        - sts.us-east-1.amazonaws.com:443
+        - api.cloudflare.com:443
+      labels:
+        probe_group: post-quantum-outside
