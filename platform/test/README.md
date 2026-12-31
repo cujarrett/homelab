@@ -51,7 +51,7 @@ More facts:
 Kubernetes kinds (`Secret`, `Deployment`, `Ingress`) each need a grant in [rbac.yaml](../../cluster/crossplane/rbac.yaml). Provider kinds bring their own grants. `skip()` in [render-check.sh](./render-check.sh) treats any group ending in `upbound.io` as covered, so other providers fail even when granted. Ask the cluster.
 
 ```bash
-kubectl auth can-i create applications.applications.azuread.m.upbound.io \
+kubectl auth can-i create temporalnamespaces.temporal.local.lab \
   --as=system:serviceaccount:crossplane-system:crossplane
 ```
 

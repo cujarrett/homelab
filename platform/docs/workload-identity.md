@@ -130,7 +130,7 @@ The declaration and the code that reads the credentials are in [Api](../api/READ
 |---|---|
 | Federated credentials | Entra allows 20 per app registration. One per workload is fine. Per-environment variants use them up fast |
 | Key rotation | SPIRE publishes old and new signing keys during overlap. Keep the CA TTL well past any cloud's key cache |
-| Control plane credential | Crossplane's own Entra app registration holds a client secret with `Application.ReadWrite.OwnedBy`. It is rotated by hand in Parameter Store. See [crossplane-entra App Registration](../../cluster/crossplane/azuread-permissions.md). Crossplane's AWS keys and the External Secrets reader key are static too |
+| Control plane credential | [entra-controller](../../cluster/entra-controller/README.md) signs in to Entra with its own SPIFFE identity, so it has no secret. Its permission is `Application.ReadWrite.OwnedBy`. Crossplane's AWS keys and the External Secrets reader key are static |
 | Owners on Entra objects | An Entra app is never owned by its creator automatically. Without an explicit `owners` entry, the controller can create objects it can never update or delete |
 | Token version | Entra mints v1 tokens by default, issued by `sts.windows.net`. An API checking the v2 issuer rejects them all. Set `requestedAccessTokenVersion: 2` at creation |
 
@@ -160,4 +160,4 @@ These are hard to change later.
 |---|---|
 | [SPIRE OIDC Federation](../../docs/spire-oidc-federation.md) | The discovery endpoint, the Cloudflare `/.well-known` rewrite, and registering a cloud |
 | [Platform Connections](./connections.md) | The mesh checks a call passes before any token is read |
-| [AzureAD Permissions](../../cluster/crossplane/azuread-permissions.md) | Setting up Crossplane's own Entra registration |
+| [Entra Apps Made by Hand](../../cluster/entra-controller/README.md) | Setting up the Entra apps the platform itself signs in with |

@@ -167,15 +167,3 @@ aws iam create-access-key --user-name eso-reader --query 'AccessKey.[AccessKeyId
   && sleep 10 && kubectl wait --for=condition=Ready externalsecret/alertmanager-discord -n monitoring --timeout=30s \
   && aws iam delete-access-key --user-name eso-reader --access-key-id "$OLD"
 ```
-
-## Entra client secret
-
-The client and tenant IDs come from the current value. `credential reset` revokes the old secret at once.
-
-```bash
-CUR=$(aws ssm get-parameter --region us-east-1 --name /homelab/crossplane-system/azuread-credentials --with-decryption --query Parameter.Value --output text)
-APP=$(jq -r .clientId <<<"$CUR"); TENANT=$(jq -r .tenantId <<<"$CUR"); unset CUR
-az ad app credential reset --id "$APP" --display-name crossplane --years 1 --query password -o tsv \
-  | jq -Rc --arg c "$APP" --arg t "$TENANT" '{clientId: $c, clientSecret: ., tenantId: $t}' \
-  | scripts/rotate-secret/rotate-secret.sh /homelab/crossplane-system/azuread-credentials
-```

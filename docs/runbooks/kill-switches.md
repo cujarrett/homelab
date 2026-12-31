@@ -113,16 +113,14 @@ Undo: paste the new value with the Cloudflare lines in [Rotate Secret](../../scr
 
 ## Entra
 
-Turn off the sign-in Crossplane uses. Crossplane can no longer create or change Entra apps. Apps that already exist keep signing users in. Undo with `accountEnabled=true`.
+Turn off the sign-in `entra-controller` uses. It can no longer create or change Entra apps. Apps that already exist keep signing in. Undo with `accountEnabled=true`.
 
 ```bash
-APP=$(az ad app list --display-name crossplane-entra --query '[0].appId' -o tsv)
+APP=$(az ad app list --display-name entra-controller --query '[0].appId' -o tsv)
 az ad sp update --id "$APP" --set accountEnabled=false
 ```
 
-Workloads get their Entra apps from `entra-controller`, which has its own sign-in. Run the same two commands with `entra-controller` as the display name. It has no secret to rotate.
-
-A leaked `crossplane-entra` secret needs a new one too. Follow [Rotate Secret → Entra client secret](../../scripts/rotate-secret/README.md#entra-client-secret).
+It has no secret to rotate.
 
 ## GitHub
 

@@ -149,9 +149,6 @@ All homelab Go services share one layout. [.claude/assets/new-go-api/](./.claude
 
 ## Common Commands
 ```bash
-# Always use the full name.
-# A bare "applications" also matches Crossplane's Entra applications.azuread.m.upbound.io.
-# Those report SYNCED/READY, so anything filtering on Synced reads them as unhealthy.
 kubectl get applications.argoproj.io -A
 
 argocd login argocd.local.lab --username admin
