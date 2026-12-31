@@ -881,14 +881,15 @@ spec:
                 gotemplating.fn.crossplane.io/composition-resource-name: entra-app
                 gotemplating.fn.crossplane.io/ready: "True"
             {{- range $role := $appRoles }}
-            {{- /* Role names look like Data.Read, which a Kubernetes object name can't hold. */ -}}
+            {{- /* Object names are lowercase with no underscore, so Data.Read becomes data-read.      */ -}}
+            {{- /* Dots join the parts below. No part can hold a dot, so no two grants share a name. */ -}}
             {{- $roleSlug := $role.name | lower | replace "." "-" | replace "_" "-" }}
             ---
             # A role this Api offers.
             apiVersion: entra.local.lab/v1alpha1
             kind: EntraAppRole
             metadata:
-              name: {{ $name }}-{{ $roleSlug }}
+              name: {{ $name }}.{{ $roleSlug }}
               namespace: {{ $ns }}
               annotations:
                 gotemplating.fn.crossplane.io/composition-resource-name: entra-app-role-{{ $roleSlug }}
@@ -902,17 +903,17 @@ spec:
             apiVersion: entra.local.lab/v1alpha1
             kind: EntraGrant
             metadata:
-              name: {{ $name }}-{{ $roleSlug }}-{{ $caller.namespace }}-{{ $caller.app }}
+              name: {{ $name }}.{{ $roleSlug }}.{{ $caller.namespace }}.{{ $caller.app }}
               namespace: {{ $ns }}
               annotations:
-                gotemplating.fn.crossplane.io/composition-resource-name: entra-app-grant-{{ $roleSlug }}-{{ $caller.namespace }}-{{ $caller.app }}
+                gotemplating.fn.crossplane.io/composition-resource-name: entra-app-grant-{{ $roleSlug }}.{{ $caller.namespace }}.{{ $caller.app }}
                 gotemplating.fn.crossplane.io/ready: "True"
             spec:
               caller:
                 namespace: {{ $caller.namespace }}
                 name: {{ $caller.app }}
               role:
-                name: {{ $name }}-{{ $roleSlug }}
+                name: {{ $name }}.{{ $roleSlug }}
             {{- end }}
             {{- end }}
             {{- if $workflowPrivate }}
