@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Usage: ./scripts/cluster-backup/backup-cluster-state.sh
 #
-# Saves workloads-prod-a's secrets and app data, and an etcd snapshot of it and fleet-hub, to ~/Desktop/cluster-backup/.
-# About 7GB and a few minutes. Run it monthly, before anything risky, and after Cluster API builds a cluster.
+# Saves workloads-prod-a's secrets and long-retention metrics, and an etcd snapshot of it and fleet-hub, to ~/Desktop/cluster-backup/.
+# The WordPress sites have their own backups, so this only checks those are current.
+# About 500MB and a few minutes. Run it monthly, before anything risky, and after Cluster API builds a cluster.
 # The closing output says how to encrypt and decrypt it.
 #
 # Talos's secrets.yaml and talosconfig live in Parameter Store, so they aren't copied here.
 set -uo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HOME/Desktop/cluster-backup"
 CONTROL_PLANE="192.168.10.141"
 FLEET_HUB="192.168.10.140"
@@ -56,7 +56,8 @@ YAML
   kubectl wait -n "$ns" pod/backup-helper --for=condition=Ready --timeout=120s >/dev/null \
     && kubectl exec -n "$ns" backup-helper -- tar czf - -C /data . > "$out"
   local rc=$?
-  kubectl delete pod -n "$ns" backup-helper --wait=false >/dev/null
+  # Waits until the pod is gone, because the next volume's helper has the same name.
+  kubectl delete pod -n "$ns" backup-helper --now >/dev/null
   return $rc
 }
 
@@ -91,13 +92,16 @@ kubectl exec -n adguard "$ADGUARD_POD" -- cat /opt/adguardhome/conf/AdGuardHome.
   && ok "adguard-config.yaml" || fail "adguard-config.yaml"
 
 # ── WordPress ─────────────────────────────────────────────────────────────────
-# Every Wordpress XR, in the layout restore-wordpress.sh reads.
+# Each site has its own nightly backup, so this only checks that the last good one is under 26 hours old.
+echo "==> WordPress nightly backups"
+SITES=$(kubectl get wordpress -A -o jsonpath='{range .items[*]}{.metadata.namespace} {.metadata.name}{"\n"}{end}') \
+  || fail "list of WordPress sites"
 while read -r ns name; do
-  echo "==> WordPress ($name)"
-  "$SCRIPT_DIR/../wordpress/backup-wordpress.sh" \
-    --namespace "$ns" --instance "$name" --backup-dir "$OUT/wordpress/$name" \
-    && ok "wordpress/$name" || fail "wordpress/$name"
-done < <(kubectl get wordpress -A -o jsonpath='{range .items[*]}{.metadata.namespace} {.metadata.name}{"\n"}{end}')
+  [[ -n "$name" ]] || continue
+  kubectl get cronjob -n "$ns" "$name-backup" -o json \
+    | jq -e '(.status.lastSuccessfulTime // "1970-01-01T00:00:00Z" | fromdateiso8601) > now - 26 * 3600' >/dev/null \
+    && ok "$name" || fail "$name has no good backup from the last 26 hours"
+done <<< "$SITES"
 
 # ── Long-retention Prometheus ─────────────────────────────────────────────────
 # sump-pump and cluster-availability: about 200MB each, and nothing can regenerate them.
@@ -133,6 +137,11 @@ if [[ ${#FAILED[@]} -gt 0 ]]; then
   exit 1
 fi
 
+echo ""
+echo "The sites are not in this backup. Download each one and store it beside this one:"
+while read -r _ name; do
+  [[ -n "$name" ]] && echo "  ./scripts/wordpress/download-backup.sh $name"
+done <<< "$SITES"
 echo ""
 echo "Before encrypting, make a Tailscale auth key. The cluster does not hold one:"
 echo "  https://login.tailscale.com/admin/settings/keys"
