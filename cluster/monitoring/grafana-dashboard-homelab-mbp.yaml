@@ -3808,7 +3808,7 @@ data:
             "x": 18,
             "y": 21,
             "w": 6,
-            "h": 6
+            "h": 4
           },
           "datasource": {
             "type": "prometheus",
@@ -3937,6 +3937,84 @@ data:
             ]
           },
           "description": "Share of the workers that is spoken for. Amber from 60%: if one worker stops, the other two may not have room for its pods. New pods stop fitting at 100%. Memory and CPU are what pods reserved, often more than they use. Control plane VMs are left out, because apps do not run there."
+        },
+        {
+          "id": 61,
+          "type": "stat",
+          "title": "",
+          "description": "Outside services the cluster calls that still pick a key exchange a quantum computer could break. A service with no reading counts too.",
+          "gridPos": {
+            "x": 18,
+            "y": 25,
+            "w": 6,
+            "h": 2
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "count(probe_success{probe_group=\"post-quantum-outside\"}) - (count(probe_tls_key_exchange_info{probe_group=\"post-quantum-outside\",key_exchange=~\".*MLKEM.*\"}) or vector(0))",
+              "legendFormat": "Links not yet post-quantum",
+              "instant": true
+            }
+          ],
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "textMode": "value_and_name",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "wideLayout": false,
+            "text": {
+              "titleSize": 12,
+              "valueSize": 24
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "noValue": "No reading",
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "#5b6678"
+                  },
+                  {
+                    "value": 0,
+                    "color": "#8fff00"
+                  },
+                  {
+                    "value": 1,
+                    "color": "#ffb300"
+                  }
+                ]
+              },
+              "links": [
+                {
+                  "title": "Post-Quantum",
+                  "url": "/d/homelab-post-quantum/post-quantum",
+                  "targetBlank": false
+                }
+              ]
+            },
+            "overrides": []
+          }
         },
         {
           "id": 11,
@@ -4703,7 +4781,7 @@ data:
             "x": 12,
             "y": 37,
             "w": 3,
-            "h": 3
+            "h": 4
           },
           "datasource": {
             "type": "prometheus",
@@ -4766,9 +4844,9 @@ data:
           "description": "Time since the last good WordPress backup, for the site that has waited longest.",
           "gridPos": {
             "x": 12,
-            "y": 40,
+            "y": 41,
             "w": 3,
-            "h": 2
+            "h": 3
           },
           "datasource": {
             "type": "prometheus",
@@ -4829,79 +4907,6 @@ data:
                 {
                   "title": "Buckets and backups",
                   "url": "/d/homelab-buckets/buckets-and-backups",
-                  "targetBlank": false
-                }
-              ]
-            },
-            "overrides": []
-          }
-        },
-        {
-          "id": 61,
-          "type": "stat",
-          "title": "Links not yet post-quantum",
-          "description": "Outside services the cluster calls that still pick a key exchange a quantum computer could break. A service with no reading counts too.",
-          "gridPos": {
-            "x": 12,
-            "y": 42,
-            "w": 3,
-            "h": 2
-          },
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "count(probe_success{probe_group=\"post-quantum-outside\"}) - (count(probe_tls_key_exchange_info{probe_group=\"post-quantum-outside\",key_exchange=~\".*MLKEM.*\"}) or vector(0))",
-              "legendFormat": "",
-              "instant": true
-            }
-          ],
-          "options": {
-            "colorMode": "value",
-            "graphMode": "none",
-            "justifyMode": "center",
-            "textMode": "value",
-            "orientation": "auto",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "decimals": 0,
-              "noValue": "No reading",
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "value": null,
-                    "color": "#5b6678"
-                  },
-                  {
-                    "value": 0,
-                    "color": "#8fff00"
-                  },
-                  {
-                    "value": 1,
-                    "color": "#ffb300"
-                  }
-                ]
-              },
-              "links": [
-                {
-                  "title": "Post-Quantum",
-                  "url": "/d/homelab-post-quantum/post-quantum",
                   "targetBlank": false
                 }
               ]
