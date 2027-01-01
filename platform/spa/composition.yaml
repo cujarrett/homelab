@@ -34,11 +34,18 @@ spec:
             {{- $sizeKey := $params.size | default "sm" }}
             {{- $sizeRes := get $sizeResourceMap $sizeKey | default (get $sizeResourceMap "sm") }}
             {{- $observedResources := .observed.resources | default dict }}
-            {{- /* Ready once every replica is Ready, so the XR never reports Ready before its pods. */ -}}
+            {{- /* Ready once the rollout is finished, by the same checks as kubectl rollout status.  */ -}}
+            {{- /* Counting ready pods alone would include old pods that still serve a stuck rollout. */ -}}
             {{- $deployObs := index $observedResources "deployment" | default dict }}
-            {{- $readyReplicas := 0 }}
-            {{- if $deployObs.resource }}{{- $readyReplicas = $deployObs.resource.status.readyReplicas | default 0 }}{{- end }}
-            {{- $deployReady := ternary "True" "False" (ge (int $readyReplicas) (int ($params.replicas | default 1))) }}
+            {{- $deployReady := "False" }}
+            {{- with $deployObs.resource }}
+            {{- $status := .status | default dict }}
+            {{- $updated := $status.updatedReplicas | default 0 | int }}
+            {{- $specSeen := ge ($status.observedGeneration | default 0 | int) (int .metadata.generation) }}
+            {{- $noOldPods := le ($status.replicas | default 0 | int) $updated }}
+            {{- $available := ge ($status.availableReplicas | default 0 | int) $updated }}
+            {{- if and $specSeen $noOldPods $available (ge $updated (int ($params.replicas | default 1))) }}{{- $deployReady = "True" }}{{- end }}
+            {{- end }}
             {{- /* Every location that sets its own add_header needs these, because nginx */ -}}
             {{- /* drops server-level add_header directives there.                        */ -}}
             {{- define "security-headers" }}

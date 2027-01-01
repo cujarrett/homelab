@@ -84,11 +84,18 @@ spec:
             {{- $metricsPort := $xr.spec.parameters.metricsPort | default 9090 }}
             {{- $scrapeInterval := $xr.spec.parameters.scrapeInterval | default "60s" }}
             {{- $replicas := $xr.spec.parameters.replicas | default 1 }}
-            {{- /* Ready once every replica is Ready, so the XR never reports Ready before its pods. */ -}}
+            {{- /* Ready once the rollout is finished, by the same checks as kubectl rollout status.  */ -}}
+            {{- /* Counting ready pods alone would include old pods that still serve a stuck rollout. */ -}}
             {{- $deployObs := index $observedResources "deployment" | default dict }}
-            {{- $readyReplicas := 0 }}
-            {{- if $deployObs.resource }}{{- $readyReplicas = $deployObs.resource.status.readyReplicas | default 0 }}{{- end }}
-            {{- $deployReady := ternary "True" "False" (ge (int $readyReplicas) (int $replicas)) }}
+            {{- $deployReady := "False" }}
+            {{- with $deployObs.resource }}
+            {{- $status := .status | default dict }}
+            {{- $updated := $status.updatedReplicas | default 0 | int }}
+            {{- $specSeen := ge ($status.observedGeneration | default 0 | int) (int .metadata.generation) }}
+            {{- $noOldPods := le ($status.replicas | default 0 | int) $updated }}
+            {{- $available := ge ($status.availableReplicas | default 0 | int) $updated }}
+            {{- if and $specSeen $noOldPods $available (ge $updated (int $replicas)) }}{{- $deployReady = "True" }}{{- end }}
+            {{- end }}
             {{- /* An Api with an Entra app waits for the app's client ID before its first Deployment.   */}}
             {{- /* Started without it, the pods can't sign in and are replaced once it arrives.          */}}
             {{- /* Only the first create waits. An existing Deployment always renders, so a missed read  */}}
