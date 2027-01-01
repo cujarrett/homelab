@@ -1,6 +1,6 @@
 # Homelab
 
-![Homelab 2.0 rack, front](./docs/homelab-2/rack-front.png)
+![Homelab rack, front](./docs/rack/rack-front.png)
 
 [3D](https://claude.ai/artifact/Wx5mfRXJwyE7CzTCT55yYQ)
 

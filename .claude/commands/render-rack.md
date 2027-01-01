@@ -1,17 +1,17 @@
 ---
-description: Re-render the Homelab 2.0 rack drawings (front, side, back) from docs/homelab-2/rack.html. Use after changing the rack design, parts or kiosk labels, or when #135's pictures look stale.
+description: Re-render the homelab rack drawings (front, side, back) from docs/rack/rack.html. Use after changing the rack design, parts or kiosk labels, or when #135's pictures look stale.
 ---
 
-[rack.html](../../docs/homelab-2/rack.html) is the one source for the rack pictures in homelab#135. It holds three SVG views. The URL hash picks which one renders first.
+[rack.html](../../docs/rack/rack.html) is the one source for the rack pictures in homelab#135. It holds three SVG views. The URL hash picks which one renders first.
 
 ## Steps
 
-1. Edit `docs/homelab-2/rack.html` for the change. Open it in a browser to check it.
+1. Edit `docs/rack/rack.html` for the change. Open it in a browser to check it.
 
 2. Render all three views with headless Chrome. Each window height crops to one view.
 
 ```bash
-cd docs/homelab-2
+cd docs/rack
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 for v in front:789 side:1216 back:744; do
   "$CHROME" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 \
