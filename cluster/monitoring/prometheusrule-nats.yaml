@@ -1,0 +1,27 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: nats
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: nats
+      rules:
+        # Every NATS server reports every consumer, so only the leader's count is read.
+        # A healthy reader reaches zero between bursts. Staying above zero for an hour means it can't keep up.
+        - alert: SubscriptionFallingBehind
+          expr: |
+            max by (stream_name, consumer_name) (nats_consumer_num_pending{job="nats/nats", is_consumer_leader="true"}) > 0
+          for: 1h
+          labels:
+            audience: cluster
+            severity: warning
+          annotations:
+            dashboard_url: "https://grafana.local.lab/d/homelab-platform/homelab-platform"
+            summary: "{{ $labels.consumer_name }} has {{ $value | printf \"%.0f\" }} unread messages on {{ $labels.stream_name }}"
+            description: >-
+              The app reading this Subscription is stopped or too slow.
+              Check its pod and logs. Unread messages are deleted once they
+              reach the Topic's maxAge.
