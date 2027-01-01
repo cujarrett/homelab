@@ -42,17 +42,15 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    env:
-      APOLLO_KEY: ${{ secrets.APOLLO_KEY }}
-      APOLLO_ELV2_LICENSE: accept
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: apollographql/rover-actions/install-rover-cli@e92ac8924d93ce89232b2d618625131479c499c2 # v1.4.0
-      # Inputs reach the shell as env values, so a caller's text is never run as script.
-      - run: rover subgraph check "$GRAPH_REF" --name "$NAME" --schema schema.graphql
+      - uses: docker://ghcr.io/apollographql/rover:1.1.0@sha256:7600b94f64e1cdc59759de18968985857878cfeccd44ebba2f9e7f15210f620c
+        with:
+          args: subgraph check ${{ inputs.graph-ref }} --name ${{ inputs.name }} --schema schema.graphql
         env:
-          GRAPH_REF: ${{ inputs.graph-ref }}
-          NAME: ${{ inputs.name }}
+          APOLLO_KEY: ${{ secrets.APOLLO_KEY }}
+          # The image's user can't write to the runner's home folder.
+          APOLLO_CONFIG_HOME: /tmp
 
   # Main: sha-<commit>, which Kargo promotes.
   # PRs: pr-<number>-<head commit>, which only the PR environment runs. Kargo ignores the tag.
