@@ -33,7 +33,7 @@ jobs:
 
 | Topic | Detail |
 |---|---|
-| What you get | The image, a signed build record and a package list (SBOM) |
+| What you get | The image and a signed build record |
 | Pull requests | Set `check-only: true`. It builds and pushes nothing |
 | Other inputs | See [build-image.yml](../../.github/workflows/build-image.yml) |
 
@@ -45,9 +45,8 @@ The workload repo holds the Dockerfile. The platform holds the steps that build 
 2. **Docker runs the workload's Dockerfile**, line by line. Most start `FROM` a platform base image, such as `base-distroless` or `base-nginx`.
 3. **It pushes the image to ghcr.io with no tag.** The image is known by its digest, a fingerprint of its exact contents.
 4. **GitHub signs a build record** for that digest. The record names the workload repo, the commit, the branch and the workflow that built it.
-5. **It lists every package in the image** (the SBOM) and signs that list too.
-6. **Both signed records are stored** in ghcr.io, next to the image.
-7. **It adds the tags the workload repo passed.** Signing gets a second try by itself. If that fails too, every tag stays on the last signed image.
+5. **The signed record is stored** in ghcr.io, next to the image.
+6. **It adds the tags the workload repo passed.** Signing gets a second try by itself. If that fails too, every tag stays on the last signed image.
 
 With `check-only: true`, steps 1 and 2 run and nothing is pushed.
 
