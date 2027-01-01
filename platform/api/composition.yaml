@@ -966,13 +966,16 @@ spec:
               selector:
                 matchLabels:
                   app.kubernetes.io/instance: {{ $name }}
+              # More samples than this fails the scrape, so one app can't fill the shared Prometheus.
+              sampleLimit: 10000
               endpoints:
                 - port: metrics
                   path: /metrics
                   interval: {{ $scrapeInterval }}
                   metricRelabelings:
+                    # Platform metric names are dropped too, so an app can't fake or silence a platform alert.
                     - sourceLabels: [__name__]
-                      regex: "go_.*|process_.*|promhttp_.*"
+                      regex: "(go|process|promhttp|argocd|certmanager|container|garage|istio|kargo|kube|kubelet|longhorn|node|platform|probe|traefik|trivy|tuppr|ups)_.*"
                       action: drop
             ---
             # --- Service targets ---
