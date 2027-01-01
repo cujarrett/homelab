@@ -17,7 +17,7 @@ Ask the user for:
 3. Run `cd <app-name> && go mod init github.com/cujarrett/<app-name> && go mod tidy`.
 4. For a new workspace:
    - create `homelab-workspaces/<workspace>/namespace.yaml`, copied from an existing workspace
-   - add the namespace to the `workloads` project `destinations` in [cluster/argocd/projects.yaml](../../cluster/argocd/projects.yaml)
+   - add the namespace to the `workloads` project's `destinations` and `clusterResourceWhitelist` in [cluster/argocd/projects.yaml](../../cluster/argocd/projects.yaml)
    - add it to every namespace list in [cluster/kyverno/workspace-rbac.yaml](../../cluster/kyverno/workspace-rbac.yaml)
 
 ## After scaffolding

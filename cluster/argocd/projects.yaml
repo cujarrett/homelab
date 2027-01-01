@@ -82,8 +82,8 @@ spec:
     - "https://github.com/cujarrett/homelab-workspaces.git"
   # Anyone who can commit to homelab-workspaces gets exactly this. Listing namespaces
   # stops a directory named after a cluster namespace from deploying into it, so a new
-  # workspace needs its namespace added here first, and to every namespace list in
-  # cluster/kyverno/workspace-rbac.yaml.
+  # workspace needs its namespace added to both lists here first, and to every namespace
+  # list in cluster/kyverno/workspace-rbac.yaml.
   destinations:
     - {server: https://kubernetes.default.svc, namespace: github-exporter}
     - {server: https://kubernetes.default.svc, namespace: graph-test}
@@ -103,13 +103,26 @@ spec:
     - {server: https://kubernetes.default.svc, namespace: weather-exporter}
     - {server: https://kubernetes.default.svc, namespace: aws-cost-exporter}
     - {server: https://kubernetes.default.svc, namespace: "guest-*"}
+  # An ArgoCD hook can delete any Namespace allowed here, and destinations do not limit that.
   clusterResourceWhitelist:
-    - {group: "", kind: Namespace}
-  # Workspaces may not own these namespaces.
-  # Kyverno's takeover check skips them.
-  clusterResourceBlacklist:
-    - {group: "", kind: Namespace, name: kyverno}
-    - {group: "", kind: Namespace, name: kube-system}
+    - {group: "", kind: Namespace, name: github-exporter}
+    - {group: "", kind: Namespace, name: graph-test}
+    - {group: "", kind: Namespace, name: graph-prod}
+    - {group: "", kind: Namespace, name: homelab-stats}
+    - {group: "", kind: Namespace, name: jerks}
+    - {group: "", kind: Namespace, name: js-pollock}
+    - {group: "", kind: Namespace, name: kentjarrett-com}
+    - {group: "", kind: Namespace, name: launchpad}
+    - {group: "", kind: Namespace, name: mattjarrett-com}
+    - {group: "", kind: Namespace, name: mattjarrett-dev}
+    - {group: "", kind: Namespace, name: my-vinyl}
+    - {group: "", kind: Namespace, name: platform-connections-demo}
+    - {group: "", kind: Namespace, name: platform-graph-demo}
+    - {group: "", kind: Namespace, name: roundtrip}
+    - {group: "", kind: Namespace, name: sump-pump}
+    - {group: "", kind: Namespace, name: weather-exporter}
+    - {group: "", kind: Namespace, name: aws-cost-exporter}
+    - {group: "", kind: Namespace, name: "guest-*"}
   namespaceResourceWhitelist:
     - {group: platform.local.lab, kind: "*"}
     - {group: "", kind: ConfigMap}
@@ -129,6 +142,6 @@ spec:
   destinations:
     - {server: https://kubernetes.default.svc, namespace: "graph-pr-*"}
   clusterResourceWhitelist:
-    - {group: "", kind: Namespace}
+    - {group: "", kind: Namespace, name: "graph-pr-*"}
   namespaceResourceWhitelist:
     - {group: platform.local.lab, kind: "*"}
