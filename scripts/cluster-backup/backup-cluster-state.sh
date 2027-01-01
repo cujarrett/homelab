@@ -138,7 +138,7 @@ if [[ ${#FAILED[@]} -gt 0 ]]; then
 fi
 
 echo ""
-echo "The sites are not in this backup. Download each one and store it beside this one:"
+echo "The sites are not in this backup yet. Download each one, and the next step encrypts them too:"
 while read -r _ name; do
   [[ -n "$name" ]] && echo "  ./scripts/wordpress/download-backup.sh $name"
 done <<< "$SITES"
@@ -147,11 +147,11 @@ echo "Before encrypting, make a Tailscale auth key. The cluster does not hold on
 echo "  https://login.tailscale.com/admin/settings/keys"
 echo ""
 echo "Encrypt. age asks for a passphrase twice, and you need it to decrypt:"
-echo "  cd ~/Desktop && tar czf - cluster-backup/ | age -p > ~/Desktop/cluster-backup.tar.gz.age"
+echo "  cd ~/Desktop && tar czf - cluster-backup/ wp-backups/ | age -p > ~/Desktop/cluster-backup.tar.gz.age"
 echo ""
 echo "Check it decrypts, then delete the plaintext:"
 echo "  age -d ~/Desktop/cluster-backup.tar.gz.age | tar tzf - | wc -l"
-echo "  rm -rf $OUT/"
+echo "  rm -rf $OUT/ ~/Desktop/wp-backups/"
 echo ""
 echo "Move ~/Desktop/cluster-backup.tar.gz.age somewhere safe yourself."
 echo ""
