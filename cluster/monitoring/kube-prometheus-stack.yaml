@@ -74,6 +74,7 @@ spec:
             - kube_pod_tolerations
             - kube_configmap_.+
           # Freight and Stage state feed the Kargo alerts. GarageBucket feeds the bucket dashboard and alert.
+          # HTTPRoute hostnames feed the site list on the Web Traffic dashboard.
           customResourceState:
             enabled: true
             config:
@@ -152,10 +153,30 @@ spec:
                           gauge:
                             path: [status, quotaUsage, sizeLimit]
                             nilIsZero: true
+                  - groupVersionKind:
+                      group: gateway.networking.k8s.io
+                      version: v1
+                      kind: HTTPRoute
+                    metricNamePrefix: gatewayapi_httproute
+                    labelsFromPath:
+                      namespace: [metadata, namespace]
+                      name: [metadata, name]
+                    metrics:
+                      - name: hostname_info
+                        help: Hostnames the route serves, one series each
+                        each:
+                          type: Info
+                          info:
+                            path: [spec, hostnames]
+                            labelsFromPath:
+                              hostname: []
           rbac:
             extraRules:
               - apiGroups: [garage.rajsingh.info]
                 resources: [garagebuckets]
+                verbs: [list, watch]
+              - apiGroups: [gateway.networking.k8s.io]
+                resources: [httproutes]
                 verbs: [list, watch]
               - apiGroups: [kargo.akuity.io]
                 resources: [freights, stages]

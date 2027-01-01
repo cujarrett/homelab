@@ -287,15 +287,16 @@ Each dashboard is a ConfigMap named `grafana-dashboard-*.yaml` in [cluster/monit
 
 Prometheus renames the `service` label on Traefik metrics to `exported_service`. Always query `exported_service=~"..."`.
 
-Current series look like `httproute-{namespace}-{route}-gw-…-svc-{namespace}-{servicename}-{n}@kubernetesgateway`. Older ones look like `{namespace}-{servicename}-{port}@kubernetes`. Prefix patterns with `(.*-svc-)?` to match both.
+Series look like `httproute-{namespace}-{route}-gw-…-svc-{namespace}-{servicename}-{n}@kubernetesgateway`.
 
-| Host | Pattern |
-|---|---|
-| `mattjarrett.dev` | `(.*-svc-)?(mattjarrett-dev-mattjarrett-dev.*\|web-mattjarrett-dev.*)` (both exist) |
-| `jerks.mattjarrett.dev` | `(.*-svc-)?(mattjarrett-dev-jerks.*\|jerks-jerks.*)` |
-| `mattjarrett.com` | `(.*-svc-)?(mattjarrett-com-mattjarrett-com-wordpress.*)` |
-| `myvinyl.mattjarrett.dev` | `(.*-svc-)?(my-vinyl-my-vinyl.*)` |
-| `jspollock.mattjarrett.dev` | `(.*-svc-)?(js-pollock-js-pollock.*)` |
+`homelab:public_site:info` names the site behind each route. It reads the live HTTPRoutes, so a new site appears on its own. Requests per site over the last hour:
+
+```promql
+sum by (site) (
+  label_replace(increase(traefik_service_requests_total[1h]), "route", "$1", "exported_service", "httproute-(.+?)-gw-.*")
+  * on (route) group_left (site) homelab:public_site:info
+)
+```
 
 ## GitOps
 

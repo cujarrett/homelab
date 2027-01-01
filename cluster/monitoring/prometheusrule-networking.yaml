@@ -10,6 +10,24 @@ spec:
     - name: networking
       interval: 1m
       rules:
+        # Every public site, read from the live routes. The traffic dashboards list and label sites with it.
+        # route: matches the httproute-<route>-gw- part of Traefik's exported_service.
+        # sandbox: one name for every Launchpad sandbox.
+        # oidc and argocd-webhook: machines call them, so they are not sites.
+        - record: homelab:public_site:info
+          expr: |
+            group by (route, site) (
+              label_replace(
+                label_replace(
+                  label_join(
+                    gatewayapi_httproute_hostname_info{hostname!~".*[.]local[.]lab|[*].*|(oidc|argocd-webhook)[.].*"},
+                    "route", "-", "namespace", "name"
+                  ),
+                  "site", "$1", "hostname", "(.+)"
+                ),
+                "site", "sandbox", "namespace", "guest-.*"
+              )
+            )
         # Physical NICs only.
         # Proxmox tap devices report a fake 10 Mb/s speed.
         - alert: NodeLinkBusy
