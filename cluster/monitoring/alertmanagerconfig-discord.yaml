@@ -14,7 +14,6 @@ spec:
     receiver: discord
     # "...": groups by every label, so each alert sends its own message.
     # An alert joining or clearing never re-sends the others.
-    # Burst: Discord rate-limits, and Alertmanager drops a 429 without retrying.
     groupBy:
       - "..."
     groupWait: 30s
@@ -29,12 +28,12 @@ spec:
         matchers:
           - name: audience
             value: workload
-      # One cause trips these for many sandboxes, images or workloads at once.
+      # One cause trips these for many sandboxes, images, workloads or paths at once.
       # Each sends one message for the whole burst, then an update at most hourly.
       - receiver: discord
         matchers:
           - name: alertname
-            value: GuestSandboxSlowStart|ImageNotScanned|WorkloadPodsRefused
+            value: AppCalledBlockedHost|GuestSandboxSlowStart|ImageNotScanned|ScannerProbeAnswered|WorkloadPodsRefused
             matchType: =~
         groupBy: [alertname]
         groupInterval: 1h
