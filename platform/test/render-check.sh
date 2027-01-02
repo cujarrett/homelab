@@ -119,9 +119,14 @@ for xr in "$WORKSPACES"/*/*.yaml platform/test/fixtures/*.yaml; do
   comp="platform/$dir/composition.yaml"
   name="$(basename "$(dirname "$xr")")/$(basename "$xr" .yaml)"
 
+  # An Api reads the backend of each resource it refers to, so the render gets its neighbours.
+  { cat "$ENVCFG"; for f in "$(dirname "$xr")"/*.yaml; do
+      [ "$(basename "$f")" = aws-platform-config.yaml ] || { echo ---; cat "$f"; }
+    done; } > "$TMP/extras.yaml"
+
   # stderr goes to its own file. Merging it corrupts the YAML this gate then parses, and
   # Docker Desktop warns on stderr for reasons that have nothing to do with the render.
-  if ! crossplane render "$xr" "$comp" "$FUNCS" -e "$ENVCFG" > "$TMP/out.yaml" 2>"$TMP/err.txt"; then
+  if ! crossplane render "$xr" "$comp" "$FUNCS" -e "$TMP/extras.yaml" > "$TMP/out.yaml" 2>"$TMP/err.txt"; then
     red "   FAIL $name - render error"; sed 's/^/        /' "$TMP/err.txt" | head -5; fail=1; continue
   fi
 
@@ -158,7 +163,7 @@ PY
   # Hold the composition at HEAD and the XR at its working copy - isolates what a
   # composition edit does to an app, including apps you did not mean to touch.
   if git show "HEAD:$comp" > "$TMP/head-comp.yaml" 2>/dev/null \
-     && crossplane render "$xr" "$TMP/head-comp.yaml" "$FUNCS" -e "$ENVCFG" > "$TMP/head-out.yaml" 2>/dev/null; then
+     && crossplane render "$xr" "$TMP/head-comp.yaml" "$FUNCS" -e "$TMP/extras.yaml" > "$TMP/head-out.yaml" 2>/dev/null; then
     if diff -q "$TMP/head-out.yaml" "$TMP/out.yaml" >/dev/null; then
       grn "   ok  $name (composition change does not affect it)"
     else
@@ -181,7 +186,7 @@ PY
     continue
   fi
   git -C "$WORKSPACES" diff --quiet HEAD -- "$xr_rel" 2>/dev/null && continue
-  if ! crossplane render "$TMP/head-xr.yaml" "$comp" "$FUNCS" -e "$ENVCFG" > "$TMP/head-xr-out.yaml" 2>/dev/null; then
+  if ! crossplane render "$TMP/head-xr.yaml" "$comp" "$FUNCS" -e "$TMP/extras.yaml" > "$TMP/head-xr-out.yaml" 2>/dev/null; then
     printf '\033[33m       xr edited - HEAD version no longer renders, so no comparison\033[0m\n'
     continue
   fi

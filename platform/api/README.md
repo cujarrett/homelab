@@ -38,18 +38,15 @@ The connection policy works like this.
 | `readinessCheckPath` | no | `/healthz` | Readiness probe path. Use `/readyz` if readiness depends on outside services. |
 | `cache.enabled` | no | `false` | Create a cache owned by this Api. |
 | `cache.backend` | no | `private-cloud` | `private-cloud`=in-cluster Redis, `public-cloud`=AWS ElastiCache. |
-| `objectStorageRefs` | no | - | List of `ObjectStorage` instances to bind. Each name is at most 31 characters. |
-| `objectStorageRefs[].backend` | no | `public-cloud` | Must match the `ObjectStorage` backend. |
-| `sqlRef.name` | no | - | `Sql` instance to bind. |
-| `sqlRef.backend` | no | `private-cloud` | Must match the `Sql` backend. `public-cloud` signs in to the database with AWS credentials. |
+| `objectStorageRefs` | no | - | List of `ObjectStorage` instances to bind. Each name is at most 31 characters. The Api reads each bucket's backend from the `ObjectStorage`. |
+| `sqlRef.name` | no | - | `Sql` instance to bind. The Api reads its backend from the `Sql`. On `public-cloud`, a sidecar signs in to the database with AWS credentials. |
 | `nosqlRef.name` | no | - | `NoSql` instance to bind. |
 | `configFrom` | no | - | ConfigMaps in this namespace, loaded as env vars in order. Later entries win. |
 | `managedSecretRefs` | no | - | List of `ManagedSecret` instances. Each lands at `/secrets/<ref-name>/<key>`. Each name is at most 31 characters. |
 | `topicRef.name` | no | - | `Topic` this API publishes to. Injects `NATS_URL` and `NATS_STREAM`. |
 | `topicRef.streamName` | no | - | The Topic's `streamName`. Defaults to `topicRef.name` uppercased. Set it when they differ. |
 | `subscriptionRef.name` | no | - | `Subscription` this API consumes from. Injects `NATS_URL` and `NATS_CONSUMER`. |
-| `workflowSpaceRef.name` | no | - | `WorkflowSpace` in this namespace. Grants access and injects `TEMPORAL_ADDRESS`, `TEMPORAL_NAMESPACE` and `TEMPORAL_TOKEN_SCOPE`. See [WorkflowSpace](../workflow-space/README.md). |
-| `workflowSpaceRef.backend` | no | `private-cloud` | Must match the `WorkflowSpace` backend. `public-cloud` injects `TEMPORAL_TLS_CERT` and `TEMPORAL_TLS_KEY` instead of `TEMPORAL_TOKEN_SCOPE`. See [WorkflowSpace → public-cloud](../workflow-space/README.md#public-cloud). |
+| `workflowSpaceRef.name` | no | - | `WorkflowSpace` in this namespace. Grants access and injects `TEMPORAL_ADDRESS`, `TEMPORAL_NAMESPACE` and `TEMPORAL_TOKEN_SCOPE`. A `public-cloud` space injects `TEMPORAL_TLS_CERT` and `TEMPORAL_TLS_KEY` instead of the scope. See [WorkflowSpace](../workflow-space/README.md). |
 | `slo.availability` | no | `99.9` | Percent of requests that must succeed over 28 days. Health checks count, so downtime with no visitors still shows. |
 | `slo.latencyMs` | no | `250` | 95% of requests must finish within this many milliseconds, over 28 days. One of `25`, `50`, `100`, `250`, `500`, `1000`, `2500`. |
 | `provides` | no | - | Interfaces this API exposes and who may call each. Without it, no call gets in. Each entry needs `name`, `auth` and `allowedCallers`. Each caller needs `namespace` and `app`. |
@@ -73,7 +70,6 @@ spec:
       - name: foo-assets
     sqlRef:
       name: foo-db
-      backend: private-cloud
     nosqlRef:
       name: foo-nosql
     cache:
@@ -157,7 +153,7 @@ A `role-arn` binding gives the app an AWS profile instead of a password.
 
 The [`workload-identity-sidecar`](https://github.com/cujarrett/workload-identity-sidecar) joins the pod when this Api has an AWS binding, a `private-cloud` bucket, or needs an Entra identity. It reads the SPIRE agent socket through the `spiffe-bundle` volume.
 
-**Private-cloud buckets**, for `objectStorageRefs` with `backend: private-cloud`: the sidecar writes this Api's bucket key as an AWS profile. `AWS_CONFIG_FILE` points that profile at the in-cluster endpoint. The SDK reads both on its own.
+**Private-cloud buckets**, for `objectStorageRefs` that name a `private-cloud` `ObjectStorage`: the sidecar writes this Api's bucket key as an AWS profile. `AWS_CONFIG_FILE` points that profile at the in-cluster endpoint. The SDK reads both on its own.
 
 **AWS**, for `public-cloud` `objectStorageRefs`, `nosqlRef`, `managedSecretRefs`, or a `public-cloud` `sqlRef` or cache:
 

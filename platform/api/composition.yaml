@@ -63,11 +63,14 @@ spec:
             {{- range $c := $consumes }}
             {{- if or $c.app $c.entraApp }}{{- $entraNeeded = true }}{{- end }}
             {{- end }}
-            {{- /* A private-cloud workflowSpaceRef means a token for Temporal, so it needs an identity too. */ -}}
+            {{- /* A ref names a resource, and the resource says where it runs.              */ -}}
+            {{- /* Until the resource exists, its kind's default backend applies.            */ -}}
+            {{- $found := .extraResources | default dict }}
+            {{- /* A private-cloud WorkflowSpace means a token for Temporal, so it needs an identity too. */ -}}
             {{- /* public-cloud signs in with the SVID itself, so it needs no Entra identity. */ -}}
             {{- $workflowRef := $xr.spec.parameters.workflowSpaceRef | default dict }}
             {{- $workflowSpaceName := $workflowRef.name | default "" }}
-            {{- $workflowCloud := and $workflowSpaceName (eq ($workflowRef.backend | default "private-cloud") "public-cloud") }}
+            {{- $workflowCloud := and $workflowSpaceName (eq (dig "resource" "spec" "parameters" "backend" "private-cloud" (get (get $found "workflow-space" | default dict) "items" | default list | first | default dict)) "public-cloud") }}
             {{- $workflowPrivate := and $workflowSpaceName (not $workflowCloud) }}
             {{- if $workflowPrivate }}{{- $entraNeeded = true }}{{- end }}
             {{- $entraTenantId := index $envCtx "entraTenantId" | default "" }}
@@ -77,8 +80,11 @@ spec:
             {{- if $xr.spec.parameters.sqlRef }}{{- $sqlRefName = $xr.spec.parameters.sqlRef.name }}{{- end }}
             {{- $nosqlRefName := "" }}
             {{- if $xr.spec.parameters.nosqlRef }}{{- $nosqlRefName = $xr.spec.parameters.nosqlRef.name }}{{- end }}
-            {{- $sqlBackend := "private-cloud" }}
-            {{- if $xr.spec.parameters.sqlRef }}{{- $sqlBackend = $xr.spec.parameters.sqlRef.backend | default "private-cloud" }}{{- end }}
+            {{- $sqlBackend := dig "resource" "spec" "parameters" "backend" "private-cloud" (get (get $found "sql" | default dict) "items" | default list | first | default dict) }}
+            {{- $bucketBackends := dict }}
+            {{- range $ref := $objectStorageRefs }}
+            {{- $_ := set $bucketBackends $ref.name (dig "resource" "spec" "parameters" "backend" "public-cloud" (get (get $found (printf "bucket-%s" $ref.name) | default dict) "items" | default list | first | default dict)) }}
+            {{- end }}
             {{- $cacheEnabled := and $xr.spec.parameters.cache $xr.spec.parameters.cache.enabled }}
             {{- $host := $xr.spec.parameters.host | default "" }}
             {{- $metricsPort := $xr.spec.parameters.metricsPort | default 9090 }}
@@ -110,7 +116,7 @@ spec:
             {{- /* wait up to a minute for the kubelet to look again.                                      */}}
             {{- $bucketKeyPending := false }}
             {{- range $ref := $objectStorageRefs }}
-            {{- if eq ($ref.backend | default "public-cloud") "private-cloud" }}
+            {{- if eq (get $bucketBackends $ref.name) "private-cloud" }}
             {{- $keyReady := false }}
             {{- range dig "resource" "status" "conditions" list (index $observedResources (printf "bucket-key-%s" $ref.name) | default dict) }}
             {{- if and (eq .type "Ready") (eq .status "True") }}{{- $keyReady = true }}{{- end }}
@@ -150,7 +156,7 @@ spec:
                   "keySecretName" (printf "%s-%s.key" $name $ref.name)
                   "awsProfileEnv" (printf "AWS_PROFILE_OBJECT_STORAGE_%s" ($ref.name | upper | replace "-" "_")) }}
               {{- $objectStorage = append $objectStorage $entry }}
-              {{- if eq ($ref.backend | default "public-cloud") "private-cloud" }}
+              {{- if eq (get $bucketBackends $ref.name) "private-cloud" }}
                 {{- $garageBindings = append $garageBindings $entry }}
               {{- else }}
                 {{- $awsBindings = append $awsBindings $entry }}
@@ -210,7 +216,7 @@ spec:
               {{- $derivedHosts = append $derivedHosts "sts.us-east-1.amazonaws.com" }}
             {{- end }}
             {{- range $ref := $objectStorageRefs }}
-              {{- if ne ($ref.backend | default "public-cloud") "private-cloud" }}
+              {{- if ne (get $bucketBackends $ref.name) "private-cloud" }}
               {{- /* Virtual-hosted style is the AWS SDK default, so SNI carries the      */ -}}
               {{- /* bucket name - one host per bucket, not one regional endpoint.        */ -}}
               {{- $derivedHosts = append $derivedHosts (printf "platform-%s-%s.s3.us-east-1.amazonaws.com" $ns $ref.name) }}
@@ -241,12 +247,41 @@ spec:
               {{- $garageHosts = append $garageHosts "s3.mattjarrett.dev" }}
             {{- end }}
             {{- range $ref := $objectStorageRefs }}
-              {{- if eq ($ref.backend | default "public-cloud") "private-cloud" }}
+              {{- if eq (get $bucketBackends $ref.name) "private-cloud" }}
               {{- $garageHosts = append $garageHosts (printf "platform-%s-%s.s3.mattjarrett.dev" $ns $ref.name) }}
               {{- end }}
             {{- end }}
             {{- /* A public-cloud Sql opens its own address, listed in the Sidecar below. */ -}}
             {{- /* A public-cloud cache lives inside AWS, so this cluster can't reach it. */ -}}
+            {{- if or $sqlRefName $workflowSpaceName $objectStorageRefs }}
+            ---
+            # Asks Crossplane for each resource this Api refers to, to read its backend.
+            apiVersion: meta.gotemplating.fn.crossplane.io/v1alpha1
+            kind: ExtraResources
+            requirements:
+              {{- if $sqlRefName }}
+              sql:
+                apiVersion: platform.local.lab/v1alpha1
+                kind: Sql
+                namespace: {{ $ns }}
+                matchName: {{ $sqlRefName }}
+              {{- end }}
+              {{- if $workflowSpaceName }}
+              workflow-space:
+                apiVersion: platform.local.lab/v1alpha1
+                kind: WorkflowSpace
+                namespace: {{ $ns }}
+                matchName: {{ $workflowSpaceName }}
+              {{- end }}
+              {{- range $ref := $objectStorageRefs }}
+              bucket-{{ $ref.name }}:
+                apiVersion: platform.local.lab/v1alpha1
+                kind: ObjectStorage
+                namespace: {{ $ns }}
+                matchName: {{ $ref.name }}
+              {{- end }}
+            {{- end }}
+            ---
             # --- Service ---
             apiVersion: v1
             kind: Service
@@ -717,7 +752,7 @@ spec:
             {{- /* Both are deleted with this Api.                                        */ -}}
             {{- $iamBindings := list }}
             {{- range $ref := $objectStorageRefs }}
-            {{- if ne ($ref.backend | default "public-cloud") "private-cloud" }}
+            {{- if ne (get $bucketBackends $ref.name) "private-cloud" }}
             {{- $refName := $ref.name }}
             {{- $bucketName := printf "platform-%s-%s" $ns $refName }}
             {{- /* IAM role names are capped at 64 chars. Hash the name when it would exceed that. */}}
@@ -827,7 +862,7 @@ spec:
             {{- end }}
             {{- end }}{{- /* end AWS IAM resources */}}
             {{- range $ref := $objectStorageRefs }}
-            {{- if eq ($ref.backend | default "public-cloud") "private-cloud" }}
+            {{- if eq (get $bucketBackends $ref.name) "private-cloud" }}
             {{- $keyReady := "False" }}
             {{- range dig "resource" "status" "conditions" list (index $observedResources (printf "bucket-key-%s" $ref.name) | default dict) }}
             {{- if and (eq .type "Ready") (eq .status "True") }}{{- $keyReady = "True" }}{{- end }}

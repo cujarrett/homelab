@@ -110,7 +110,6 @@ spec:
   parameters:
     sqlRef:
       name: foo-db
-      backend: public-cloud   # only for a public-cloud Sql
 ```
 
 Instance files live in [`homelab-workspaces/`](https://github.com/cujarrett/homelab-workspaces).

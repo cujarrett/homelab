@@ -79,13 +79,7 @@ A `public-cloud` space runs on a managed service that bills by use, so the platf
 | Lifetime | 2 hours. The platform deletes it within 15 minutes after that. |
 | Sign-in | The pod uses a client certificate. No token is involved. |
 
-The `Api` names the backend too.
-
-```yaml
-    workflowSpaceRef:
-      name: foo-workflows
-      backend: public-cloud
-```
+The `Api` refers to it by name, the same as on `private-cloud`.
 
 | Env var | Value |
 |---|---|

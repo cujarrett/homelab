@@ -35,11 +35,6 @@ spec:
                             # The name lands in an init container name, which Kubernetes caps at 63.
                             maxLength: 31
                             description: "metadata.name of the ObjectStorage instance, up to 31 characters."
-                          backend:
-                            type: string
-                            default: public-cloud
-                            enum: [private-cloud, public-cloud]
-                            description: "Must match the ObjectStorage instance's spec.parameters.backend."
                     managedSecretRefs:
                       type: array
                       description: "References to ManagedSecret instances to bind. Each ref creates an IAM role and binding Secret, and mounts the value at /secrets/<name>/<key>, one file per property. The pod waits at startup until a value has been set."
@@ -65,11 +60,6 @@ spec:
                           pattern: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
                           maxLength: 63
                           description: "metadata.name of the Sql instance."
-                        backend:
-                          type: string
-                          default: private-cloud
-                          enum: [private-cloud, public-cloud]
-                          description: "Must match the Sql instance's spec.parameters.backend. The app connects the same way on both. On public-cloud, a sidecar signs in to AWS for it."
                     nosqlRef:
                       type: object
                       description: "Reference to an existing NoSql instance to bind. The platform mounts its Secret at /bindings/nosql/."
@@ -167,11 +157,6 @@ spec:
                           pattern: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
                           maxLength: 63
                           description: "metadata.name of the WorkflowSpace instance (e.g. foo-workflows)."
-                        backend:
-                          type: string
-                          default: private-cloud
-                          enum: [private-cloud, public-cloud]
-                          description: "Must match the WorkflowSpace instance's spec.parameters.backend. When public-cloud, the pod signs in with a client certificate written to files, and the platform injects their paths."
                     replicas:
                       type: integer
                       default: 1

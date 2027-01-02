@@ -62,7 +62,6 @@ spec:
   parameters:
     objectStorageRefs:
       - name: foo-assets
-        backend: private-cloud
 ```
 
 Instance files live in [`homelab-workspaces/`](https://github.com/cujarrett/homelab-workspaces).
